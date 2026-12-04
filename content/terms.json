@@ -1,0 +1,30 @@
+{
+  "title": "Your unwatermark.ai Terms of Use",
+  "description": "Read the terms for editing authorized photos, reviewing repairs, and using paid batch export.",
+  "h1": "Terms of Use",
+  "heroText": "These terms apply when you use the photo repair service or buy access to batch export.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "permission",
+      "title": "Permission to edit",
+      "body": "Use only photos you own or have permission to edit, including permission to remove the mark. Using the tool does not grant any right to publish or distribute the edited photo."
+    },
+    {
+      "id": "result-review",
+      "title": "Review your result",
+      "body": "Keep a copy of the original before using a repaired image. The tool does not guarantee an exact reconstruction of details hidden by the mark."
+    },
+    {
+      "id": "paid-access",
+      "title": "Paid batch access",
+      "body": "Use batch export within the limits of your [chosen plan](/pricing/). See [refunds and cancellation](/refunds/) for what to do about a payment or renewal."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Terms of Use",
+    "url": "https://site.example/terms/"
+  }
+}

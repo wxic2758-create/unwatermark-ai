@@ -1,0 +1,30 @@
+{
+  "title": "Your unwatermark.ai Privacy Policy",
+  "description": "Learn what stays on your device during photo repair and what information is used for batch access, billing, and support.",
+  "h1": "Privacy Policy",
+  "heroText": "Photo editing and account services handle different information. This policy explains what the service needs for each.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "photos",
+      "title": "Photos stay local",
+      "body": "Opening and repairing a photo does not upload it to the site. Before you can export approved repairs as a ZIP, the server checks your plan and quota."
+    },
+    {
+      "id": "service-data",
+      "title": "Information you share",
+      "body": "Account and purchase information is used to check paid access and manage billing. The payment provider processes your payment when you choose a [paid plan](/pricing/)."
+    },
+    {
+      "id": "privacy-requests",
+      "title": "Privacy requests",
+      "body": "If you use the [support form](/contact/), the site receives the details you enter so it can respond. You can use the form to ask about or request deletion of information you shared with the site."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Privacy Policy",
+    "url": "https://site.example/privacy/"
+  }
+}

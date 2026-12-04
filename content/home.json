@@ -1,0 +1,183 @@
+{
+  "title": "RemoveImageWatermark: Free Photo Repair | unwatermark.ai",
+  "description": "Remove an image watermark for free. Repair the area you choose, compare the result and save a copy, with no upload.",
+  "h1": "Remove Image Watermarks",
+  "heroText": "Remove an image watermark for free with unwatermark.ai. Work on one photo at a time with no upload and no account.",
+  "ctas": [
+    {
+      "label": "Open a photo",
+      "href": "/#tool",
+      "primary": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "tool",
+      "title": "Photo watermark remover",
+      "body": "Open a JPEG, PNG, or WebP photo in your browser. Only the pixels inside the repair area can change; the rest of the picture stays as it was.",
+      "items": [
+        {
+          "title": "Photos you can edit",
+          "body": "Use photos you have permission to modify. On someone else’s photo, a visible credit can be copyright management information protected under [U.S. copyright law](https://www.law.cornell.edu/uscode/text/17/1202)."
+        },
+        {
+          "title": "A separate copy",
+          "body": "The result is a PNG download, not a replacement for the file you opened. Keep the source in case you need a different edit later."
+        },
+        {
+          "title": "Photo data stays on your device",
+          "body": "That includes the image, its file name and the area you mark. For information the site handles apart from your photo, see the [privacy policy](/privacy/)."
+        }
+      ]
+    },
+    {
+      "id": "repair-and-save",
+      "title": "Repair and save",
+      "body": "Work from the mark outward: decide what should disappear, then check what ought to remain visible right beside it.",
+      "steps": [
+        {
+          "title": "Find the edges",
+          "body": "Look for the faint parts first. A pale shadow underneath a date stamp may be harder to spot than the lettering, especially if the photo is displayed smaller than its usual size."
+        },
+        {
+          "title": "Mark the smallest useful area",
+          "body": "Include the edges of the mark but keep nearby details out of the selection. On a product photo, leave room between a corner stamp and any packaging text you still need to read."
+        },
+        {
+          "title": "Check the original image",
+          "body": "Compare both versions at the same scale. Look for a patch that is lighter or darker than its surroundings, then follow any nearby edge across the repair to see whether it still lines up."
+        },
+        {
+          "title": "Revise before saving",
+          "body": "If the edit leaves a trace at one edge, adjust the selection to cover that trace. If it reaches into something you needed to keep, tighten the selection rather than covering more of the picture."
+        },
+        {
+          "title": "Open the saved copy",
+          "body": "Check it in the place you intend to use it. A shop listing may show only a cropped thumbnail; a repair that looked minor in the full photo can sit right at the center there."
+        }
+      ]
+    },
+    {
+      "id": "examples-and-limits",
+      "title": "What repairs well",
+      "body": "Judge image quality by what the picture needs to show. A quiet backdrop leaves more room for a convincing repair than detail a customer needs to inspect.",
+      "items": [
+        {
+          "title": "A date on plain paper",
+          "body": "An old date printed on a smooth display backdrop is a reasonable first try. Check whether the brightness across the patch follows the backdrop instead of leaving an isolated pale spot."
+        },
+        {
+          "title": "A mark across a seam",
+          "body": "On a bag, a stamp that crosses stitching may leave an apparent break in the seam. Retake the photo if the stitching is part of what shoppers are evaluating."
+        },
+        {
+          "title": "A repeated pattern",
+          "body": "A close-up of woven cloth can look fine at thumbnail size and still have a visibly uneven weave. Inspect the pattern at the size a buyer would use to assess the fabric."
+        },
+        {
+          "title": "A mark over lettering",
+          "body": "If a mark covers part of a serial number, don’t use a plausible-looking repair as a record of what was there. Look for another photograph where the full number is legible."
+        },
+        {
+          "title": "A mark next to the border",
+          "body": "Cropping can make sense if there is ample empty space beside the subject. For a set of catalog photos with matching framing, check that trimming the border won’t make the item look bigger than its neighbors."
+        },
+        {
+          "title": "A large central overlay",
+          "body": "If a mark covers much of the subject, look for an earlier export or the source project first. Repair estimates what belongs under a mark; it does not retrieve detail hidden by it."
+        }
+      ]
+    },
+    {
+      "id": "batch",
+      "title": "Repeat a catalog edit",
+      "body": "Batch editing is for sets with a mark in roughly the same spot. Reuse an editable selection across photos, review each repair, then export the approved images together as a ZIP.",
+      "items": [
+        {
+          "title": "Group similar shots",
+          "body": "Keep wide and tight crops in separate batches if the mark shifts relative to the product. A selection that fits the backdrop in one photo might land on the product in another."
+        },
+        {
+          "title": "Check the plan before export",
+          "body": "The site verifies your plan and quota before batch export. See [batch plan limits](/pricing/) if you regularly update product photos together."
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "title": "Ready to repair a photo?",
+      "body": "[Start a repair](/#tool)."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Which file should I start with?",
+      "answer": "Start with the best available version that actually needs the repair. A thumbnail may already have lost detail from resizing, even if the mark looks the same. If the camera file has no mark, export a new copy from that instead."
+    },
+    {
+      "question": "Does the tool repair a whole PDF or a moving image?",
+      "answer": "No. It works on still photos, not pages or frames in a video. If you need a clean illustration for a document you publish, work on the source photo before adding it to the document."
+    },
+    {
+      "question": "What should I do while the repair is running?",
+      "answer": "You can keep the photo in view while the repair runs. There is no fixed completion time. If a repair fails, you can retry without selecting the file again."
+    },
+    {
+      "question": "Who runs this tool?",
+      "answer": "unwatermark.ai is an independent site run by its owner. For a question about a repair that didn’t turn out as expected, [contact support](/contact/) with the file format and a description of where the mark sits."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "unwatermark.ai",
+        "applicationCategory": "MultimediaApplication",
+        "url": "https://site.example/",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Which file should I start with?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Start with the best available version that actually needs the repair. A thumbnail may already have lost detail from resizing, even if the mark looks the same. If the camera file has no mark, export a new copy from that instead."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the tool repair a whole PDF or a moving image?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. It works on still photos, not pages or frames in a video. If you need a clean illustration for a document you publish, work on the source photo before adding it to the document."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What should I do while the repair is running?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You can keep the photo in view while the repair runs. There is no fixed completion time. If a repair fails, you can retry without selecting the file again."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Who runs this tool?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "unwatermark.ai is an independent site run by its owner. For a question about a repair that didn’t turn out as expected, contact support with the file format and a description of where the mark sits."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

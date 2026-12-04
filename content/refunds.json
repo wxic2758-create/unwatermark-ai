@@ -1,0 +1,25 @@
+{
+  "title": "Billing: unwatermark.ai Refunds and Cancellation",
+  "description": "Find out how to get help stopping a renewal or requesting a review of a payment.",
+  "h1": "Refunds and Cancellation",
+  "heroText": "Use the [support form](/contact/) for help stopping a future renewal or to request a refund for a payment already made.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "cancel-renewal",
+      "title": "Stop a renewal",
+      "body": "Include your billing email and the plan shown on your receipt. Find the billing periods on the [pricing page](/pricing/)."
+    },
+    {
+      "id": "refund-review",
+      "title": "Request a refund review",
+      "body": "Include your receipt reference, charge date, and why you’re requesting a refund. A request does not guarantee approval and does not limit any refund rights you have under applicable law."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Refunds and Cancellation",
+    "url": "https://site.example/refunds/"
+  }
+}

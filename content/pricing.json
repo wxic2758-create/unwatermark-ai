@@ -1,0 +1,187 @@
+{
+  "title": "Image Watermark Remover Pricing | unwatermark.ai",
+  "description": "See which unwatermark.ai plan fits your photo work, from occasional single-image repairs to recurring catalog batches.",
+  "h1": "Pricing",
+  "heroText": "Repair the occasional photo for free. If you regularly update product photos, choose a batch plan that fits the size of your catalog jobs.",
+  "ctas": [
+    {
+      "label": "Repair a photo for free",
+      "href": "/",
+      "primary": false
+    },
+    {
+      "label": "Choose Batch",
+      "href": "/pricing/",
+      "primary": true,
+      "action": "checkout",
+      "product": "batch"
+    },
+    {
+      "label": "Choose yearly Batch",
+      "href": "/pricing/",
+      "primary": false,
+      "action": "checkout",
+      "product": "batch-year"
+    },
+    {
+      "label": "Choose Studio",
+      "href": "/pricing/",
+      "primary": false,
+      "action": "checkout",
+      "product": "studio"
+    },
+    {
+      "label": "Choose yearly Studio",
+      "href": "/pricing/",
+      "primary": false,
+      "action": "checkout",
+      "product": "studio-year"
+    }
+  ],
+  "sections": [
+    {
+      "id": "plans",
+      "title": "Plans",
+      "body": "Choose monthly billing for flexibility or yearly billing for a lower recurring cost.",
+      "items": [
+        {
+          "title": "Free",
+          "body": "$0. For occasional edits: repair and save one photo at a time without an account."
+        },
+        {
+          "title": "Batch",
+          "body": "Recommended for regular small catalog updates. $3.49 for the first month for new customers, then $5.99 per month."
+        },
+        {
+          "title": "Batch",
+          "body": "For shops with recurring updates. $5.00 per month equivalent; billed $59.99 yearly. Save 17% compared with the regular monthly price."
+        },
+        {
+          "title": "Studio",
+          "body": "For shops refreshing larger groups of product photos. $9.99 a month."
+        },
+        {
+          "title": "Studio",
+          "body": "For shops with larger updates throughout the year. $8.00 per month equivalent; billed $95.99 yearly. Save 20% compared with monthly billing."
+        }
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "Compare plan limits",
+      "body": "Monthly and yearly billing give you the same features within each plan.",
+      "table": {
+        "caption": "Batch export allowances",
+        "columns": [
+          "Feature",
+          "Free",
+          "Batch",
+          "Studio"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Reusable selection, individual review and one ZIP export",
+              "Not included",
+              "Included",
+              "Included"
+            ],
+            "recordKey": "reusable-selection-individual-review-and-one-zip-export",
+            "observedAt": "2026-12-04T15:53:24.759Z"
+          },
+          {
+            "cells": [
+              "Images per batch",
+              "Not included",
+              "10",
+              "30"
+            ],
+            "recordKey": "images-per-batch",
+            "observedAt": "2026-12-04T15:53:24.759Z"
+          },
+          {
+            "cells": [
+              "Batch images per month",
+              "Not included",
+              "100",
+              "300"
+            ],
+            "recordKey": "batch-images-per-month",
+            "observedAt": "2026-12-04T15:53:24.759Z"
+          }
+        ],
+        "lastCheckedAt": "2026-12-04T15:53:24.759Z"
+      }
+    },
+    {
+      "id": "faq",
+      "title": "Billing questions",
+      "body": "For help with a charge, [contact support](/contact/) with the date and amount."
+    }
+  ],
+  "faq": [
+    {
+      "question": "When will I see the full amount due?",
+      "answer": "Before you confirm your card payment, checkout shows the total, including any applicable tax, and how often the subscription renews."
+    },
+    {
+      "question": "What happens when I cancel?",
+      "answer": "Cancel renewal anytime. Batch access stays available through the end of the paid period."
+    },
+    {
+      "question": "How do I request a refund?",
+      "answer": "See the [refund and cancellation policy](/refunds/) for the terms and how to make a request."
+    },
+    {
+      "question": "Are photos sent to a server for batch export?",
+      "answer": "No. Photo repair and ZIP creation take place on your device. The server checks your plan and remaining allowance before export. See the [privacy policy](/privacy/) for more about site data."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product",
+        "name": "unwatermark.ai",
+        "url": "https://site.example/pricing/"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "When will I see the full amount due?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Before you confirm your card payment, checkout shows the total, including any applicable tax, and how often the subscription renews."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens when I cancel?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Cancel renewal anytime. Batch access stays available through the end of the paid period."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I request a refund?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "See the refund and cancellation policy for the terms and how to make a request."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are photos sent to a server for batch export?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Photo repair and ZIP creation take place on your device. The server checks your plan and remaining allowance before export. See the privacy policy for more about site data."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-04T20:11:36.343Z",
+  "assets": {
+    "/images/catalog-bag.jpg": {
+      "path": "/images/catalog-bag.jpg",
+      "width": 1880,
+      "height": 1251,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "A black leather handbag with gold-tone hardware is arranged with shoes, a wine bottle, perfume, and jewelry against a dark background.",
+      "subjectTags": [
+        "handbag",
+        "leather",
+        "fashion",
+        "still life",
+        "accessories"
+      ],
+      "composition": "full-scene",
+      "textDensity": "some",
+      "qualityScore": 88,
+      "suitableRoles": [
+        "hero-subject",
+        "section-media",
+        "gallery-media"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-12-04T20:11:36.343Z",
+      "sourceEtag": "94de02775511323f92af5bd732220160"
+    },
+    "/images/leather-seam.jpg": {
+      "path": "/images/leather-seam.jpg",
+      "width": 1880,
+      "height": 1259,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "A close-up of brown pebbled leather with a horizontal stitched seam near the lower edge.",
+      "subjectTags": [
+        "leather",
+        "stitching",
+        "seam",
+        "brown",
+        "texture"
+      ],
+      "composition": "texture",
+      "textDensity": "none",
+      "qualityScore": 94,
+      "suitableRoles": [
+        "atmospheric-background",
+        "decorative-texture"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-12-04T20:11:36.343Z",
+      "sourceEtag": "d8abbf4642becf41f4685223e54ddd04"
+    },
+    "/images/paper-backdrop.jpg": {
+      "path": "/images/paper-backdrop.jpg",
+      "width": 919,
+      "height": 1300,
+      "orientation": "portrait",
+      "dominantColors": [],
+      "contentDescription": "A close view of white paper with irregular crumples and horizontal fold lines.",
+      "subjectTags": [
+        "paper",
+        "white",
+        "crumpled",
+        "folds",
+        "texture"
+      ],
+      "composition": "texture",
+      "textDensity": "none",
+      "qualityScore": 92,
+      "suitableRoles": [
+        "atmospheric-background",
+        "decorative-texture"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-12-04T20:11:36.343Z",
+      "sourceEtag": "56f777e3f0c25bf6d3177e0f96f9449f"
+    },
+    "/images/pottery-series.jpg": {
+      "path": "/images/pottery-series.jpg",
+      "width": 1880,
+      "height": 1253,
+      "orientation": "landscape",
+      "dominantColors": [],
+      "contentDescription": "Many white ceramic mugs with colorful rims are arranged closely together; a central mug bears a cartoon character illustration.",
+      "subjectTags": [
+        "ceramic",
+        "mugs",
+        "pottery",
+        "collection",
+        "colorful"
+      ],
+      "composition": "full-scene",
+      "textDensity": "none",
+      "qualityScore": 88,
+      "suitableRoles": [
+        "hero-subject",
+        "section-media",
+        "gallery-media"
+      ],
+      "usage": "page",
+      "annotator": "vlm",
+      "annotatedAt": "2026-12-04T20:11:36.343Z",
+      "sourceEtag": "ca538556291641d7e8af5c6fd887a044"
+    }
+  },
+  "vision": {
+    "lastVlmSuccessAt": "2026-12-04T20:11:36.343Z"
+  }
+}
