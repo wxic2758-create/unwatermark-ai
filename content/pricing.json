@@ -2,40 +2,12 @@
   "title": "Image Watermark Remover Pricing | unwatermark.ai",
   "description": "See which unwatermark.ai plan fits your photo work, from occasional single-image repairs to recurring catalog batches.",
   "h1": "Pricing",
-  "heroText": "Repair the occasional photo for free. If you regularly update product photos, choose a batch plan that fits the size of your catalog jobs.",
+  "heroText": "Repair the occasional photo for free. Batch and Studio plans are coming soon.",
   "ctas": [
     {
       "label": "Repair a photo for free",
       "href": "/",
       "primary": false
-    },
-    {
-      "label": "Choose Batch",
-      "href": "/pricing/",
-      "primary": true,
-      "action": "checkout",
-      "product": "batch"
-    },
-    {
-      "label": "Choose yearly Batch",
-      "href": "/pricing/",
-      "primary": false,
-      "action": "checkout",
-      "product": "batch-year"
-    },
-    {
-      "label": "Choose Studio",
-      "href": "/pricing/",
-      "primary": false,
-      "action": "checkout",
-      "product": "studio"
-    },
-    {
-      "label": "Choose yearly Studio",
-      "href": "/pricing/",
-      "primary": false,
-      "action": "checkout",
-      "product": "studio-year"
     }
   ],
   "sections": [

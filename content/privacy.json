@@ -1,30 +1,40 @@
 {
-  "title": "Your unwatermark.ai Privacy Policy",
-  "description": "Learn what stays on your device during photo repair and what information is used for batch access, billing, and support.",
+  "title": "Privacy Policy — unwatermark.ai",
+  "description": "Privacy Policy for unwatermark.ai: data practices, commitments, and how to reach the operator.",
   "h1": "Privacy Policy",
-  "heroText": "Photo editing and account services handle different information. This policy explains what the service needs for each.",
+  "heroText": "This page states the privacy policy for unwatermark.ai. Practices change only after this page is updated.",
   "ctas": [],
   "sections": [
     {
-      "id": "photos",
-      "title": "Photos stay local",
-      "body": "Opening and repairing a photo does not upload it to the site. Before you can export approved repairs as a ZIP, the server checks your plan and quota."
+      "id": "data-categories",
+      "title": "Data Categories",
+      "body": "This site does not actively collect personal data; browsing requires no account and no identifying information."
     },
     {
-      "id": "service-data",
-      "title": "Information you share",
-      "body": "Account and purchase information is used to check paid access and manage billing. The payment provider processes your payment when you choose a [paid plan](/pricing/)."
+      "id": "rights-contact",
+      "title": "Rights/Contact",
+      "body": "You may ask what data relates to you, request corrections, or request deletion. Use the contact options available on this site; the operator responds within a reasonable time."
     },
     {
-      "id": "privacy-requests",
-      "title": "Privacy requests",
-      "body": "If you use the [support form](/contact/), the site receives the details you enter so it can respond. You can use the form to ask about or request deletion of information you shared with the site."
+      "id": "cookies",
+      "title": "Cookies",
+      "body": "This site uses no non-essential cookies, so no consent banner is required. If analytics or advertising cookies are ever introduced, this policy will be updated first and consent collected as described. To learn which pages help visitors, the live site counts page views and clicks in aggregate. These counts use no cookies, no visitor or session identifier and no storage on your device; individual counts are not linked to each other or to you, and browsers that send Do Not Track or Global Privacy Control are not counted."
+    },
+    {
+      "id": "non-affiliation",
+      "title": "Non-Affiliation",
+      "body": "This site is an independent, unofficial reference and is not affiliated with, sponsored by, or endorsed by any product or trademark holder it describes. All trademarks belong to their respective owners."
+    },
+    {
+      "id": "your-files",
+      "title": "Your Files",
+      "body": "Processing that runs on your device uploads no file. The site records only an anonymous summary of each job (such as its length, format and whether it succeeded), never a file's content or name."
     }
   ],
   "schema": {
     "@context": "https://schema.org",
-    "@type": "Article",
-    "headline": "Privacy Policy",
-    "url": "https://site.example/privacy/"
+    "@type": "WebPage",
+    "name": "Privacy Policy",
+    "dateModified": "2026-12-04"
   }
 }

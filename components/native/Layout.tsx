@@ -1,0 +1,7 @@
+import type {ReactNode} from 'react';
+import type {PageContent,PageSection} from '../../lib/content';
+import './layout.css';
+function links(text:string){return text.split(/(\[[^\]]+\]\([^)]+\))/g).map((s,i)=>{const m=s.match(/^\[([^\]]+)\]\(([^)]+)\)$/);return m?<a key={i} href={m[2]}>{m[1]}</a>:s})}
+export function Layout({c,children}:{c:PageContent,children:ReactNode}){return <div className="repair-site"><a href="#main" className="skip">Skip to content</a><header><a href="/" className="brand">unwatermark.ai</a><nav><a href="/pricing/">Pricing</a><a href="/contact/">Support</a></nav></header><main id="main"><h1>{c.h1}</h1><p className="lede">{links(c.heroText)}</p>{children}</main><footer>{['About','Pricing','Contact','Privacy','Terms','Refunds'].map(x=><a key={x} href={'/'+x.toLowerCase()+'/'}>{x}</a>)}</footer></div>}
+export function Section({s}:{s:PageSection}){return <section id={s.id==='tool'?'using-the-editor':s.id}><h2>{s.title}</h2><p>{links(s.body)}</p><div className="cards">{(s.items??s.steps)?.map((v,i)=><div key={i}><h3>{v.title}</h3><p>{links(v.body)}</p></div>)}</div>{s.table&&<div className="tablewrap"><table><caption>{s.table.caption}</caption><thead><tr>{s.table.columns.map(v=><th key={v}>{v}</th>)}</tr></thead><tbody>{s.table.rows.map((r,i)=><tr key={i}>{r.cells.map((v,j)=><td key={j}>{links(v)}</td>)}</tr>)}</tbody></table></div>}</section>}
+export function Questions({c}:{c:PageContent}){return <>{c.faq?.map(q=><details key={q.question}><summary>{q.question}</summary><p>{links(q.answer)}</p></details>)}</>}
