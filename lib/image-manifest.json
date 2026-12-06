@@ -35,6 +35,32 @@
       }
     ]
   },
+  "/images/coffee-example.jpg": {
+    "width": 1200,
+    "height": 646,
+    "variants": [
+      {
+        "src": "/images/derived/coffee-example.w480.avif",
+        "width": 480,
+        "format": "avif"
+      },
+      {
+        "src": "/images/derived/coffee-example.w960.avif",
+        "width": 960,
+        "format": "avif"
+      },
+      {
+        "src": "/images/derived/coffee-example.w480.webp",
+        "width": 480,
+        "format": "webp"
+      },
+      {
+        "src": "/images/derived/coffee-example.w960.webp",
+        "width": 960,
+        "format": "webp"
+      }
+    ]
+  },
   "/images/leather-seam.jpg": {
     "width": 1880,
     "height": 1259,

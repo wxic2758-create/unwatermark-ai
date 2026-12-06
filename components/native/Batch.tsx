@@ -1,0 +1,27 @@
+'use client';
+import {useRef,useState} from 'react';
+import {PhotoView} from './PhotoView';
+import {acceptPhotos,decodePhoto,mapBox,patchPhoto,paintFirst,type Box} from './photo';
+
+type Shot={name:string;image:HTMLImageElement;box:Box|null;approved:boolean};
+export default function Batch(){
+  const [shots,setShots]=useState<Shot[]>([]),[index,at]=useState(0),[review,setReview]=useState(false);
+  const [busy,setBusy]=useState(false),[preview,show]=useState<HTMLCanvasElement|null>(null),[compare,split]=useState(100),[msg,say]=useState('');
+  const revision=useRef(0),current=shots[index],approved=shots.filter(p=>p.approved).length;
+  async function load(files:File[]){const id=++revision.current;setBusy(true);setReview(false);setShots([]);at(0);show(null);say('Opening photos…');
+    try{const next:Shot[]=[];for(const f of files){const image=await decodePhoto(f);if(id!==revision.current)return;next.push({name:f.name,image,box:null,approved:false});}setShots(next);say('Mark the area to reuse across these photos.');}
+    catch{if(id===revision.current)say('Could not read the batch. Choose JPEG, PNG or WebP photos.');}
+    finally{if(id===revision.current)setBusy(false);}}
+  function select(box:Box){show(null);setShots(p=>p.map((item,i)=>i===index?{...item,box,approved:false}:item));say(review?'Selection changed. Preview the repair before approving.':'Selection ready.');}
+  async function render(list:Shot[],i:number){const id=++revision.current;at(i);show(null);split(100);setBusy(true);say('Repairing selected pixels…');await paintFirst();if(id!==revision.current)return;
+    try{const shot=list[i];show(patchPhoto(shot.image,shot.box!));say('Inspect the repair. Drag to adjust the selection if needed.');}catch{say('No surrounding pixels available. Select a smaller area and try again.');}finally{setBusy(false);}}
+  function apply(){if(!current?.box)return;const next=shots.map(p=>({...p,box:mapBox(current.box!,current.image,p.image),approved:false}));setShots(next);setReview(true);void render(next,0);}
+  function approve(){if(!preview)return;const next=shots.map((p,i)=>i===index?{...p,approved:true}:p);setShots(next);const i=next.findIndex(p=>!p.approved);if(i!==-1)void render(next,i);else say('All photos reviewed. ZIP export is coming soon with paid plans.');}
+  return <section className="workspace" id="batch-workspace" data-tool="review-batch" data-operation="review-batch" data-capability="review-batch" data-state={busy?'running':approved&&approved===shots.length?'success':shots.length?'ready':'empty'}>
+    <h2>Review a batch</h2><label>Open batch photos<input type="file" name="photos" data-tool-input="photos" accept={acceptPhotos} multiple onChange={e=>{const files=Array.from(e.target.files??[]);if(files.length)void load(files);}}/></label>
+    {current&&<><h3>Photo {index+1} of {shots.length} · {current.name}</h3>{review&&<label>Review photo<select disabled={busy} value={index} onChange={e=>void render(shots,+e.target.value)}>{shots.map((s,i)=><option key={i} value={i}>{i+1}. {s.name}{s.approved?' · Approved':''}</option>)}</select></label>}
+    <PhotoView image={current.image} batch locked={busy} result={preview} box={current.box} onSelect={select} compare={compare} onCompare={split}/>
+    {!review?<button disabled={!current.box||busy} onClick={apply}>Apply selection</button>:preview?<button disabled={current.approved||busy} onClick={approve}>{current.approved?'Approved':'Approve and continue'}</button>:<button disabled={busy} onClick={()=>void render(shots,index)}>Preview repair</button>}</>}
+    <p role="status">{shots.length>0&&`${approved} approved · `}{msg}</p>{approved>0&&<p>ZIP export requires a verified paid plan and remaining allowance. Coming soon.</p>}
+  </section>;
+}

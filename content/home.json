@@ -91,7 +91,7 @@
     {
       "id": "batch",
       "title": "Repeat a catalog edit",
-      "body": "Batch editing is for sets with a mark in roughly the same spot. Reuse an editable selection across photos, review each repair, then export the approved images together as a ZIP.",
+      "body": "Batch editing is for sets with a mark in roughly the same spot. Reuse an editable selection across photos and review each repair individually.",
       "items": [
         {
           "title": "Group similar shots",
@@ -99,7 +99,7 @@
         },
         {
           "title": "Check the plan before export",
-          "body": "The site verifies your plan and quota before batch export. See [batch plan limits](/pricing/) if you regularly update product photos together."
+          "body": "ZIP export is coming soon. It requires a verified paid plan with enough remaining allowance for the approved photos."
         }
       ]
     },

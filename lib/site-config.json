@@ -6,315 +6,268 @@
   "language": "en",
   "locales": [],
   "routes": [
-  {
-    "path": "/",
-    "contentKey": "home",
-    "title": "RemoveImageWatermark: Free Photo Repair | unwatermark.ai",
-    "description": "Remove an image watermark for free. Repair the area you choose, compare the result and save a copy, with no upload.",
-    "index": true,
-    "canonical": "/",
-    "navLabel": "Remove Watermarks",
-    "role": "home",
-    "routeArchetype": "home_tool",
-    "indexPolicy": "index",
-    "routeCompositionRequired": true,
-    "compositionIdOrTemplateFamily": "route:/",
-    "coverageMode": "direct_screen",
-    "representativeScreenId": null,
-    "designIrHash": "50ac1bda7d2e7d4dc856f956292e053be1e71ce60cf4e22ffa1a1271d716edeb",
-    "requiredStates": [
-      "empty",
-      "selected_or_uploaded",
-      "processing",
-      "success",
-      "validation_error",
-      "runtime_error",
-      "reset"
-    ],
-    "requiredActions": [
-      "select_or_upload",
-      "preview_source",
-      "start_or_confirm_processing",
-      "preview_result",
-      "download",
-      "replace_or_reset"
-    ],
-    "copyContractRef": "copy:68aa02ef5f50f3f42a449e64f6caaa4615f5ebcee4437220578dda685dad37ec",
-    "verdict": "not_applicable",
-    "publicExposure": true,
-    "lastModified": "2026-12-04"
-  },
-  {
-    "path": "/pricing/",
-    "contentKey": "pricing",
-    "title": "Image Watermark Remover Pricing | unwatermark.ai",
-    "description": "See which unwatermark.ai plan fits your photo work, from occasional single-image repairs to recurring catalog batches.",
-    "index": true,
-    "canonical": "/pricing/",
-    "navLabel": "Pricing",
-    "role": "pricing",
-    "routeArchetype": "pricing",
-    "indexPolicy": "index",
-    "routeCompositionRequired": true,
-    "compositionIdOrTemplateFamily": "route:/pricing/",
-    "coverageMode": "direct_screen",
-    "representativeScreenId": null,
-    "designIrHash": "3fb4e0878ea864a8f42f1dacaa8609b7fb430af30e429fa6623165e0f083a507",
-    "requiredStates": [
-      "plans_ready",
-      "checkout_unavailable_or_removed"
-    ],
-    "requiredActions": [
-      "inspect_plan_limits",
-      "select_plan_or_contact"
-    ],
-    "copyContractRef": "copy:289997845f12f9b838cbe388261f3c953c6f30dcfaf076361719fd62f226006f",
-    "verdict": "not_applicable",
-    "publicExposure": true,
-    "lastModified": "2026-12-04"
-  },
-  {
-    "path": "/about/",
-    "contentKey": "about",
-    "title": "About unwatermark.ai",
-    "description": "See how unwatermark.ai repairs selected parts of photos, what to check in the result, and who runs the site.",
-    "index": false,
-    "canonical": "/about/",
-    "navLabel": "About",
-    "role": "about",
-    "routeArchetype": "article_guide",
-    "indexPolicy": "noindex",
-    "routeCompositionRequired": true,
-    "compositionIdOrTemplateFamily": "route:/about/",
-    "coverageMode": "inherited_template",
-    "representativeScreenId": null,
-    "designIrHash": "5dc45d128c819055b3549c5ca6f19afc1f5c058a82b0b3b54661ca343e48f9ff",
-    "requiredStates": [
-      "ready"
-    ],
-    "requiredActions": [
-      "navigate_context",
-      "follow_contextual_cta"
-    ],
-    "copyContractRef": "copy:f2c04c632bc64a55e8087bc95508b883bcc6ffa565466f9c38addfd188fbe9f8",
-    "verdict": "not_applicable",
-    "publicExposure": true,
-    "lastModified": "2026-12-04"
-  },
-  {
-    "path": "/contact/",
-    "contentKey": "contact",
-    "title": "Contact unwatermark.ai Support",
-    "description": "Send a message about a photo repair, a feature request, billing, or a privacy concern.",
-    "index": false,
-    "canonical": "/contact/",
-    "navLabel": "Contact Support",
-    "role": "contact",
-    "routeArchetype": "article_guide",
-    "indexPolicy": "noindex",
-    "routeCompositionRequired": true,
-    "compositionIdOrTemplateFamily": "route:/contact/",
-    "coverageMode": "inherited_template",
-    "representativeScreenId": null,
-    "designIrHash": "93979baebddbc66443ef975953212d510f09549313ad05e0434b099eac667d2d",
-    "requiredStates": [
-      "ready"
-    ],
-    "requiredActions": [
-      "navigate_context",
-      "follow_contextual_cta"
-    ],
-    "copyContractRef": "copy:42efef7152e0d64c3966b1c5f4fbea75a9b4e68a8af1c9e1547965bac1c0b658",
-    "verdict": "not_applicable",
-    "publicExposure": true,
-    "lastModified": "2026-12-04"
-  },
-  {
-    "path": "/privacy/",
-    "contentKey": "privacy",
-    "title": "Your unwatermark.ai Privacy Policy",
-    "description": "Learn what stays on your device during photo repair and what information is used for batch access, billing, and support.",
-    "index": false,
-    "canonical": "/privacy/",
-    "navLabel": "Privacy Policy",
-    "role": "legal",
-    "routeArchetype": "legal",
-    "indexPolicy": "noindex",
-    "routeCompositionRequired": true,
-    "compositionIdOrTemplateFamily": "route:/privacy/",
-    "coverageMode": "inherited_template",
-    "representativeScreenId": null,
-    "designIrHash": "dc78fbbcb58c13879a5597d5d8a576d63c27d93263f5f5a0646ef8effa19f7ba",
-    "requiredStates": [
-      "ready"
-    ],
-    "requiredActions": [
-      "navigate_document",
-      "return_to_product"
-    ],
-    "copyContractRef": "copy:e52eb94c3de72dba113aaf453ac95d4fd54edb01e23e926a71a37e0f9a10a7f1",
-    "verdict": "not_applicable",
-    "publicExposure": true,
-    "lastModified": "2026-12-04"
-  },
-  {
-    "path": "/terms/",
-    "contentKey": "terms",
-    "title": "Your unwatermark.ai Terms of Use",
-    "description": "Read the terms for editing authorized photos, reviewing repairs, and using paid batch export.",
-    "index": false,
-    "canonical": "/terms/",
-    "navLabel": "Terms of Use",
-    "role": "legal",
-    "routeArchetype": "legal",
-    "indexPolicy": "noindex",
-    "routeCompositionRequired": true,
-    "compositionIdOrTemplateFamily": "route:/terms/",
-    "coverageMode": "inherited_template",
-    "representativeScreenId": null,
-    "designIrHash": "87a93078cdeee44ff4c1dd497e2ac6f950057cd2ad1beac8e22d1010a7cc30f9",
-    "requiredStates": [
-      "ready"
-    ],
-    "requiredActions": [
-      "navigate_document",
-      "return_to_product"
-    ],
-    "copyContractRef": "copy:436d14c6c6a74fb9e62054cdd4ddbcb44418ddf79ea8533b99fe90b0adb82d4f",
-    "verdict": "not_applicable",
-    "publicExposure": true,
-    "lastModified": "2026-12-04"
-  },
-  {
-    "path": "/refunds/",
-    "contentKey": "refunds",
-    "title": "Billing: unwatermark.ai Refunds and Cancellation",
-    "description": "Find out how to get help stopping a renewal or requesting a review of a payment.",
-    "index": false,
-    "canonical": "/refunds/",
-    "navLabel": "Refunds",
-    "role": "legal",
-    "routeArchetype": "legal",
-    "indexPolicy": "noindex",
-    "routeCompositionRequired": true,
-    "compositionIdOrTemplateFamily": "route:/refunds/",
-    "coverageMode": "inherited_template",
-    "representativeScreenId": null,
-    "designIrHash": "084d94436bcc003b8eb6dd009f03b4f445b1123ff45f9ff0095a2483b02dd6e4",
-    "requiredStates": [
-      "ready"
-    ],
-    "requiredActions": [
-      "navigate_document",
-      "return_to_product"
-    ],
-    "copyContractRef": "copy:ab7950f38991afd4f083c9367bdd1d6552fb40d936d6a96af2312675fdce3f59",
-    "verdict": "not_applicable",
-    "publicExposure": true,
-    "lastModified": "2026-12-04"
-  }
-],
+    {
+      "path": "/",
+      "contentKey": "home",
+      "title": "RemoveImageWatermark: Free Photo Repair | unwatermark.ai",
+      "description": "Remove an image watermark for free. Repair the area you choose, compare the result and save a copy, with no upload.",
+      "index": true,
+      "canonical": "/",
+      "navLabel": "Remove Watermarks",
+      "role": "home",
+      "routeArchetype": "home_tool",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/",
+      "coverageMode": "direct_screen",
+      "representativeScreenId": null,
+      "designIrHash": "50ac1bda7d2e7d4dc856f956292e053be1e71ce60cf4e22ffa1a1271d716edeb",
+      "requiredStates": [
+        "empty",
+        "selected_or_uploaded",
+        "processing",
+        "success",
+        "validation_error",
+        "runtime_error",
+        "reset"
+      ],
+      "requiredActions": [
+        "select_or_upload",
+        "preview_source",
+        "start_or_confirm_processing",
+        "preview_result",
+        "download",
+        "replace_or_reset"
+      ],
+      "copyContractRef": "copy:68aa02ef5f50f3f42a449e64f6caaa4615f5ebcee4437220578dda685dad37ec",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-12-04"
+    },
+    {
+      "path": "/pricing/",
+      "contentKey": "pricing",
+      "title": "Image Watermark Remover Pricing | unwatermark.ai",
+      "description": "See which unwatermark.ai plan fits your photo work, from occasional single-image repairs to recurring catalog batches.",
+      "index": true,
+      "canonical": "/pricing/",
+      "navLabel": "Pricing",
+      "role": "pricing",
+      "routeArchetype": "pricing",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/pricing/",
+      "coverageMode": "direct_screen",
+      "representativeScreenId": null,
+      "designIrHash": "3fb4e0878ea864a8f42f1dacaa8609b7fb430af30e429fa6623165e0f083a507",
+      "requiredStates": [
+        "plans_ready",
+        "checkout_unavailable_or_removed"
+      ],
+      "requiredActions": [
+        "inspect_plan_limits",
+        "select_plan_or_contact"
+      ],
+      "copyContractRef": "copy:289997845f12f9b838cbe388261f3c953c6f30dcfaf076361719fd62f226006f",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-12-04"
+    },
+    {
+      "path": "/about/",
+      "contentKey": "about",
+      "title": "About unwatermark.ai",
+      "description": "See how unwatermark.ai repairs selected parts of photos, what to check in the result, and who runs the site.",
+      "index": false,
+      "canonical": "/about/",
+      "navLabel": "About",
+      "role": "about",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "noindex",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/about/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "5dc45d128c819055b3549c5ca6f19afc1f5c058a82b0b3b54661ca343e48f9ff",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_context",
+        "follow_contextual_cta"
+      ],
+      "copyContractRef": "copy:f2c04c632bc64a55e8087bc95508b883bcc6ffa565466f9c38addfd188fbe9f8",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-12-04"
+    },
+    {
+      "path": "/contact/",
+      "contentKey": "contact",
+      "title": "Contact unwatermark.ai Support",
+      "description": "Send a message about a photo repair, a feature request, billing, or a privacy concern.",
+      "index": false,
+      "canonical": "/contact/",
+      "navLabel": "Contact Support",
+      "role": "contact",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "noindex",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/contact/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "93979baebddbc66443ef975953212d510f09549313ad05e0434b099eac667d2d",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_context",
+        "follow_contextual_cta"
+      ],
+      "copyContractRef": "copy:42efef7152e0d64c3966b1c5f4fbea75a9b4e68a8af1c9e1547965bac1c0b658",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-12-04"
+    },
+    {
+      "path": "/privacy/",
+      "contentKey": "privacy",
+      "title": "Your unwatermark.ai Privacy Policy",
+      "description": "Learn what stays on your device during photo repair and what information is used for batch access, billing, and support.",
+      "index": false,
+      "canonical": "/privacy/",
+      "navLabel": "Privacy Policy",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "noindex",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/privacy/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "dc78fbbcb58c13879a5597d5d8a576d63c27d93263f5f5a0646ef8effa19f7ba",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:e52eb94c3de72dba113aaf453ac95d4fd54edb01e23e926a71a37e0f9a10a7f1",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-12-04"
+    },
+    {
+      "path": "/terms/",
+      "contentKey": "terms",
+      "title": "Your unwatermark.ai Terms of Use",
+      "description": "Read the terms for editing authorized photos, reviewing repairs, and using paid batch export.",
+      "index": false,
+      "canonical": "/terms/",
+      "navLabel": "Terms of Use",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "noindex",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/terms/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "87a93078cdeee44ff4c1dd497e2ac6f950057cd2ad1beac8e22d1010a7cc30f9",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:436d14c6c6a74fb9e62054cdd4ddbcb44418ddf79ea8533b99fe90b0adb82d4f",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-12-04"
+    },
+    {
+      "path": "/refunds/",
+      "contentKey": "refunds",
+      "title": "Billing: unwatermark.ai Refunds and Cancellation",
+      "description": "Find out how to get help stopping a renewal or requesting a review of a payment.",
+      "index": false,
+      "canonical": "/refunds/",
+      "navLabel": "Refunds",
+      "role": "legal",
+      "routeArchetype": "legal",
+      "indexPolicy": "noindex",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/refunds/",
+      "coverageMode": "inherited_template",
+      "representativeScreenId": null,
+      "designIrHash": "084d94436bcc003b8eb6dd009f03b4f445b1123ff45f9ff0095a2483b02dd6e4",
+      "requiredStates": [
+        "ready"
+      ],
+      "requiredActions": [
+        "navigate_document",
+        "return_to_product"
+      ],
+      "copyContractRef": "copy:ab7950f38991afd4f083c9367bdd1d6552fb40d936d6a96af2312675fdce3f59",
+      "verdict": "not_applicable",
+      "publicExposure": true,
+      "lastModified": "2026-12-04"
+    }
+  ],
   "nav": [
-  {
-    "label": "Remove Watermarks",
-    "href": "/"
-  },
-  {
-    "label": "Pricing",
-    "href": "/pricing/"
-  }
-],
+    {
+      "label": "Remove Watermarks",
+      "href": "/"
+    },
+    {
+      "label": "Pricing",
+      "href": "/pricing/"
+    }
+  ],
   "navGroups": [],
   "navMore": [],
   "design": {
-  "background": "#d0e9df",
-  "surface": "#ffffff",
-  "text": "#132e2a",
-  "accent": "#10584d",
-  "font": "system-ui, sans-serif"
-},
-  "visual": {
-  "sectionSequence": [],
-  "density": "comfortable",
-  "motion": "responsive",
-  "motionMotifs": [],
-  "typeScale": 1.45,
-  "headingWeight": 650,
-  "headingCase": "none",
-  "contentMeasure": 72,
-  "maxWidth": 1216,
-  "colors": {
     "background": "#d0e9df",
     "surface": "#ffffff",
     "text": "#132e2a",
     "accent": "#10584d",
-    "secondary": "#588579",
-    "gradient": {
-      "angle": 180,
-      "from": "#b9d8cd",
-      "to": "#96beb3"
+    "font": "system-ui, sans-serif"
+  },
+  "visual": {
+    "sectionSequence": [],
+    "density": "comfortable",
+    "motion": "responsive",
+    "motionMotifs": [],
+    "typeScale": 1.45,
+    "headingWeight": 650,
+    "headingCase": "none",
+    "contentMeasure": 72,
+    "maxWidth": 1216,
+    "colors": {
+      "background": "#d0e9df",
+      "surface": "#ffffff",
+      "text": "#132e2a",
+      "accent": "#10584d",
+      "secondary": "#588579",
+      "gradient": {
+        "angle": 180,
+        "from": "#b9d8cd",
+        "to": "#96beb3"
+      },
+      "font": "'DM Sans', sans-serif",
+      "headingFont": "'DM Sans', sans-serif"
     },
-    "font": "'DM Sans', sans-serif",
-    "headingFont": "'DM Sans', sans-serif"
+    "variantDefaults": {},
+    "aestheticDirection": "",
+    "firstScreenBrief": "",
+    "brandVoice": {
+      "headline": "Keep every pixel outside the mark",
+      "lede": "Select a mark on your photo, check the repair against the original, and save a PNG on your device."
+    },
+    "signatureObject": "",
+    "subjectInventory": []
   },
-  "variantDefaults": {},
-  "aestheticDirection": "",
-  "firstScreenBrief": "",
-  "brandVoice": {
-    "headline": "Keep every pixel outside the mark",
-    "lede": "Select a mark on your photo, check the repair against the original, and save a PNG on your device."
-  },
-  "signatureObject": "",
-  "subjectInventory": []
-},
   "composition": {
-  "root": {
-    "type": "shell",
-    "children": [
-      {
-        "type": "nav"
-      },
-      {
-        "type": "hero"
-      },
-      {
-        "type": "tool",
-        "variant": "同一选框原位变为对照，选图时不预填修好照片",
-        "source": "tool",
-        "capability": "repair-photo"
-      },
-      {
-        "type": "steps",
-        "source": "repair-and-save"
-      },
-      {
-        "type": "media",
-        "source": "examples-and-limits"
-      },
-      {
-        "type": "prose",
-        "source": "batch"
-      },
-      {
-        "type": "tool",
-        "variant": "仅核验开通后在原工作区切换至多图审查",
-        "capability": "review-batch"
-      },
-      {
-        "type": "faq"
-      },
-      {
-        "type": "actions",
-        "source": "return"
-      },
-      {
-        "type": "footer"
-      }
-    ]
-  }
-},
-  "routeCompositions": {
-  "/": {
     "root": {
       "type": "shell",
       "children": [
@@ -326,13 +279,9 @@
         },
         {
           "type": "tool",
+          "variant": "同一选框原位变为对照，选图时不预填修好照片",
           "source": "tool",
           "capability": "repair-photo"
-        },
-        {
-          "type": "tool",
-          "variant": "仅在核验订阅后接替单图工作区",
-          "capability": "review-batch"
         },
         {
           "type": "steps",
@@ -347,6 +296,14 @@
           "source": "batch"
         },
         {
+          "type": "tool",
+          "variant": "仅核验开通后在原工作区切换至多图审查",
+          "capability": "review-batch"
+        },
+        {
+          "type": "faq"
+        },
+        {
           "type": "actions",
           "source": "return"
         },
@@ -356,518 +313,582 @@
       ]
     }
   },
-  "/pricing/": {
-    "root": {
-      "type": "shell",
-      "children": [
-        {
-          "type": "nav"
-        },
-        {
-          "type": "hero"
-        },
-        {
-          "type": "cards",
-          "source": "plans"
-        },
-        {
-          "type": "table",
-          "source": "comparison",
-          "mobilePresentation": "cards"
-        },
-        {
-          "type": "faq",
-          "source": "faq"
-        },
-        {
-          "type": "footer"
-        }
-      ]
+  "routeCompositions": {
+    "/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "tool",
+            "source": "tool",
+            "capability": "repair-photo"
+          },
+          {
+            "type": "tool",
+            "variant": "仅在核验订阅后接替单图工作区",
+            "capability": "review-batch"
+          },
+          {
+            "type": "steps",
+            "source": "repair-and-save"
+          },
+          {
+            "type": "media",
+            "source": "examples-and-limits"
+          },
+          {
+            "type": "prose",
+            "source": "batch"
+          },
+          {
+            "type": "actions",
+            "source": "return"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/pricing/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "cards",
+            "source": "plans"
+          },
+          {
+            "type": "table",
+            "source": "comparison",
+            "mobilePresentation": "cards"
+          },
+          {
+            "type": "faq",
+            "source": "faq"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/about/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "prose",
+            "source": "method"
+          },
+          {
+            "type": "prose",
+            "source": "scope"
+          },
+          {
+            "type": "prose",
+            "source": "owner"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/contact/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "prose",
+            "source": "message-details"
+          },
+          {
+            "type": "actions",
+            "variant": "Working contact form and inline delivery status"
+          },
+          {
+            "type": "prose",
+            "source": "support-scope"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/privacy/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "prose",
+            "source": "photos"
+          },
+          {
+            "type": "prose",
+            "source": "service-data"
+          },
+          {
+            "type": "prose",
+            "source": "privacy-requests"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/terms/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "prose",
+            "source": "permission"
+          },
+          {
+            "type": "prose",
+            "source": "result-review"
+          },
+          {
+            "type": "prose",
+            "source": "paid-access"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/refunds/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "prose",
+            "source": "cancel-renewal"
+          },
+          {
+            "type": "prose",
+            "source": "refund-review"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
     }
   },
-  "/about/": {
-    "root": {
-      "type": "shell",
-      "children": [
-        {
-          "type": "nav"
-        },
-        {
-          "type": "hero"
-        },
-        {
-          "type": "prose",
-          "source": "method"
-        },
-        {
-          "type": "prose",
-          "source": "scope"
-        },
-        {
-          "type": "prose",
-          "source": "owner"
-        },
-        {
-          "type": "footer"
-        }
-      ]
-    }
-  },
-  "/contact/": {
-    "root": {
-      "type": "shell",
-      "children": [
-        {
-          "type": "nav"
-        },
-        {
-          "type": "hero"
-        },
-        {
-          "type": "prose",
-          "source": "message-details"
-        },
-        {
-          "type": "actions",
-          "variant": "Working contact form and inline delivery status"
-        },
-        {
-          "type": "prose",
-          "source": "support-scope"
-        },
-        {
-          "type": "footer"
-        }
-      ]
-    }
-  },
-  "/privacy/": {
-    "root": {
-      "type": "shell",
-      "children": [
-        {
-          "type": "nav"
-        },
-        {
-          "type": "hero"
-        },
-        {
-          "type": "prose",
-          "source": "photos"
-        },
-        {
-          "type": "prose",
-          "source": "service-data"
-        },
-        {
-          "type": "prose",
-          "source": "privacy-requests"
-        },
-        {
-          "type": "footer"
-        }
-      ]
-    }
-  },
-  "/terms/": {
-    "root": {
-      "type": "shell",
-      "children": [
-        {
-          "type": "nav"
-        },
-        {
-          "type": "hero"
-        },
-        {
-          "type": "prose",
-          "source": "permission"
-        },
-        {
-          "type": "prose",
-          "source": "result-review"
-        },
-        {
-          "type": "prose",
-          "source": "paid-access"
-        },
-        {
-          "type": "footer"
-        }
-      ]
-    }
-  },
-  "/refunds/": {
-    "root": {
-      "type": "shell",
-      "children": [
-        {
-          "type": "nav"
-        },
-        {
-          "type": "hero"
-        },
-        {
-          "type": "prose",
-          "source": "cancel-renewal"
-        },
-        {
-          "type": "prose",
-          "source": "refund-review"
-        },
-        {
-          "type": "footer"
-        }
-      ]
-    }
-  }
-},
   "capabilities": [],
   "toolSpecs": [
-  {
-    "id": "repair-photo",
-    "title": "Repair a photo",
-    "jtbd": "Open a JPEG, PNG, or WebP photo locally, repair a user-selected watermark area without changing pixels outside it, compare with the original, and download a PNG.",
-    "inputs": [
-      {
-        "id": "photo",
-        "kind": "file",
-        "label": "Open a photo",
-        "required": true,
-        "typical": {
-          "kind": "photo",
-          "profile": "4000×3000 catalog JPEG"
+    {
+      "id": "repair-photo",
+      "title": "Repair a photo",
+      "jtbd": "Open a JPEG, PNG, or WebP photo locally, repair a user-selected watermark area without changing pixels outside it, compare with the original, and download a PNG.",
+      "inputs": [
+        {
+          "id": "photo",
+          "kind": "file",
+          "label": "Open a photo",
+          "required": true,
+          "typical": {
+            "kind": "photo",
+            "profile": "4000×3000 catalog JPEG"
+          }
         }
-      }
-    ],
-    "output": {
-      "label": "Repaired photo",
-      "description": "Same-coordinate comparison, oriented pixel dimensions and a local PNG. Click to centre an editable rectangle; arrow keys move it, Shift+arrows resize it."
+      ],
+      "output": {
+        "label": "Repaired photo",
+        "description": "Same-coordinate comparison, oriented pixel dimensions and a local PNG. Click to centre an editable rectangle; arrow keys move it, Shift+arrows resize it."
+      },
+      "acceptance": [
+        {
+          "id": "patch-and-save",
+          "given": {},
+          "expect": [
+            {
+              "kind": "contains",
+              "value": "5 × 5"
+            }
+          ],
+          "actions": [
+            {
+              "do": "click",
+              "target": "[data-selection-canvas]"
+            },
+            {
+              "do": "click",
+              "target": "Repair selection"
+            },
+            {
+              "do": "wait-for",
+              "target": "[data-tool=repair-photo]",
+              "attr": "data-state",
+              "value": "success",
+              "timeoutMs": 8000
+            },
+            {
+              "do": "click",
+              "target": "[data-compare]"
+            },
+            {
+              "do": "press",
+              "key": "ArrowRight"
+            },
+            {
+              "do": "download",
+              "target": "Save PNG",
+              "minBytes": 65,
+              "type": "png"
+            }
+          ],
+          "files": {
+            "photo": {
+              "name": "tiny-mark.png",
+              "mimeType": "image/png",
+              "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg=="
+            }
+          }
+        }
+      ],
+      "execution": "client",
+      "privacy": "in-browser",
+      "privacyNote": "Photos, masks and names stay on your device."
     },
-    "acceptance": [
-      {
-        "id": "patch-and-save",
-        "given": {},
-        "expect": [
-          {
-            "kind": "contains",
-            "value": "5 × 5"
-          }
-        ],
-        "actions": [
-          {
-            "do": "click",
-            "target": "[data-selection-canvas]"
-          },
-          {
-            "do": "click",
-            "target": "Repair selection"
-          },
-          {
-            "do": "wait-for",
-            "target": "[data-tool=repair-photo]",
-            "attr": "data-state",
-            "value": "success",
-            "timeoutMs": 8000
-          },
-          {
-            "do": "click",
-            "target": "[data-compare]"
-          },
-          {
-            "do": "press",
-            "key": "ArrowRight"
-          },
-          {
-            "do": "download",
-            "target": "Save PNG",
-            "minBytes": 65,
-            "type": "png"
-          }
-        ],
-        "files": {
-          "photo": {
-            "name": "tiny-mark.png",
-            "mimeType": "image/png",
-            "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg=="
+    {
+      "id": "review-batch",
+      "title": "Review a batch",
+      "jtbd": "Reuse an editable selection across authorized photos, review each local repair, and export the approved batch as one ZIP after the server verifies plan and quota.",
+      "inputs": [
+        {
+          "id": "photos",
+          "kind": "file",
+          "label": "Open batch photos",
+          "required": true,
+          "multiple": true,
+          "typical": {
+            "kind": "photo",
+            "profile": "Two similarly framed 12 MP catalog photos"
           }
         }
-      }
+      ],
+      "output": {
+        "label": "Approved photos",
+        "description": "ZIP contains only approved PNGs. Test with an active server-verified test subscription and quota for two images."
+      },
+      "acceptance": [
+        {
+          "id": "approve-pair",
+          "given": {},
+          "expect": [
+            {
+              "kind": "contains",
+              "value": "2 approved"
+            }
+          ],
+          "actions": [
+            {
+              "do": "upload",
+              "target": "photos",
+              "fixture": "image-png",
+              "count": 2
+            },
+            {
+              "do": "click",
+              "target": "[data-batch-selection]"
+            },
+            {
+              "do": "click",
+              "target": "Apply selection"
+            },
+            {
+              "do": "click",
+              "target": "Approve and continue"
+            },
+            {
+              "do": "click",
+              "target": "Approve and continue"
+            },
+            {
+              "do": "download",
+              "target": "Export ZIP",
+              "minBytes": 250,
+              "type": "zip"
+            }
+          ],
+          "files": {
+            "photos": {
+              "name": "corner.png",
+              "mimeType": "image/png",
+              "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg=="
+            }
+          }
+        }
+      ],
+      "execution": "client",
+      "privacy": "in-browser",
+      "privacyNote": "Only plan authorization, batch count and transaction ID reach the quota service."
+    }
+  ],
+  "runtimeRequirements": {
+    "requiresCapability": true,
+    "requiredCapabilityOperations": [],
+    "toolPromises": [
+      "Open a JPEG, PNG, or WebP photo locally, repair a user-selected watermark area without changing pixels outside it, compare with the original, and download a PNG.",
+      "Reuse an editable selection across authorized photos, review each local repair, and export the approved batch as one ZIP after the server verifies plan and quota."
     ],
-    "execution": "client",
-    "privacy": "in-browser",
-    "privacyNote": "Photos, masks and names stay on your device."
+    "requiresAuth": true,
+    "requiresBilling": false
   },
-  {
-    "id": "review-batch",
-    "title": "Review a batch",
-    "jtbd": "Reuse an editable selection across authorized photos, review each local repair, and export the approved batch as one ZIP after the server verifies plan and quota.",
-    "inputs": [
-      {
-        "id": "photos",
-        "kind": "file",
-        "label": "Open batch photos",
-        "required": true,
-        "multiple": true,
-        "typical": {
-          "kind": "photo",
-          "profile": "Two similarly framed 12 MP catalog photos"
-        }
-      }
-    ],
-    "output": {
-      "label": "Approved photos",
-      "description": "ZIP contains only approved PNGs. Test with an active server-verified test subscription and quota for two images."
-    },
-    "acceptance": [
-      {
-        "id": "approve-pair",
-        "given": {},
-        "expect": [
-          {
-            "kind": "contains",
-            "value": "2 approved"
-          }
-        ],
-        "actions": [
-          {
-            "do": "upload",
-            "target": "photos",
-            "fixture": "image-png",
-            "count": 2
-          },
-          {
-            "do": "click",
-            "target": "[data-batch-selection]"
-          },
-          {
-            "do": "click",
-            "target": "Apply selection"
-          },
-          {
-            "do": "click",
-            "target": "Approve and continue"
-          },
-          {
-            "do": "click",
-            "target": "Approve and continue"
-          },
-          {
-            "do": "download",
-            "target": "Export ZIP",
-            "minBytes": 250,
-            "type": "zip"
-          }
-        ],
-        "files": {
-          "photos": {
-            "name": "corner.png",
-            "mimeType": "image/png",
-            "base64": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg=="
-          }
-        }
-      }
-    ],
-    "execution": "client",
-    "privacy": "in-browser",
-    "privacyNote": "Only plan authorization, batch count and transaction ID reach the quota service."
-  }
-],
-  "runtimeRequirements": {"requiresCapability":true,"requiredCapabilityOperations":[],"toolPromises":["Open a JPEG, PNG, or WebP photo locally, repair a user-selected watermark area without changing pixels outside it, compare with the original, and download a PNG.","Reuse an editable selection across authorized photos, review each local repair, and export the approved batch as one ZIP after the server verifies plan and quota."],"requiresAuth":true,"requiresBilling":false},
   "publicSalesAllowed": false,
-  "freeFirstLaunch": {"reason":"no_domain","deferred":["own_domain","google_sign_in","payment_platform"]},
-  "runtimePrivacy": {"analytics":"aggregate","requiresConsent":false},
+  "runtimePrivacy": {
+    "analytics": "aggregate",
+    "requiresConsent": false
+  },
   "demandSelectionHash": "93fc3135feb93a0565cb93c423a43db114ffd9586e0183040233ce3eed4535c9",
   "assetPlan": [
-  {
-    "path": "/images/catalog-bag.jpg",
-    "subject": "",
-    "purpose": "",
-    "alt": "Leather handbag in a product photograph",
-    "source": "https://images.pexels.com/photos/30826568/pexels-photo-30826568.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-    "sourcePage": "https://www.pexels.com/photo/elegant-black-accessories-with-wine-and-perfume-30826568/",
-    "license": "pexels-license",
-    "attribution": "Đậu Photograph via Pexels",
-    "kind": "decorative",
-    "role": "hero-subject",
-    "route": "/",
-    "sectionId": null,
-    "recordKey": null,
-    "generatedSvg": null,
-    "generationPrompt": null,
-    "fallbackQuery": null,
-    "treatment": ""
-  },
-  {
-    "path": "/images/paper-backdrop.jpg",
-    "subject": "",
-    "purpose": "",
-    "alt": "Close view of a sheet of paper",
-    "source": "https://images.pexels.com/photos/20818860/pexels-photo-20818860.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-    "sourcePage": "https://www.pexels.com/photo/white-wrinkled-paper-sheet-20818860/",
-    "license": "pexels-license",
-    "attribution": "Артем Дворецкий via Pexels",
-    "kind": "decorative",
-    "role": "section-media",
-    "route": "/",
-    "sectionId": "examples-and-limits",
-    "recordKey": null,
-    "generatedSvg": null,
-    "generationPrompt": null,
-    "fallbackQuery": null,
-    "treatment": ""
-  },
-  {
-    "path": "/images/leather-seam.jpg",
-    "subject": "",
-    "purpose": "",
-    "alt": "Stitching along a piece of leather",
-    "source": "https://images.pexels.com/photos/30989203/pexels-photo-30989203.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-    "sourcePage": "https://www.pexels.com/photo/close-up-of-brown-textured-leather-with-seam-30989203/",
-    "license": "pexels-license",
-    "attribution": "Olga Kovalski via Pexels",
-    "kind": "decorative",
-    "role": "section-media",
-    "route": "/",
-    "sectionId": "repair-and-save",
-    "recordKey": null,
-    "generatedSvg": null,
-    "generationPrompt": null,
-    "fallbackQuery": null,
-    "treatment": ""
-  },
-  {
-    "path": "/images/pottery-series.jpg",
-    "subject": "",
-    "purpose": "",
-    "alt": "A group of ceramic mugs",
-    "source": "https://images.pexels.com/photos/34534478/pexels-photo-34534478.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-    "sourcePage": "https://www.pexels.com/photo/colorful-ceramic-mugs-with-cartoon-characters-34534478/",
-    "license": "pexels-license",
-    "attribution": "Ferhan Altun via Pexels",
-    "kind": "decorative",
-    "role": "section-media",
-    "route": "/",
-    "sectionId": "batch",
-    "recordKey": null,
-    "generatedSvg": null,
-    "generationPrompt": null,
-    "fallbackQuery": null,
-    "treatment": ""
-  },
-  {
-    "path": "/images/entities/reusable-selection-individual-review-and-one-zip-export.svg",
-    "subject": "Reusable selection, individual review and one ZIP export",
-    "purpose": "",
-    "alt": "Reusable selection, individual review and one ZIP export",
-    "source": "ai-generated-original",
-    "sourcePage": null,
-    "license": "ai-generated-original",
-    "attribution": "",
-    "kind": "decorative",
-    "role": "entity-icon",
-    "route": null,
-    "sectionId": null,
-    "recordKey": "reusable-selection-individual-review-and-one-zip-export",
-    "generatedSvg": null,
-    "generationPrompt": null,
-    "fallbackQuery": null
-  },
-  {
-    "path": "/images/entities/images-per-batch.svg",
-    "subject": "Images per batch",
-    "purpose": "",
-    "alt": "Images per batch",
-    "source": "ai-generated-original",
-    "sourcePage": null,
-    "license": "ai-generated-original",
-    "attribution": "",
-    "kind": "decorative",
-    "role": "entity-icon",
-    "route": null,
-    "sectionId": null,
-    "recordKey": "images-per-batch",
-    "generatedSvg": null,
-    "generationPrompt": null,
-    "fallbackQuery": null
-  },
-  {
-    "path": "/images/entities/batch-images-per-month.svg",
-    "subject": "Batch images per month",
-    "purpose": "",
-    "alt": "Batch images per month",
-    "source": "ai-generated-original",
-    "sourcePage": null,
-    "license": "ai-generated-original",
-    "attribution": "",
-    "kind": "decorative",
-    "role": "entity-icon",
-    "route": null,
-    "sectionId": null,
-    "recordKey": "batch-images-per-month",
-    "generatedSvg": null,
-    "generationPrompt": null,
-    "fallbackQuery": null
-  }
-],
+    {
+      "path": "/images/catalog-bag.jpg",
+      "subject": "",
+      "purpose": "",
+      "alt": "Leather handbag in a product photograph",
+      "source": "https://images.pexels.com/photos/30826568/pexels-photo-30826568.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/elegant-black-accessories-with-wine-and-perfume-30826568/",
+      "license": "pexels-license",
+      "attribution": "Đậu Photograph via Pexels",
+      "kind": "decorative",
+      "role": "hero-subject",
+      "route": "/",
+      "sectionId": null,
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": ""
+    },
+    {
+      "path": "/images/paper-backdrop.jpg",
+      "subject": "",
+      "purpose": "",
+      "alt": "Close view of a sheet of paper",
+      "source": "https://images.pexels.com/photos/20818860/pexels-photo-20818860.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/white-wrinkled-paper-sheet-20818860/",
+      "license": "pexels-license",
+      "attribution": "Артем Дворецкий via Pexels",
+      "kind": "decorative",
+      "role": "section-media",
+      "route": "/",
+      "sectionId": "examples-and-limits",
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": ""
+    },
+    {
+      "path": "/images/leather-seam.jpg",
+      "subject": "",
+      "purpose": "",
+      "alt": "Stitching along a piece of leather",
+      "source": "https://images.pexels.com/photos/30989203/pexels-photo-30989203.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/close-up-of-brown-textured-leather-with-seam-30989203/",
+      "license": "pexels-license",
+      "attribution": "Olga Kovalski via Pexels",
+      "kind": "decorative",
+      "role": "section-media",
+      "route": "/",
+      "sectionId": "repair-and-save",
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": ""
+    },
+    {
+      "path": "/images/pottery-series.jpg",
+      "subject": "",
+      "purpose": "",
+      "alt": "A group of ceramic mugs",
+      "source": "https://images.pexels.com/photos/34534478/pexels-photo-34534478.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "sourcePage": "https://www.pexels.com/photo/colorful-ceramic-mugs-with-cartoon-characters-34534478/",
+      "license": "pexels-license",
+      "attribution": "Ferhan Altun via Pexels",
+      "kind": "decorative",
+      "role": "section-media",
+      "route": "/",
+      "sectionId": "batch",
+      "recordKey": null,
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null,
+      "treatment": ""
+    },
+    {
+      "path": "/images/entities/reusable-selection-individual-review-and-one-zip-export.svg",
+      "subject": "Reusable selection, individual review and one ZIP export",
+      "purpose": "",
+      "alt": "Reusable selection, individual review and one ZIP export",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "reusable-selection-individual-review-and-one-zip-export",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/images-per-batch.svg",
+      "subject": "Images per batch",
+      "purpose": "",
+      "alt": "Images per batch",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "images-per-batch",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    },
+    {
+      "path": "/images/entities/batch-images-per-month.svg",
+      "subject": "Batch images per month",
+      "purpose": "",
+      "alt": "Batch images per month",
+      "source": "ai-generated-original",
+      "sourcePage": null,
+      "license": "ai-generated-original",
+      "attribution": "",
+      "kind": "decorative",
+      "role": "entity-icon",
+      "route": null,
+      "sectionId": null,
+      "recordKey": "batch-images-per-month",
+      "generatedSvg": null,
+      "generationPrompt": null,
+      "fallbackQuery": null
+    }
+  ],
   "recipeCss": "",
   "qualityContractVersion": "site-factory-v2.1@2.1.0",
   "runtimeCapabilityTruth": {
-  "executableCapabilityIds": [
-    "repair-photo",
-    "review-batch"
+    "executableCapabilityIds": [
+      "repair-photo",
+      "review-batch"
+    ],
+    "authE2E": false,
+    "billingE2E": false,
+    "backendMode": "WORKER_REQUIRED"
+  },
+  "fontLinks": [
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap"
   ],
-  "authE2E": false,
-  "billingE2E": false,
-  "backendMode": "WORKER_REQUIRED"
-},
-  "fontLinks": ["https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap"],
   "ogImage": "/images/catalog-bag.jpg",
   "brandLogo": "/brand/logo.svg",
   "footerGroups": [
-  {
-    "title": "Photo repair",
-    "links": [
-      {
-        "label": "Remove Watermarks",
-        "href": "/"
-      },
-      {
-        "label": "Pricing",
-        "href": "/pricing/"
-      }
-    ]
-  },
-  {
-    "title": "Support",
-    "links": [
-      {
-        "label": "About",
-        "href": "/about/"
-      },
-      {
-        "label": "Contact Support",
-        "href": "/contact/"
-      }
-    ]
-  },
-  {
-    "title": "Policies",
-    "links": [
-      {
-        "label": "Privacy Policy",
-        "href": "/privacy/"
-      },
-      {
-        "label": "Terms of Use",
-        "href": "/terms/"
-      },
-      {
-        "label": "Refunds",
-        "href": "/refunds/"
-      }
+    {
+      "title": "Photo repair",
+      "links": [
+        {
+          "label": "Remove Watermarks",
+          "href": "/"
+        },
+        {
+          "label": "Pricing",
+          "href": "/pricing/"
+        }
+      ]
+    },
+    {
+      "title": "Support",
+      "links": [
+        {
+          "label": "About",
+          "href": "/about/"
+        },
+        {
+          "label": "Contact Support",
+          "href": "/contact/"
+        }
+      ]
+    },
+    {
+      "title": "Policies",
+      "links": [
+        {
+          "label": "Privacy Policy",
+          "href": "/privacy/"
+        },
+        {
+          "label": "Terms of Use",
+          "href": "/terms/"
+        },
+        {
+          "label": "Refunds",
+          "href": "/refunds/"
+        }
+      ]
+    }
+  ],
+  "footerNote": "unwatermark.ai is an independent site run by its owner.",
+  "freeFirstLaunch": {
+    "reason": "no_domain",
+    "deferred": [
+      "own_domain",
+      "google_sign_in",
+      "payment_platform"
     ]
   }
-],
-  "footerNote": "unwatermark.ai is an independent site run by its owner."
 }
