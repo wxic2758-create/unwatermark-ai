@@ -1,0 +1,40 @@
+{
+  "title": "About unwatermark.ai",
+  "description": "See how unwatermark.ai repairs selected parts of photos, what to check in the result, and who runs the site.",
+  "h1": "About unwatermark.ai",
+  "heroText": "This site is for people who want to clean up a watermark on a photo they have permission to edit without retouching the rest of the frame.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "method",
+      "title": "How repair works",
+      "body": "The supported file types are JPEG, PNG, and WebP. Your browser repairs the area you select on your device, leaving pixels outside that area unchanged.",
+      "items": [
+        {
+          "title": "Review and save",
+          "body": "Check the before and after image preview, then save the result as a PNG download."
+        },
+        {
+          "title": "Check fine details",
+          "body": "On complex backgrounds, details hidden by the watermark have to be estimated. Look closely where it crosses a face, lettering, or a straight edge."
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "title": "What it leaves out",
+      "body": "The [photo repair tool](/) works on still photos, not video clips or documents."
+    },
+    {
+      "id": "owner",
+      "title": "Who runs it",
+      "body": "unwatermark.ai is an independent site run by its owner. Use the [support form](/contact/) if you have a question about the service."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "About unwatermark.ai",
+    "url": "https://site.example/about/"
+  }
+}

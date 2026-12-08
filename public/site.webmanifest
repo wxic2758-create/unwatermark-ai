@@ -1,0 +1,16 @@
+{
+  "name": "unwatermark.ai",
+  "short_name": "unwatermark.ai",
+  "description": "Select and repair an area in a photo you can edit. Compare the original and save a PNG on your device, without uploading or signing in.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#d0e9df",
+  "theme_color": "#d0e9df",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

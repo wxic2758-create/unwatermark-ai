@@ -1,0 +1,43 @@
+{
+  "title": "Contact unwatermark.ai Support",
+  "description": "Send a message about a photo repair, a feature request, billing, or a privacy concern.",
+  "h1": "Contact Support",
+  "heroText": "Use the form on this page to send a message. Include an email address where you can receive a reply.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "message-details",
+      "title": "What to include",
+      "body": "A few details about what happened will help the owner look into your message.",
+      "items": [
+        {
+          "title": "A repair looks wrong",
+          "body": "Share your browser and file type, describe the mark, and say what you expected to see instead."
+        },
+        {
+          "title": "A feature is missing",
+          "body": "Describe the edit you wanted to make. If you’re asking for an option such as adjustable brush size, say what it would help you select."
+        },
+        {
+          "title": "Billing or cancellation",
+          "body": "Include the billing email and charge date. For a charge you want reviewed, see [refunds and cancellation](/refunds/)."
+        },
+        {
+          "title": "Privacy or deletion",
+          "body": "Identify the information your request concerns. See the [privacy policy](/privacy/) for the difference between photo processing and information sent to the site."
+        }
+      ]
+    },
+    {
+      "id": "support-scope",
+      "title": "What support cannot do",
+      "body": "Support cannot grant permission to edit someone else’s photo. Do not include private photos, passwords, or full card numbers in your message."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Contact Support",
+    "url": "https://site.example/contact/"
+  }
+}
