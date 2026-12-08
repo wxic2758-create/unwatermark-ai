@@ -1,0 +1,22 @@
+.repair-site .pricing-sheet h2{font-size:clamp(1.55rem,3vw,2.15rem);letter-spacing:-.04em;font-weight:700;text-wrap:balance}
+.pricing-sheet .plan-heading{display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.pricing-sheet .plan-heading p{margin:0}.pricing-sheet .plan-heading .interval{margin:0}
+.pricing-sheet .cards article{display:flex;flex-direction:column;align-items:start;padding:clamp(1rem,2vw,1.6rem);border-radius:.5rem;border-top:3px solid #b2c2b9}
+.pricing-sheet .cards article:first-child{border-top-color:#184f42}
+.pricing-sheet .cards h3{font-size:1.4rem;font-weight:700;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.pricing-sheet h3 small{font-size:.75rem;color:#184f42;background:#e5eee8;border-radius:.25rem;padding:.3rem .45rem}
+.pricing-sheet .rate{margin-top:1rem;min-height:6.2rem;font-variant-numeric:tabular-nums}
+.pricing-sheet .rate div,.pricing-sheet article>span{font-size:.91rem;color:#41574d}
+.pricing-sheet ul{list-style:disc;padding-left:1.25rem;margin:1rem 0 1.5rem}
+.pricing-sheet li+li{margin-top:.35rem}
+.pricing-sheet .repair-link,.pricing-sheet .plan-status{display:inline-flex;align-items:center;min-height:44px;margin-top:auto}
+.repair-site .pricing-sheet .repair-link{padding:.55rem 1rem;color:white;background:#184f42;border-radius:5px;font-weight:600}
+.pricing-sheet .repair-link:hover{text-decoration:underline}
+.pricing-sheet .plan-status{color:#4c5d55}
+.pricing-sheet table{background:#fff;font-variant-numeric:tabular-nums}
+.pricing-sheet thead{background:#e7ede7}.pricing-sheet caption{text-align:left;font-weight:600;padding:.4rem 0}
+.repair-site .pricing-sheet details{border-top:1px solid #bacbc1;padding:0}
+.pricing-sheet summary{display:block;position:relative;padding:.85rem 2rem .85rem 0}
+.pricing-sheet summary::after{content:'+';position:absolute;right:.5rem}.pricing-sheet details[open] summary::after{content:'−'}
+.repair-site .pricing-sheet #faq{padding-bottom:.5rem}
+@media(max-width:740px){.repair-site .pricing-sheet #plans .cards{grid-template-columns:1fr}.pricing-sheet .rate{min-height:0}.pricing-sheet th,.pricing-sheet td{padding:.6rem .4rem;font-size:.88rem}}
