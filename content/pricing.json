@@ -2,7 +2,7 @@
   "title": "Image Watermark Remover Pricing | unwatermark.ai",
   "description": "See which unwatermark.ai plan fits your photo work, from occasional single-image repairs to recurring catalog batches.",
   "h1": "Pricing",
-  "heroText": "Repair the occasional photo for free. Batch and Studio plans are coming soon.",
+  "heroText": "Remove an image watermark and save a full-size PNG for free. Your photo stays on your device, and you don’t need an account.",
   "ctas": [
     {
       "label": "Repair a photo for free",
@@ -13,8 +13,8 @@
   "sections": [
     {
       "id": "plans",
-      "title": "Plans",
-      "body": "Choose monthly billing for flexibility or yearly billing for a lower recurring cost.",
+      "title": "Watermark remover plans",
+      "body": "Batch and Studio are coming soon. Compare their planned prices in USD.",
       "items": [
         {
           "title": "Free",
@@ -41,9 +41,9 @@
     {
       "id": "comparison",
       "title": "Compare plan limits",
-      "body": "Monthly and yearly billing give you the same features within each plan.",
+      "body": "Review repairs on your device for free. The planned paid tiers add ZIP export, with the same limits whether billed monthly or yearly.",
       "table": {
-        "caption": "Batch export allowances",
+        "caption": "Local review and export limits",
         "columns": [
           "Feature",
           "Free",
@@ -53,17 +53,27 @@
         "rows": [
           {
             "cells": [
-              "Reusable selection, individual review and one ZIP export",
-              "Not included",
+              "Reuse a selection and review each photo",
+              "Included",
               "Included",
               "Included"
             ],
-            "recordKey": "reusable-selection-individual-review-and-one-zip-export",
+            "recordKey": "local-batch-review",
             "observedAt": "2026-12-04T15:53:24.759Z"
           },
           {
             "cells": [
-              "Images per batch",
+              "Download a batch as one ZIP",
+              "Not included",
+              "Included",
+              "Included"
+            ],
+            "recordKey": "batch-zip-export",
+            "observedAt": "2026-12-04T15:53:24.759Z"
+          },
+          {
+            "cells": [
+              "Images per ZIP",
               "Not included",
               "10",
               "30"
@@ -73,7 +83,7 @@
           },
           {
             "cells": [
-              "Batch images per month",
+              "Images in ZIP exports per month",
               "Not included",
               "100",
               "300"
@@ -94,7 +104,7 @@
   "faq": [
     {
       "question": "When will I see the full amount due?",
-      "answer": "Before you confirm your card payment, checkout shows the total, including any applicable tax, and how often the subscription renews."
+      "answer": "There is no charge for the free editor. When paid plans launch, checkout will show the full charge, including applicable tax, and the renewal interval before payment."
     },
     {
       "question": "What happens when I cancel?",
@@ -106,7 +116,7 @@
     },
     {
       "question": "Are photos sent to a server for batch export?",
-      "answer": "No. Photo repair and ZIP creation take place on your device. The server checks your plan and remaining allowance before export. See the [privacy policy](/privacy/) for more about site data."
+      "answer": "No. Repairs stay on your device. When paid ZIP export launches, the server will check the plan and remaining allowance, not receive the photos. See the [privacy policy](/privacy/) for more about site data."
     }
   ],
   "schema": {
@@ -125,7 +135,7 @@
             "name": "When will I see the full amount due?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Before you confirm your card payment, checkout shows the total, including any applicable tax, and how often the subscription renews."
+              "text": "There is no charge for the free editor. When paid plans launch, checkout will show the full charge, including applicable tax, and the renewal interval before payment."
             }
           },
           {
@@ -149,7 +159,7 @@
             "name": "Are photos sent to a server for batch export?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Photo repair and ZIP creation take place on your device. The server checks your plan and remaining allowance before export. See the privacy policy for more about site data."
+              "text": "No. Repairs stay on your device. When paid ZIP export launches, the server will check the plan and remaining allowance, not receive the photos. See the privacy policy for more about site data."
             }
           }
         ]

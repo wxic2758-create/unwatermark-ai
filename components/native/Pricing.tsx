@@ -2,11 +2,25 @@
 import {useState} from 'react';
 import type {NativeRouteProps} from './registry';
 import {Layout,Section,Questions} from './Layout';
+import './pricing.css';
+
+const tiers = [
+  {name:'Batch', fit:'Regular catalog updates', monthly:'$3.49', yearly:'$59.99', equivalent:'$5.00', saving:'17%', batch:10, quota:100, intro:true},
+  {name:'Studio', fit:'Larger product catalogs', monthly:'$9.99', yearly:'$95.99', equivalent:'$8.00', saving:'20%', batch:30, quota:300, intro:false},
+];
 export default function Pricing({content:c}:NativeRouteProps){
   const [yearly,setYearly]=useState(false);
-  return <Layout c={c}>{c.sections.map(s=>s.id!=='plans'?<Section s={s} key={s.id}/>:<section id="plans" key={s.id}><h2>{s.title}</h2><p>{s.body}</p><fieldset className="interval"><legend>Billing interval</legend>{['Monthly','Yearly'].map((v,i)=><label key={v}><input type="radio" name="interval" checked={yearly===!!i} onChange={()=>setYearly(!!i)}/>{v}</label>)}</fieldset><div className="cards" aria-live="polite">
-    <article><h3>Free</h3><strong className="charge">$0</strong><p>For occasional edits: repair and save one photo at a time without an account.</p><a href="/#tool">Repair a photo for free</a></article>
-    <article><h3>Batch</h3><strong className="charge">{yearly?'$59.99':'$3.49'}</strong> {yearly?'per year':'first month'}<p>{yearly?'Equivalent to $5.00 per month. Save 17% compared with the regular monthly price.':'For new customers, then $5.99 per month.'}</p><p>Recommended for regular small catalog updates.</p><strong>Coming soon</strong></article>
-    <article><h3>Studio</h3><strong className="charge">{yearly?'$95.99':'$9.99'}</strong> {yearly?'per year':'per month'}<p>{yearly?'Equivalent to $8.00 per month. Save 20% compared with monthly billing.':'For shops refreshing larger groups of product photos.'}</p><strong>Coming soon</strong></article>
-    </div></section>)}<Questions c={c}/></Layout>;
+  return <Layout c={c}><div className="pricing-sheet">{c.sections.map(s=>s.id!=='plans'?<div key={s.id}><Section s={s}/>{s.id==='faq'&&<Questions c={c}/>}</div>:<section key={s.id} id="plans">
+    <div className="plan-heading"><div><h2>{s.title}</h2><p>{s.body}</p></div>
+      <fieldset className="interval"><legend>Billing interval</legend>{['Monthly','Yearly'].map((v,i)=><label key={v}><input type="radio" name="interval" checked={yearly===Boolean(i)} onChange={()=>setYearly(Boolean(i))}/>{v}</label>)}</fieldset>
+    </div>
+    <div className="cards"><article><h3>Free</h3><span>Individual photos</span><div className="rate"><strong className="charge">$0</strong></div>
+      <ul><li>Open a JPEG, PNG or WebP</li><li>Mark the watermark and preview the repair</li><li>Save a PNG at its original dimensions</li></ul>
+      <a className="repair-link" href={c.ctas[0].href}>{c.ctas[0].label}</a></article>
+      {tiers.map(p=><article key={p.name}><h3>{p.name}{p.intro&&<small>Recommended</small>}</h3><span>{p.fit}</span>
+        <div className="rate" aria-live="polite"><strong className="charge">{yearly?p.yearly:p.monthly}</strong> {yearly?'per year':p.intro?'first month':'per month'}
+          {yearly?<div>{p.equivalent}/month equivalent · save {p.saving} vs. regular monthly billing</div>:p.intro&&<div>For new customers, then $5.99 per month.</div>}
+        </div><ul><li>Export reviewed repairs in one ZIP</li><li>Up to {p.batch} images per batch</li><li>{p.quota} batch images per month</li></ul><strong className="plan-status">Coming soon</strong>
+      </article>)}
+    </div></section>)}</div></Layout>;
 }
