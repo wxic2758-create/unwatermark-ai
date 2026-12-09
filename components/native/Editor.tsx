@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAccount } from '../AccountArea';
 import { EditorCanvas, type EditorTool } from './PhotoView';
 import {
   acceptPhotos,
@@ -9,12 +10,42 @@ import {
   createMask,
   decodePhoto,
   exportCanvasBlob,
+  imageToSizedCanvas,
   inpaintCanvasAsync,
   paintFirst,
+  prepareAiImageDataUrl,
   type ExportFormat,
 } from './photo';
 
 type Phase = 'empty' | 'loading' | 'ready' | 'invalid' | 'running' | 'success';
+type RunMode = 'local' | 'ai' | null;
+
+type AiStatus = {
+  configured: boolean;
+  signedIn: boolean;
+  remaining: number;
+  limit: number;
+  globalLimited: boolean;
+  model: string;
+};
+
+function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
 
 type HistorySnapshot = {
   canvas: HTMLCanvasElement | null;
@@ -71,8 +102,65 @@ export default function Editor() {
   // Progress & cancellation
   const [progress, setProgress] = useState(0);
   const [progressLabel, setProgressLabel] = useState('');
+  const [runMode, setRunMode] = useState<RunMode>(null);
   const abortRef = useRef<AbortController | null>(null);
   const generation = useRef(0);
+
+  // AI Auto Remove status & sign-in prompt
+  const account = useAccount();
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
+  const [showAiSignIn, setShowAiSignIn] = useState(false);
+  const [returnPath, setReturnPath] = useState('/');
+
+  const fetchAiStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/ai/status', {
+        credentials: 'same-origin',
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error(`status_${res.status}`);
+      const data = (await res.json()) as Partial<AiStatus>;
+      setAiStatus({
+        configured: Boolean(data.configured),
+        signedIn: Boolean(data.signedIn),
+        remaining: typeof data.remaining === 'number' ? data.remaining : 0,
+        limit: typeof data.limit === 'number' && data.limit > 0 ? data.limit : 3,
+        globalLimited: Boolean(data.globalLimited),
+        model: typeof data.model === 'string' ? data.model : '',
+      });
+      if (data.signedIn) {
+        setShowAiSignIn(false);
+      }
+    } catch {
+      setAiStatus((prev) =>
+        prev ?? {
+          configured: false,
+          signedIn: false,
+          remaining: 0,
+          limit: 3,
+          globalLimited: false,
+          model: '',
+        },
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    setReturnPath(`${window.location.pathname}${window.location.search}` || '/');
+    void fetchAiStatus();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) void fetchAiStatus();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, [fetchAiStatus]);
+
+  useEffect(() => {
+    if (account.status !== 'loading') {
+      void fetchAiStatus();
+    }
+  }, [account.status, fetchAiStatus]);
 
   // Refs to latest mutable state for stable callbacks & keyboard shortcuts
   const stateRef = useRef({
@@ -124,6 +212,8 @@ export default function Editor() {
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setSaved(false);
+    setShowAiSignIn(false);
+    setRunMode(null);
     setExample(demo);
     maskRef.current = new Uint8Array(0);
 
@@ -295,6 +385,7 @@ export default function Editor() {
     abortRef.current = controller;
 
     setPhase('running');
+    setRunMode('local');
     setProgress(0.02);
     setProgressLabel('Analyzing surrounding texture…');
     say('Repairing selected pixels…');
@@ -315,6 +406,7 @@ export default function Editor() {
       if (id !== generation.current) return;
 
       abortRef.current = null;
+      setRunMode(null);
       maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
       setRepairedCanvas(nextCanvas);
       setRepairCount((c) => c + 1);
@@ -328,6 +420,7 @@ export default function Editor() {
     } catch (err) {
       if (id !== generation.current) return;
       abortRef.current = null;
+      setRunMode(null);
       // Roll back the pre-repair snapshot we pushed if cancelled or failed
       setUndoStack((prev) => prev.slice(0, -1));
       setPhase(repairedCanvas ? 'success' : 'ready');
@@ -338,6 +431,226 @@ export default function Editor() {
       }
     }
   }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot]);
+
+  const handleAiAutoRemove = useCallback(async () => {
+    if (!image || phase === 'running') return;
+
+    if (!aiStatus?.configured) {
+      say('AI Auto Remove is not enabled yet. Free Local Manual Mode below is ready right now.');
+      return;
+    }
+
+    if (!aiStatus.signedIn) {
+      setShowAiSignIn(true);
+      say('Sign in with Google to get 3 free AI Auto Remove credits per day, or use free Local Manual Mode below.');
+      return;
+    }
+
+    if (aiStatus.globalLimited) {
+      say('Daily AI service capacity has been reached. Try again tomorrow, or use free Local Manual Mode below.');
+      return;
+    }
+
+    if (aiStatus.remaining <= 0) {
+      say('You have used all AI Auto Remove credits for today (resets at 00:00 UTC). Local Manual Mode remains free and unlimited.');
+      return;
+    }
+
+    const id = generation.current;
+    const source = repairedCanvas ?? image;
+    pushUndoSnapshot();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setShowAiSignIn(false);
+    setPhase('running');
+    setRunMode('ai');
+    setProgress(0.08);
+    setProgressLabel('Preparing image for AI…');
+    say('Preparing image for AI Auto Remove…');
+
+    await paintFirst();
+    if (id !== generation.current || controller.signal.aborted) return;
+
+    try {
+      const imageDataUrl = prepareAiImageDataUrl(source, 2048);
+      if (id !== generation.current || controller.signal.aborted) return;
+
+      setProgress(0.18);
+      setProgressLabel('Submitting to AI queue…');
+
+      const submitRes = await fetch('/api/ai/remove-watermark', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ imageDataUrl }),
+        signal: controller.signal,
+      });
+
+      const submitData = (await submitRes.json().catch(() => ({}))) as {
+        jobId?: string;
+        status?: string;
+        remaining?: number;
+        limit?: number;
+        error?: string;
+        globalLimited?: boolean;
+      };
+
+      if (!submitRes.ok || !submitData.jobId) {
+        if (submitRes.status === 401) {
+          setShowAiSignIn(true);
+          void fetchAiStatus();
+          throw new Error('Please sign in with Google to use AI Auto Remove.');
+        }
+        if (submitRes.status === 503 && submitData.error === 'ai_not_configured') {
+          void fetchAiStatus();
+          throw new Error('AI Auto Remove is not enabled yet. Free Local Manual Mode is ready below.');
+        }
+        if (submitRes.status === 429) {
+          void fetchAiStatus();
+          throw new Error(
+            submitData.globalLimited
+              ? 'Daily AI service capacity has been reached. Try again tomorrow, or use free Local Manual Mode below.'
+              : 'You have reached your daily AI Auto Remove limit. Credits reset at 00:00 UTC, and Local Manual Mode stays unlimited.',
+          );
+        }
+        if (submitRes.status === 413) {
+          throw new Error('Image is too large for AI upload. Try a smaller photo or use Local Manual Mode.');
+        }
+        throw new Error('Could not start AI Auto Remove right now. Please retry or use Local Manual Mode.');
+      }
+
+      if (typeof submitData.remaining === 'number') {
+        setAiStatus((prev) =>
+          prev
+            ? {
+                ...prev,
+                remaining: submitData.remaining!,
+                limit: typeof submitData.limit === 'number' ? submitData.limit : prev.limit,
+              }
+            : prev,
+        );
+      }
+
+      const jobId = submitData.jobId;
+      let progressVal = 0.28;
+      setProgress(progressVal);
+      setProgressLabel('Queued — waiting for AI…');
+      say('Queued for AI watermark removal…');
+
+      let transientErrors = 0;
+      let completedImageUrl = '';
+
+      for (let attempt = 0; attempt < 90; attempt += 1) {
+        await sleepWithSignal(1400, controller.signal);
+        if (id !== generation.current || controller.signal.aborted) return;
+
+        const pollRes = await fetch(`/api/ai/jobs/${encodeURIComponent(jobId)}`, {
+          credentials: 'same-origin',
+          headers: { accept: 'application/json' },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+
+        const pollData = (await pollRes.json().catch(() => ({}))) as {
+          status?: string;
+          imageUrl?: string;
+          error?: string;
+          refunded?: boolean;
+          queuePosition?: number;
+        };
+
+        if (!pollRes.ok) {
+          if (pollRes.status >= 500 && transientErrors < 3) {
+            transientErrors += 1;
+            continue;
+          }
+          void fetchAiStatus();
+          throw new Error('AI processing failed. Any unused credit is refunded automatically.');
+        }
+        transientErrors = 0;
+
+        const status = String(pollData.status || '').toUpperCase();
+        if (status === 'COMPLETED' && pollData.imageUrl) {
+          completedImageUrl = pollData.imageUrl;
+          break;
+        }
+        if (status === 'FAILED' || status === 'CANCELLED') {
+          void fetchAiStatus();
+          throw new Error(
+            pollData.refunded
+              ? 'AI removal did not complete, and your daily credit was automatically refunded. You can retry or use Local Manual Mode.'
+              : 'AI removal did not complete. Please retry or use Local Manual Mode.',
+          );
+        }
+
+        if (status === 'IN_PROGRESS') {
+          progressVal = Math.min(0.88, Math.max(progressVal + 0.06, 0.5));
+          setProgress(progressVal);
+          setProgressLabel('AI removing watermarks…');
+          say('AI is removing watermarks…');
+        } else {
+          progressVal = Math.min(0.44, progressVal + 0.03);
+          setProgress(progressVal);
+          setProgressLabel(
+            typeof pollData.queuePosition === 'number' && pollData.queuePosition > 0
+              ? `Queued (#${pollData.queuePosition + 1}) — waiting for AI…`
+              : 'Queued — waiting for AI…',
+          );
+        }
+      }
+
+      if (!completedImageUrl) {
+        void fetchAiStatus();
+        throw new Error('AI processing timed out. Please try again or use Local Manual Mode.');
+      }
+
+      setProgress(0.93);
+      setProgressLabel('Loading cleaned photo…');
+
+      const imgRes = await fetch(completedImageUrl, {
+        credentials: 'same-origin',
+        signal: controller.signal,
+      });
+      if (!imgRes.ok) {
+        throw new Error('Could not load the cleaned AI image. Please retry.');
+      }
+      const blob = await imgRes.blob();
+      const decoded = await decodePhoto(blob);
+      if (id !== generation.current || controller.signal.aborted) return;
+
+      const nextCanvas = imageToSizedCanvas(decoded, image.naturalWidth, image.naturalHeight);
+      abortRef.current = null;
+      setRunMode(null);
+      maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
+      setRepairedCanvas(nextCanvas);
+      setRepairCount((c) => c + 1);
+      setSelectedPixels(0);
+      setMaskRevision((r) => r + 1);
+      setCompare(100);
+      setHoldingOriginal(false);
+      setProgress(1);
+      setPhase('success');
+      say(
+        'AI Auto Remove complete. Compare before and after, touch up any details with the local brush, or download your photo.',
+      );
+      void fetchAiStatus();
+    } catch (err) {
+      if (id !== generation.current) return;
+      abortRef.current = null;
+      setRunMode(null);
+      setUndoStack((prev) => prev.slice(0, -1));
+      setPhase(repairedCanvas ? 'success' : 'ready');
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        say('AI Auto Remove cancelled.');
+        void fetchAiStatus();
+      } else if (err instanceof Error && err.message) {
+        say(err.message);
+      } else {
+        say('AI Auto Remove could not finish. Please retry or use Local Manual Mode below.');
+      }
+    }
+  }, [image, phase, aiStatus, repairedCanvas, pushUndoSnapshot, fetchAiStatus]);
 
   const handleCancelRepair = useCallback(() => {
     abortRef.current?.abort();
@@ -400,10 +713,20 @@ export default function Editor() {
   }, []);
 
   const isRunning = phase === 'running';
+  const isAiRunning = isRunning && runMode === 'ai';
+  const isLocalRunning = isRunning && runMode === 'local';
   const canUndo = undoStack.length > 0 && !isRunning;
   const canRedo = redoStack.length > 0 && !isRunning;
   const canReset = (Boolean(repairedCanvas) || selectedPixels > 0) && !isRunning;
   const dimsText = image ? `${image.naturalWidth} × ${image.naturalHeight} px` : '';
+  const aiConfigured = Boolean(aiStatus?.configured);
+  const aiSignedIn = Boolean(aiStatus?.signedIn);
+  const aiLimit = aiStatus?.limit ?? 3;
+  const aiRemaining = aiStatus?.remaining ?? 0;
+  const aiGlobalLimited = Boolean(aiStatus?.globalLimited);
+  const aiQuotaBlocked = aiConfigured && aiSignedIn && (aiGlobalLimited || aiRemaining <= 0);
+  const aiButtonDisabled = isRunning || !aiStatus || !aiConfigured || aiQuotaBlocked;
+  const googleSignInHref = `/api/auth/google/start?returnTo=${encodeURIComponent(returnPath || '/')}`;
 
   return (
     <section
@@ -458,8 +781,8 @@ export default function Editor() {
 
       {!image && (
         <p className="editor-intro">
-          Choose, drop, or paste a JPEG, PNG, or WebP photo to remove watermarks locally in your
-          browser with zero uploads.
+          Choose, drop, or paste a JPEG, PNG, or WebP photo. Use unlimited free Local Manual Mode
+          in your browser (zero uploads), or try one-click AI Auto Remove.
         </p>
       )}
 
@@ -474,6 +797,82 @@ export default function Editor() {
 
       {image && (
         <>
+          <div className="ai-auto-panel" data-ai-auto-panel="" data-ai-configured={String(aiConfigured)}>
+            <div className="ai-auto-row">
+              <div className="ai-auto-copy">
+                <div className="ai-auto-heading">
+                  <span className="ai-auto-title">AI Auto Remove</span>
+                  {aiStatus === null ? (
+                    <span className="pill-badge ai-pill-muted">Checking status…</span>
+                  ) : !aiConfigured ? (
+                    <span className="pill-badge ai-pill-muted">Coming soon</span>
+                  ) : !aiSignedIn ? (
+                    <span className="pill-badge">{aiLimit} free/day with Google</span>
+                  ) : aiGlobalLimited ? (
+                    <span className="pill-badge ai-pill-warn">Daily capacity reached</span>
+                  ) : (
+                    <span className="pill-badge">
+                      {aiRemaining}/{aiLimit} {aiLimit <= 5 ? 'free ' : ''}AI credits left today
+                    </span>
+                  )}
+                </div>
+                <p className="ai-privacy-note">
+                  {!aiConfigured && aiStatus !== null ? (
+                    <>
+                      <strong>Coming soon:</strong> AI Auto Remove is not enabled yet — free Local
+                      Manual Mode below is ready right now.{' '}
+                    </>
+                  ) : null}
+                  Local mode stays on your device; AI Auto Remove sends the image to our cloud AI
+                  service for processing.
+                </p>
+              </div>
+
+              <div className="ai-auto-actions">
+                <button
+                  type="button"
+                  className="ai-cta"
+                  data-ai-auto-remove=""
+                  disabled={aiButtonDisabled}
+                  onClick={() => void handleAiAutoRemove()}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M12 3 9.5 9.5 3 12l6.5 2.5L12 21l2.5-6.5L21 12l-6.5-2.5L12 3Z" />
+                  </svg>
+                  <span>
+                    {isAiRunning
+                      ? `AI working… ${Math.round(progress * 100)}%`
+                      : !aiConfigured && aiStatus !== null
+                        ? 'AI Auto Remove (Coming soon)'
+                        : 'AI Auto Remove'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {showAiSignIn && aiConfigured && !aiSignedIn && (
+              <div className="ai-signin-box" role="region" aria-label="Sign in for AI Auto Remove">
+                <p>
+                  Sign in with Google to get <strong>{aiLimit} free one-click AI watermark removals</strong>{' '}
+                  every day — no brushing needed. Prefer zero uploads? Free Local Manual Mode below
+                  works without an account and has no limit.
+                </p>
+                <div className="actions">
+                  <a href={googleSignInHref} className="ai-signin-link" data-ai-google-signin="">
+                    Sign in with Google
+                  </a>
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => setShowAiSignIn(false)}
+                  >
+                    Use Local Manual Mode instead
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="editor-toolbar" role="toolbar" aria-label="Editor tools">
             <div className="tool-group" role="group" aria-label="Selection mode">
               <button
@@ -663,7 +1062,7 @@ export default function Editor() {
                 disabled={selectedPixels === 0 || isRunning}
                 onClick={() => void handleRepair()}
               >
-                {isRunning ? `Repairing… ${Math.round(progress * 100)}%` : 'Remove watermark'}
+                {isLocalRunning ? `Repairing… ${Math.round(progress * 100)}%` : 'Remove watermark'}
               </button>
             </div>
 

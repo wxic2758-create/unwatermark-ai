@@ -25,8 +25,8 @@
           "body": "The result is a PNG download, not a replacement for the file you opened. Keep the source in case you need a different edit later."
         },
         {
-          "title": "Photo data stays on your device",
-          "body": "That includes the image, its file name and the area you mark. For information the site handles apart from your photo, see the [privacy policy](/privacy/)."
+          "title": "Local mode stays on your device",
+          "body": "In free local manual mode, your image, its file name, and the area you mark never leave your browser. Optional AI Auto Remove sends the photo to our cloud AI service only when you click it. See the [privacy policy](/privacy/)."
         }
       ]
     },

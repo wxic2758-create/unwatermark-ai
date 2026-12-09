@@ -31,6 +31,80 @@ export function imageToCanvas(src: PhotoSource): HTMLCanvasElement {
   return c;
 }
 
+export function imageToSizedCanvas(
+  src: PhotoSource,
+  targetW: number,
+  targetH: number,
+): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = targetW;
+  c.height = targetH;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) throw Error('Canvas unavailable');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, 0, 0, targetW, targetH);
+  return c;
+}
+
+function estimateDataUrlBytes(dataUrl: string): number {
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) return Number.POSITIVE_INFINITY;
+  const b64 = dataUrl.slice(comma + 1);
+  return Math.floor((b64.length * 3) / 4);
+}
+
+/**
+ * Scales oversized photos proportionally so the longest side is at most maxSide px
+ * and encodes a compact Data URI well within the 6 MB server limit.
+ */
+export function prepareAiImageDataUrl(
+  src: PhotoSource,
+  maxSide = 2048,
+  maxBytes = 5_500_000,
+): string {
+  const { w, h } = sourceSize(src);
+  const longest = Math.max(w, h);
+  const scale = longest > maxSide ? maxSide / longest : 1;
+  const tw = Math.max(1, Math.round(w * scale));
+  const th = Math.max(1, Math.round(h * scale));
+
+  const c = document.createElement('canvas');
+  c.width = tw;
+  c.height = th;
+  const g = c.getContext('2d');
+  if (!g) throw Error('Canvas unavailable');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, 0, 0, tw, th);
+
+  if (tw * th <= 900_000) {
+    const pngUrl = c.toDataURL('image/png');
+    if (estimateDataUrlBytes(pngUrl) <= maxBytes) {
+      return pngUrl;
+    }
+  }
+
+  const jpgCanvas = document.createElement('canvas');
+  jpgCanvas.width = tw;
+  jpgCanvas.height = th;
+  const jg = jpgCanvas.getContext('2d');
+  if (!jg) throw Error('Canvas unavailable');
+  jg.fillStyle = '#ffffff';
+  jg.fillRect(0, 0, tw, th);
+  jg.imageSmoothingEnabled = true;
+  jg.imageSmoothingQuality = 'high';
+  jg.drawImage(c, 0, 0);
+
+  for (const q of [0.92, 0.85, 0.78, 0.68]) {
+    const jpgUrl = jpgCanvas.toDataURL('image/jpeg', q);
+    if (estimateDataUrlBytes(jpgUrl) <= maxBytes) {
+      return jpgUrl;
+    }
+  }
+  return jpgCanvas.toDataURL('image/jpeg', 0.6);
+}
+
 export async function decodePhoto(blob: Blob) {
   const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
   const head = String.fromCharCode(...bytes);
