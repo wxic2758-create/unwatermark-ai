@@ -47,8 +47,8 @@
     {
       "path": "/pricing/",
       "contentKey": "pricing",
-      "title": "Image Watermark Remover Pricing | unwatermark.ai",
-      "description": "See which unwatermark.ai plan fits your photo work, from occasional single-image repairs to recurring catalog batches.",
+      "title": "Credit Packs & Pricing | unwatermark.ai",
+      "description": "Free unlimited local watermark removal plus pay-as-you-go AI credit packs that never expire. Start with 3 free AI credits when you sign in with Google.",
       "index": true,
       "canonical": "/pricing/",
       "navLabel": "Pricing",
@@ -71,7 +71,7 @@
       "copyContractRef": "copy:289997845f12f9b838cbe388261f3c953c6f30dcfaf076361719fd62f226006f",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-04"
+      "lastModified": "2026-12-10"
     },
     {
       "path": "/about/",
@@ -279,7 +279,7 @@
         },
         {
           "type": "tool",
-          "variant": "同一选框原位变为对照，选图时不预填修好照片",
+          "variant": "in-place-compare-editor",
           "source": "tool",
           "capability": "repair-photo"
         },
@@ -297,7 +297,7 @@
         },
         {
           "type": "tool",
-          "variant": "仅核验开通后在原工作区切换至多图审查",
+          "variant": "batch-review-workspace",
           "capability": "review-batch"
         },
         {
@@ -331,7 +331,7 @@
           },
           {
             "type": "tool",
-            "variant": "仅在核验订阅后接替单图工作区",
+            "variant": "batch-review-workspace",
             "capability": "review-batch"
           },
           {

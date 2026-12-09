@@ -378,19 +378,21 @@ export function EditorCanvas({
     if (!g) return;
 
     g.clearRect(0, 0, W, H);
-    g.drawImage(originalImage, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(originalImage, 0, 0, W, H);
 
     if (repairedCanvas && !holdingOriginal) {
       const splitPx = (W * compare) / 100;
       if (compare >= 100) {
-        g.drawImage(repairedCanvas, 0, 0);
+        g.drawImage(repairedCanvas, 0, 0, W, H);
       } else if (compare > 0) {
         g.save();
         g.beginPath();
         g.rect(0, 0, splitPx, H);
         g.clip();
         g.clearRect(0, 0, splitPx, H);
-        g.drawImage(repairedCanvas, 0, 0);
+        g.drawImage(repairedCanvas, 0, 0, W, H);
         g.restore();
       }
     }

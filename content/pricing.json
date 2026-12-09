@@ -1,122 +1,127 @@
 {
-  "title": "Image Watermark Remover Pricing | unwatermark.ai",
-  "description": "See which unwatermark.ai plan fits your photo work, from occasional single-image repairs to recurring catalog batches.",
+  "title": "Credit Packs & Pricing | unwatermark.ai",
+  "description": "Free unlimited local watermark removal plus pay-as-you-go AI credit packs that never expire. Start with 3 free AI credits when you sign in with Google.",
   "h1": "Pricing",
-  "heroText": "Remove an image watermark and save a full-size PNG for free. Your photo stays on your device, and you don’t need an account.",
+  "heroText": "Use Local Manual Mode free and unlimited on your device with zero uploads, or sign in with Google for 3 free AI credits. Need more? Top up with one-time credit packs that never expire.",
   "ctas": [
     {
-      "label": "Repair a photo for free",
+      "label": "Open the editor",
       "href": "/",
-      "primary": false
+      "primary": true
     }
   ],
   "sections": [
     {
       "id": "plans",
-      "title": "Watermark remover plans",
-      "body": "Batch and Studio are coming soon. Compare their planned prices in USD.",
+      "title": "Pay-as-you-go AI credit packs",
+      "body": "No subscriptions and no auto-renewals. Credits never expire and work across Standard AI removal, Pro HD removal with upscale, and standalone HD Upscale.",
       "items": [
         {
           "title": "Free",
-          "body": "$0. For occasional edits: repair and save one photo at a time without an account."
+          "body": "$0. Unlimited Local Manual Mode on your device (0 credits) plus 3 free AI credits when you sign in with Google."
         },
         {
-          "title": "Batch",
-          "body": "Recommended for regular small catalog updates. $3.49 for the first month for new customers, then $5.99 per month."
+          "title": "Starter",
+          "body": "$4.99 one-time for 50 credits ($0.10 per credit). Credits never expire."
         },
         {
-          "title": "Batch",
-          "body": "For shops with recurring updates. $5.00 per month equivalent; billed $59.99 yearly. Save 17% compared with the regular monthly price."
+          "title": "Value (Most popular)",
+          "body": "$9.99 one-time for 150 credits ($0.067 per credit). Credits never expire."
         },
         {
-          "title": "Studio",
-          "body": "For shops refreshing larger groups of product photos. $9.99 a month."
-        },
-        {
-          "title": "Studio",
-          "body": "For shops with larger updates throughout the year. $8.00 per month equivalent; billed $95.99 yearly. Save 20% compared with monthly billing."
+          "title": "Pro Pack",
+          "body": "$24.99 one-time for 500 credits ($0.05 per credit). Credits never expire."
         }
       ]
     },
     {
       "id": "comparison",
-      "title": "Compare plan limits",
-      "body": "Review repairs on your device for free. The planned paid tiers add ZIP export, with the same limits whether billed monthly or yearly.",
+      "title": "Credit cost by mode",
+      "body": "Pick the exact balance of privacy, speed, and HD resolution for each photo. You can always combine AI Auto Remove with free local brush touch-ups.",
       "table": {
-        "caption": "Local review and export limits",
+        "caption": "Per-image credit usage across local and cloud AI modes",
         "columns": [
-          "Feature",
-          "Free",
-          "Batch",
-          "Studio"
+          "Mode",
+          "Cost",
+          "Resolution",
+          "Best for"
         ],
         "rows": [
           {
             "cells": [
-              "Reuse a selection and review each photo",
-              "Included",
-              "Included",
-              "Included"
+              "Local Manual Mode",
+              "0 credits (Free & unlimited)",
+              "Original dimensions (on-device)",
+              "Fast zero-upload edits, brush & rectangle repairs, touch-ups"
             ],
-            "recordKey": "local-batch-review",
-            "observedAt": "2026-12-04T15:53:24.759Z"
+            "recordKey": "mode-local-manual",
+            "observedAt": "2026-12-10T00:00:00.000Z"
           },
           {
             "cells": [
-              "Download a batch as one ZIP",
-              "Not included",
-              "Included",
-              "Included"
+              "AI Standard",
+              "1 credit",
+              "Up to 1024 px long edge",
+              "One-click watermark & logo removal with crisp clarity"
             ],
-            "recordKey": "batch-zip-export",
-            "observedAt": "2026-12-04T15:53:24.759Z"
+            "recordKey": "mode-ai-standard",
+            "observedAt": "2026-12-10T00:00:00.000Z"
           },
           {
             "cells": [
-              "Images per ZIP",
-              "Not included",
-              "10",
-              "30"
+              "AI Pro HD",
+              "3 credits",
+              "Up to 2048 px + true HD upscale",
+              "Complex overlays, fine textures, and high-resolution delivery"
             ],
-            "recordKey": "images-per-batch",
-            "observedAt": "2026-12-04T15:53:24.759Z"
+            "recordKey": "mode-ai-pro-hd",
+            "observedAt": "2026-12-10T00:00:00.000Z"
           },
           {
             "cells": [
-              "Images in ZIP exports per month",
-              "Not included",
-              "100",
-              "300"
+              "HD Upscale",
+              "1 credit",
+              "Crisp AI super-resolution",
+              "Sharpening and enlarging any original or cleaned photo"
             ],
-            "recordKey": "batch-images-per-month",
-            "observedAt": "2026-12-04T15:53:24.759Z"
+            "recordKey": "mode-ai-upscale",
+            "observedAt": "2026-12-10T00:00:00.000Z"
           }
         ],
-        "lastCheckedAt": "2026-12-04T15:53:24.759Z"
+        "lastCheckedAt": "2026-12-10T00:00:00.000Z"
       }
     },
     {
+      "id": "refunds-summary",
+      "title": "Fair refunds & automatic protection",
+      "body": "If an AI job fails or times out on our side, its credits are refunded automatically to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is refunded automatically. Unused paid credit packs are eligible for a full refund within 14 days — see our [refund policy](/refunds/) or [contact support](/contact/)."
+    },
+    {
       "id": "faq",
-      "title": "Billing questions",
-      "body": "For help with a charge, [contact support](/contact/) with the date and amount."
+      "title": "Credits & billing questions",
+      "body": "Need help with credits or a purchase? [Contact support](/contact/) with your account email."
     }
   ],
   "faq": [
     {
-      "question": "When will I see the full amount due?",
-      "answer": "There is no charge for the free editor. When paid plans launch, checkout will show the full charge, including applicable tax, and the renewal interval before payment."
+      "question": "Do AI credits ever expire?",
+      "answer": "No. Credits from signup bonuses and one-time credit packs never expire, and there is no recurring monthly subscription."
     },
     {
-      "question": "What happens when I cancel?",
-      "answer": "Cancel renewal anytime. Batch access stays available through the end of the paid period."
+      "question": "How many free credits do I get?",
+      "answer": "Local Manual Mode is completely free and unlimited without signing in (0 credits). When you sign in with Google, your account receives 3 free AI credits to try Standard, Pro HD, or HD Upscale."
     },
     {
-      "question": "How do I request a refund?",
-      "answer": "See the [refund and cancellation policy](/refunds/) for the terms and how to make a request."
+      "question": "What happens if an AI job fails?",
+      "answer": "If an AI watermark removal or HD upscale job fails or is cancelled upstream, all deducted credits are refunded automatically. If Pro HD's second-step upscale falls back, we deliver your watermark-free image and automatically refund 1 credit."
     },
     {
-      "question": "Are photos sent to a server for batch export?",
-      "answer": "No. Repairs stay on your device. When paid ZIP export launches, the server will check the plan and remaining allowance, not receive the photos. See the [privacy policy](/privacy/) for more about site data."
+      "question": "How do refunds work for credit packs?",
+      "answer": "Unused credit packs can be refunded in full within 14 days of purchase. See the [refund policy](/refunds/) for details or [contact support](/contact/)."
+    },
+    {
+      "question": "Are my photos uploaded to a server?",
+      "answer": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are only sent to our cloud AI processing service when you explicitly click AI Auto Remove or HD Upscale. See the [privacy policy](/privacy/)."
     }
   ],
   "schema": {
@@ -124,42 +129,89 @@
     "@graph": [
       {
         "@type": "Product",
-        "name": "unwatermark.ai",
-        "url": "https://site.example/pricing/"
+        "name": "unwatermark.ai AI Credit Packs",
+        "description": "Pay-as-you-go AI watermark removal and HD upscale credit packs that never expire, alongside free unlimited local watermark removal.",
+        "url": "https://dewatermarknow.com/pricing/",
+        "brand": {
+          "@type": "Brand",
+          "name": "unwatermark.ai"
+        },
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Free (Unlimited Local + 3 Free AI Credits)",
+            "price": "0",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": "https://dewatermarknow.com/"
+          },
+          {
+            "@type": "Offer",
+            "name": "Starter Pack (50 Credits)",
+            "price": "4.99",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/PreOrder",
+            "url": "https://dewatermarknow.com/pricing/"
+          },
+          {
+            "@type": "Offer",
+            "name": "Value Pack (150 Credits)",
+            "price": "9.99",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/PreOrder",
+            "url": "https://dewatermarknow.com/pricing/"
+          },
+          {
+            "@type": "Offer",
+            "name": "Pro Pack (500 Credits)",
+            "price": "24.99",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/PreOrder",
+            "url": "https://dewatermarknow.com/pricing/"
+          }
+        ]
       },
       {
         "@type": "FAQPage",
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "When will I see the full amount due?",
+            "name": "Do AI credits ever expire?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "There is no charge for the free editor. When paid plans launch, checkout will show the full charge, including applicable tax, and the renewal interval before payment."
+              "text": "No. Credits from signup bonuses and one-time credit packs never expire, and there is no recurring monthly subscription."
             }
           },
           {
             "@type": "Question",
-            "name": "What happens when I cancel?",
+            "name": "How many free credits do I get?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Cancel renewal anytime. Batch access stays available through the end of the paid period."
+              "text": "Local Manual Mode is completely free and unlimited without signing in (0 credits). When you sign in with Google, your account receives 3 free AI credits to try Standard, Pro HD, or HD Upscale."
             }
           },
           {
             "@type": "Question",
-            "name": "How do I request a refund?",
+            "name": "What happens if an AI job fails?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "See the refund and cancellation policy for the terms and how to make a request."
+              "text": "If an AI watermark removal or HD upscale job fails or is cancelled upstream, all deducted credits are refunded automatically. If Pro HD's second-step upscale falls back, we deliver your watermark-free image and automatically refund 1 credit."
             }
           },
           {
             "@type": "Question",
-            "name": "Are photos sent to a server for batch export?",
+            "name": "How do refunds work for credit packs?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Repairs stay on your device. When paid ZIP export launches, the server will check the plan and remaining allowance, not receive the photos. See the privacy policy for more about site data."
+              "text": "Unused credit packs can be refunded in full within 14 days of purchase. See the refund policy for details or contact support."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my photos uploaded to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are only sent to our cloud AI processing service when you explicitly click AI Auto Remove or HD Upscale."
             }
           }
         ]

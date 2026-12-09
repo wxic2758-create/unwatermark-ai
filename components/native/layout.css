@@ -64,23 +64,43 @@
 .repair-site .editor-hint{margin:0;font-size:.86rem;color:#4a615b}
 .repair-site .credit{margin:0;font-size:.86rem;color:#4a615b}
 
-/* AI Auto Remove Panel */
-.repair-site .ai-auto-panel{display:grid;gap:12px;padding:12px 14px;background:linear-gradient(135deg,#f0f7f4 0%,#f7faf8 100%);border:1px solid #bfd3c8;border-radius:8px}
-.repair-site .ai-auto-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.repair-site .ai-auto-copy{display:grid;gap:4px;flex:1 1 300px;min-width:0}
+/* AI Auto Remove & Multi-Tier Panel */
+.repair-site .ai-auto-panel{display:grid;gap:12px;padding:14px 16px;background:linear-gradient(135deg,#f0f7f4 0%,#f7faf8 100%);border:1px solid #bfd3c8;border-radius:8px}
+.repair-site .ai-auto-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .repair-site .ai-auto-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.repair-site .ai-auto-title{font-size:.98rem;font-weight:700;color:#10382f}
+.repair-site .ai-auto-title{font-size:1rem;font-weight:700;color:#10382f}
+.repair-site .ai-header-links{display:flex;align-items:center;gap:10px}
+.repair-site a.ai-inline-link{font-size:.86rem;font-weight:600;color:#0e5a49;text-decoration:underline;text-underline-offset:.18em}
+.repair-site .ai-controls-grid{display:flex;align-items:stretch;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.repair-site .ai-tier-selector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 1 360px;min-width:0}
+.repair-site button.ai-tier-option{display:grid;gap:3px;text-align:left;padding:10px 12px;border-radius:7px;border:1.5px solid #bfd3c8;background:#ffffff;color:#182b27;font-size:.86rem;line-height:1.35}
+.repair-site button.ai-tier-option:hover:not(:disabled){border-color:#184f42;background:#f7fbf9}
+.repair-site button.ai-tier-option.is-selected{border-color:#0e5a49;background:#e6f3ee;box-shadow:0 0 0 1px #0e5a49}
+.repair-site .ai-tier-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.repair-site .ai-tier-top strong{font-size:.92rem;color:#10382f}
+.repair-site .ai-tier-cost{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#184f42;color:#ffffff;font-size:.75rem;font-weight:700;white-space:nowrap}
+.repair-site .ai-tier-desc{font-size:.8rem;color:#3f5852;font-weight:500}
+.repair-site .ai-auto-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:0 0 auto}
+.repair-site button.ai-cta{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#0e5a49;color:#ffffff;font-weight:700;font-size:.92rem;padding:.68em 1.2em;min-height:44px;border-radius:7px;border:1px solid #0a4638;box-shadow:0 2px 8px rgba(14,90,73,.22);white-space:nowrap}
+.repair-site button.ai-cta:hover:not(:disabled){background:#0a4638;border-color:#07362b}
+.repair-site button.ai-cta:disabled{background:#738f87;border-color:#738f87;box-shadow:none;opacity:.75}
+.repair-site button.ai-upscale-cta{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#ffffff;color:#10382f;font-weight:700;font-size:.9rem;padding:.66em 1.1em;min-height:44px;border-radius:7px;border:1.5px solid #184f42;white-space:nowrap}
+.repair-site button.ai-upscale-cta:hover:not(:disabled){background:#e6f3ee;color:#0a3b30}
+.repair-site button.ai-upscale-cta:disabled{opacity:.55;border-color:#9eb3aa;color:#556e67}
+.repair-site .ai-stage-stepper{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#ffffff;border:1px solid #c5d6cd;border-radius:7px;font-size:.84rem;font-weight:600;color:#4a615b}
+.repair-site .ai-stage-step.is-current{color:#0e5a49;font-weight:700}
+.repair-site .ai-stage-step.is-done{color:#2e6b5c}
+.repair-site .ai-stage-arrow{color:#8aa299}
 .repair-site .ai-privacy-note{margin:0;font-size:.83rem;line-height:1.45;color:#3f5852;max-width:none}
 .repair-site .ai-pill-muted{background:#e4ebe7;color:#3f5852}
 .repair-site .ai-pill-warn{background:#fdf0df;color:#8a4b08}
-.repair-site .ai-auto-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.repair-site button.ai-cta{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#0e5a49;color:#ffffff;font-weight:700;font-size:.94rem;padding:.68em 1.25em;min-height:42px;border-radius:7px;border:1px solid #0a4638;box-shadow:0 2px 8px rgba(14,90,73,.22);white-space:nowrap}
-.repair-site button.ai-cta:hover:not(:disabled){background:#0a4638;border-color:#07362b}
-.repair-site button.ai-cta:disabled{background:#738f87;border-color:#738f87;box-shadow:none;opacity:.75}
 .repair-site .ai-signin-box{display:grid;gap:10px;padding:12px 14px;background:#ffffff;border:1px solid #c5d6cd;border-radius:7px}
+.repair-site .ai-credits-warn-box{border-color:#e2c08d;background:#fffaf2}
 .repair-site .ai-signin-box p{margin:0;font-size:.9rem;color:#182b27;max-width:none}
 .repair-site a.ai-signin-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:.55em 1.15em;border-radius:6px;background:#184f42;color:#ffffff;font-weight:700;text-decoration:none;border:1px solid #144338}
 .repair-site a.ai-signin-link:hover{background:#123c32}
+.repair-site .local-mode-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.repair-site .local-mode-title{font-size:.92rem;font-weight:700;color:#182b27}
 
 /* Editor Toolbar */
 .repair-site .editor-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#f3f6f4;border:1px solid #ccd9d2;border-radius:8px}
@@ -145,8 +165,9 @@
   .repair-site .editor-stage{height:clamp(280px,48vh,420px)}
   .repair-site .zoom-group{margin-left:0}
   .repair-site .tool-btn{min-height:40px;padding:6px 10px}
-  .repair-site .export-bar,.repair-site .editor-footer-bar,.repair-site .ai-auto-row{align-items:stretch}
-  .repair-site button.primary-cta,.repair-site button.ai-cta,.repair-site .ai-auto-actions{width:100%}
+  .repair-site .export-bar,.repair-site .editor-footer-bar,.repair-site .ai-controls-grid{align-items:stretch}
+  .repair-site .ai-tier-selector{grid-template-columns:1fr}
+  .repair-site button.primary-cta,.repair-site button.ai-cta,.repair-site button.ai-upscale-cta,.repair-site .ai-auto-actions{width:100%}
 }
 
 @media (prefers-reduced-motion:reduce){

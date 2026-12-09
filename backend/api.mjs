@@ -4,14 +4,42 @@ const OAUTH_STATE_COOKIE = "shipsite_oauth_state";
 const SESSION_TTL_SECONDS = 30 * 24 * 3600;
 const OAUTH_STATE_TTL_SECONDS = 600;
 
-const DEFAULT_FAL_MODEL = "fal-ai/flux-pro/kontext";
-const DEFAULT_AI_FREE_DAILY_LIMIT = 3;
-const DEFAULT_AI_PAID_DAILY_LIMIT = 50;
+const DEFAULT_FAL_MODEL_STANDARD = "fal-ai/flux-2/turbo/edit";
+const DEFAULT_FAL_MODEL_PRO = "fal-ai/flux-pro/kontext";
+const DEFAULT_FAL_MODEL_UPSCALE = "fal-ai/recraft/upscale/crisp";
+const DEFAULT_AI_SIGNUP_CREDITS = 3;
 const DEFAULT_AI_GLOBAL_DAILY_LIMIT = 200;
 const AI_MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 const AI_MAX_BODY_BYTES = 9 * 1024 * 1024;
-const AI_WATERMARK_PROMPT =
-  "Remove all visible watermarks, logos, semi-transparent text overlays, diagonal stamp patterns, and date stamps from this photo. Reconstruct the covered background, textures, lighting, and subject details naturally and seamlessly. Keep the rest of the original image completely unchanged.";
+
+const TIER_CREDITS = {
+  standard: 1,
+  pro_hd: 3,
+  upscale: 1,
+};
+const HD_FALLBACK_REFUND_CREDITS = 1;
+
+export const CREDIT_PACKS = [
+  { id: "starter", name: "Starter", credits: 50, priceUsd: 4.99 },
+  { id: "value", name: "Value", credits: 150, priceUsd: 9.99 },
+  { id: "pro", name: "Pro Pack", credits: 500, priceUsd: 24.99 },
+];
+
+const AI_STANDARD_WATERMARK_PROMPT =
+  "Remove all visible watermarks, logos, semi-transparent text overlays, diagonal stamp patterns, and date stamps from this photo. Reconstruct the covered background, textures, and lighting naturally while applying subtle denoising and clarity sharpening. Preserve the exact subject, composition, proportions, and colors outside the removed watermarks.";
+
+const AI_PRO_WATERMARK_PROMPT =
+  "Remove all visible watermarks, logos, semi-transparent text overlays, diagonal stamp patterns, and date stamps from this photo. Reconstruct the covered background, fine textures, lighting, and subject details seamlessly and photorealistically. Keep the rest of the original image completely unchanged.";
+
+const AI_JOBS_EXTRA_COLUMNS = [
+  ["tier", "TEXT NOT NULL DEFAULT 'standard'"],
+  ["credits_cost", "INTEGER NOT NULL DEFAULT 1"],
+  ["stage", "TEXT NOT NULL DEFAULT 'removing'"],
+  ["upscale_request_id", "TEXT"],
+  ["upscale_status_url", "TEXT"],
+  ["upscale_response_url", "TEXT"],
+  ["hd_fallback", "INTEGER NOT NULL DEFAULT 0"],
+];
 
 const ensuredAiDbs = new WeakSet();
 
@@ -36,6 +64,24 @@ function fromBase64Url(str) {
   } catch {
     return null;
   }
+}
+
+function toHex(bytes) {
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let out = "";
+  for (let i = 0; i < arr.length; i += 1) {
+    out += arr[i].toString(16).padStart(2, "0");
+  }
+  return out;
+}
+
+function timingSafeEqualStrings(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 function randomToken(byteLength = 24) {
@@ -81,6 +127,29 @@ async function verifyPayload(token, secret) {
   } catch {
     return null;
   }
+}
+
+async function verifyStripeWebhookSignature(rawBody, signatureHeader, webhookSecret) {
+  if (!signatureHeader || !webhookSecret) return false;
+  const parts = signatureHeader.split(",").map((s) => s.trim());
+  let timestamp = "";
+  const signatures = [];
+  for (const part of parts) {
+    const eq = part.indexOf("=");
+    if (eq <= 0) continue;
+    const k = part.slice(0, eq);
+    const v = part.slice(eq + 1);
+    if (k === "t") timestamp = v;
+    else if (k === "v1") signatures.push(v);
+  }
+  const tsNum = Number.parseInt(timestamp, 10);
+  if (!Number.isFinite(tsNum) || signatures.length === 0) return false;
+  if (Math.abs(Math.floor(Date.now() / 1000) - tsNum) > 300) return false;
+
+  const key = await hmacKey(webhookSecret);
+  const signed = await crypto.subtle.sign("HMAC", key, encoder.encode(`${timestamp}.${rawBody}`));
+  const expected = toHex(new Uint8Array(signed));
+  return signatures.some((sig) => timingSafeEqualStrings(sig, expected));
 }
 
 async function pkceChallenge(verifier) {
@@ -146,10 +215,10 @@ function getFalKey(env) {
   return typeof env?.FAL_KEY === "string" ? env.FAL_KEY.trim() : "";
 }
 
-function resolveFalModel(env) {
-  const raw = typeof env?.FAL_MODEL === "string" ? env.FAL_MODEL.trim().replace(/^\/+|\/+$/g, "") : "";
+function sanitizeFalModel(rawValue, fallback) {
+  const raw = typeof rawValue === "string" ? rawValue.trim().replace(/^\/+|\/+$/g, "") : "";
   if (!raw || raw.includes("..") || !/^[A-Za-z0-9._/-]+$/.test(raw)) {
-    return DEFAULT_FAL_MODEL;
+    return fallback;
   }
   return raw;
 }
@@ -159,16 +228,24 @@ function parsePositiveInt(value, fallback) {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-function aiLimitsFor(env, session) {
-  const freeLimit = parsePositiveInt(env?.AI_FREE_DAILY_LIMIT, DEFAULT_AI_FREE_DAILY_LIMIT);
-  const paidLimit = parsePositiveInt(env?.AI_PAID_DAILY_LIMIT, DEFAULT_AI_PAID_DAILY_LIMIT);
+function resolveAiConfig(env) {
+  const standardModel = sanitizeFalModel(env?.FAL_MODEL_STANDARD, DEFAULT_FAL_MODEL_STANDARD);
+  const proModel = sanitizeFalModel(env?.FAL_MODEL_PRO, DEFAULT_FAL_MODEL_PRO);
+  const upscaleModel = sanitizeFalModel(env?.FAL_MODEL_UPSCALE, DEFAULT_FAL_MODEL_UPSCALE);
+  const signupCredits = parsePositiveInt(env?.AI_SIGNUP_CREDITS, DEFAULT_AI_SIGNUP_CREDITS);
   const globalLimit = parsePositiveInt(env?.AI_GLOBAL_DAILY_LIMIT, DEFAULT_AI_GLOBAL_DAILY_LIMIT);
-  const isPaid = Boolean(session?.subscription) || (typeof session?.plan === "string" && session.plan !== "free");
   return {
-    userLimit: isPaid ? paidLimit : freeLimit,
-    freeLimit,
-    paidLimit,
+    standardModel,
+    proModel,
+    upscaleModel,
+    signupCredits,
     globalLimit,
+    tiers: {
+      standard: { credits: TIER_CREDITS.standard, model: standardModel },
+      pro_hd: { credits: TIER_CREDITS.pro_hd, model: proModel, includesHd: true },
+      upscale: { credits: TIER_CREDITS.upscale, model: upscaleModel },
+    },
+    packs: CREDIT_PACKS,
   };
 }
 
@@ -179,6 +256,16 @@ function userIdForSession(session) {
 
 function utcDayString(date = new Date()) {
   return date.toISOString().slice(0, 10);
+}
+
+function extractFalImageUrl(resultData) {
+  return (
+    resultData?.image?.url
+    ?? resultData?.images?.[0]?.url
+    ?? resultData?.output?.image?.url
+    ?? resultData?.output?.images?.[0]?.url
+    ?? ""
+  );
 }
 
 export function isAllowedFalQueueUrl(raw) {
@@ -269,6 +356,7 @@ async function fetchAllowedUrl(rawUrl, init, validator) {
 async function ensureAiTables(env) {
   if (!env?.DB) throw new Error("db_unavailable");
   if (ensuredAiDbs.has(env.DB)) return;
+
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS ai_usage_daily (user_id TEXT NOT NULL, day_utc TEXT NOT NULL, used_count INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, PRIMARY KEY (user_id, day_utc))",
   ).run();
@@ -276,27 +364,74 @@ async function ensureAiTables(env) {
     "CREATE TABLE IF NOT EXISTS ai_usage_global (day_utc TEXT PRIMARY KEY, used_count INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)",
   ).run();
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS ai_jobs (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, model TEXT NOT NULL, fal_request_id TEXT, status_url TEXT NOT NULL, response_url TEXT NOT NULL, result_image_url TEXT, status TEXT NOT NULL, error TEXT, refunded INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS credit_wallets (user_id TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0, signup_granted INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)",
+  ).run();
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS credit_ledger (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL, ref_id TEXT, created_at TEXT NOT NULL)",
+  ).run();
+  await env.DB.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_credit_ledger_user_created ON credit_ledger (user_id, created_at DESC)",
+  ).run();
+  await env.DB.prepare(
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_credit_ledger_reason_ref ON credit_ledger (reason, ref_id) WHERE ref_id IS NOT NULL",
+  ).run();
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS ai_jobs (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, model TEXT NOT NULL, tier TEXT NOT NULL DEFAULT 'standard', credits_cost INTEGER NOT NULL DEFAULT 1, stage TEXT NOT NULL DEFAULT 'removing', fal_request_id TEXT, status_url TEXT NOT NULL, response_url TEXT NOT NULL, upscale_request_id TEXT, upscale_status_url TEXT, upscale_response_url TEXT, result_image_url TEXT, hd_fallback INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, error TEXT, refunded INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
   ).run();
   await env.DB.prepare(
     "CREATE INDEX IF NOT EXISTS idx_ai_jobs_user_created ON ai_jobs (user_id, created_at DESC)",
   ).run();
+
+  const colInfo = await env.DB.prepare("PRAGMA table_info(ai_jobs)").all();
+  const existingCols = new Set((colInfo?.results ?? []).map((row) => String(row.name)));
+  for (const [colName, colDef] of AI_JOBS_EXTRA_COLUMNS) {
+    if (!existingCols.has(colName)) {
+      try {
+        await env.DB.prepare(`ALTER TABLE ai_jobs ADD COLUMN ${colName} ${colDef}`).run();
+      } catch (err) {
+        if (!String(err?.message ?? err).toLowerCase().includes("duplicate column")) {
+          throw err;
+        }
+      }
+    }
+  }
+
   ensuredAiDbs.add(env.DB);
 }
 
-async function reserveAiQuota(env, userId, dayUtc, userLimit, globalLimit) {
+async function ensureUserWallet(env, userId, signupCredits) {
   const nowIso = new Date().toISOString();
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO ai_usage_daily (user_id, day_utc, used_count, updated_at) VALUES (?, ?, 0, ?)",
-  ).bind(userId, dayUtc, nowIso).run();
+    "INSERT OR IGNORE INTO credit_wallets (user_id, balance, signup_granted, updated_at) VALUES (?, 0, 0, ?)",
+  ).bind(userId, nowIso).run();
 
-  const userRow = await env.DB.prepare(
-    "UPDATE ai_usage_daily SET used_count = used_count + 1, updated_at = ? WHERE user_id = ? AND day_utc = ? AND used_count < ? RETURNING used_count",
-  ).bind(nowIso, userId, dayUtc, userLimit).first();
+  const granted = await env.DB.prepare(
+    "UPDATE credit_wallets SET balance = balance + ?, signup_granted = 1, updated_at = ? WHERE user_id = ? AND signup_granted = 0 RETURNING balance",
+  ).bind(signupCredits, nowIso, userId).first();
 
-  if (!userRow || typeof userRow.used_count !== "number") {
-    return { ok: false, globalLimited: false, remaining: 0, limit: userLimit };
+  if (granted && typeof granted.balance === "number") {
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO credit_ledger (id, user_id, delta, reason, ref_id, created_at) VALUES (?, ?, ?, 'signup_bonus', ?, ?)",
+    ).bind(crypto.randomUUID(), userId, signupCredits, `signup:${userId}`, nowIso).run();
+    return { balance: granted.balance, grantedNow: true };
   }
+
+  const row = await env.DB.prepare(
+    "SELECT balance FROM credit_wallets WHERE user_id = ?",
+  ).bind(userId).first();
+  return { balance: Number(row?.balance ?? 0), grantedNow: false };
+}
+
+async function getUserBalance(env, userId) {
+  const row = await env.DB.prepare(
+    "SELECT balance FROM credit_wallets WHERE user_id = ?",
+  ).bind(userId).first();
+  return Number(row?.balance ?? 0);
+}
+
+async function reserveCreditsAndGlobalQuota(env, userId, dayUtc, creditsCost, signupCredits, globalLimit, jobId) {
+  const wallet = await ensureUserWallet(env, userId, signupCredits);
+  const nowIso = new Date().toISOString();
 
   await env.DB.prepare(
     "INSERT OR IGNORE INTO ai_usage_global (day_utc, used_count, updated_at) VALUES (?, 0, ?)",
@@ -307,43 +442,214 @@ async function reserveAiQuota(env, userId, dayUtc, userLimit, globalLimit) {
   ).bind(nowIso, dayUtc, globalLimit).first();
 
   if (!globalRow || typeof globalRow.used_count !== "number") {
-    await env.DB.prepare(
-      "UPDATE ai_usage_daily SET used_count = CASE WHEN used_count > 0 THEN used_count - 1 ELSE 0 END, updated_at = ? WHERE user_id = ? AND day_utc = ?",
-    ).bind(new Date().toISOString(), userId, dayUtc).run();
-    return { ok: false, globalLimited: true, remaining: 0, limit: userLimit };
+    return {
+      ok: false,
+      reason: "global_limited",
+      globalLimited: true,
+      balance: wallet.balance,
+    };
   }
+
+  const deducted = await env.DB.prepare(
+    "UPDATE credit_wallets SET balance = balance - ?, updated_at = ? WHERE user_id = ? AND balance >= ? RETURNING balance",
+  ).bind(creditsCost, nowIso, userId, creditsCost).first();
+
+  if (!deducted || typeof deducted.balance !== "number") {
+    await env.DB.prepare(
+      "UPDATE ai_usage_global SET used_count = CASE WHEN used_count > 0 THEN used_count - 1 ELSE 0 END, updated_at = ? WHERE day_utc = ?",
+    ).bind(new Date().toISOString(), dayUtc).run();
+    const currentBalance = await getUserBalance(env, userId);
+    return {
+      ok: false,
+      reason: "insufficient_credits",
+      balance: currentBalance,
+      required: creditsCost,
+    };
+  }
+
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO credit_ledger (id, user_id, delta, reason, ref_id, created_at) VALUES (?, ?, ?, 'spend', ?, ?)",
+  ).bind(crypto.randomUUID(), userId, -creditsCost, jobId, nowIso).run();
 
   return {
     ok: true,
-    usedCount: userRow.used_count,
-    remaining: Math.max(0, userLimit - userRow.used_count),
-    limit: userLimit,
+    balance: deducted.balance,
   };
 }
 
-async function refundAiQuota(env, userId, dayUtc) {
+async function refundCreditsOnce(env, userId, amount, refId, dayUtc, { decrementGlobal = false } = {}) {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { refundedNow: false, balance: await getUserBalance(env, userId) };
+  }
   const nowIso = new Date().toISOString();
-  await env.DB.prepare(
-    "UPDATE ai_usage_daily SET used_count = CASE WHEN used_count > 0 THEN used_count - 1 ELSE 0 END, updated_at = ? WHERE user_id = ? AND day_utc = ?",
-  ).bind(nowIso, userId, dayUtc).run();
-  await env.DB.prepare(
-    "UPDATE ai_usage_global SET used_count = CASE WHEN used_count > 0 THEN used_count - 1 ELSE 0 END, updated_at = ? WHERE day_utc = ?",
-  ).bind(nowIso, dayUtc).run();
+  const inserted = await env.DB.prepare(
+    "INSERT OR IGNORE INTO credit_ledger (id, user_id, delta, reason, ref_id, created_at) VALUES (?, ?, ?, 'refund', ?, ?) RETURNING id",
+  ).bind(crypto.randomUUID(), userId, amount, refId, nowIso).first();
+
+  if (!inserted) {
+    return { refundedNow: false, balance: await getUserBalance(env, userId) };
+  }
+
+  const walletRow = await env.DB.prepare(
+    "UPDATE credit_wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ? RETURNING balance",
+  ).bind(amount, nowIso, userId).first();
+
+  if (decrementGlobal && dayUtc) {
+    await env.DB.prepare(
+      "UPDATE ai_usage_global SET used_count = CASE WHEN used_count > 0 THEN used_count - 1 ELSE 0 END, updated_at = ? WHERE day_utc = ?",
+    ).bind(nowIso, dayUtc).run();
+  }
+
+  const balance = typeof walletRow?.balance === "number" ? walletRow.balance : await getUserBalance(env, userId);
+  return { refundedNow: true, balance };
 }
 
 async function failJobAndRefundOnce(env, job, status, errorCode) {
   const nowIso = new Date().toISOString();
   const updated = await env.DB.prepare(
-    "UPDATE ai_jobs SET status = ?, error = ?, refunded = 1, updated_at = ? WHERE id = ? AND user_id = ? AND refunded = 0 RETURNING id, created_at",
+    "UPDATE ai_jobs SET status = ?, stage = 'failed', error = ?, refunded = 1, updated_at = ? WHERE id = ? AND user_id = ? AND refunded = 0 RETURNING id, credits_cost, created_at",
   ).bind(status, errorCode, nowIso, job.id, job.user_id).first();
+
   if (updated) {
     const dayUtc = typeof updated.created_at === "string" && updated.created_at.length >= 10
       ? updated.created_at.slice(0, 10)
       : utcDayString();
-    await refundAiQuota(env, job.user_id, dayUtc);
-    return true;
+    const cost = Math.max(1, Number(updated.credits_cost ?? job.credits_cost ?? 1));
+    const res = await refundCreditsOnce(env, job.user_id, cost, job.id, dayUtc, { decrementGlobal: true });
+    return { refundedNow: res.refundedNow, balance: res.balance };
   }
-  return false;
+
+  return { refundedNow: false, balance: await getUserBalance(env, job.user_id) };
+}
+
+async function completeWithHdFallbackOnce(env, job, fallbackImageUrl, errorCode) {
+  const nowIso = new Date().toISOString();
+  const updated = await env.DB.prepare(
+    "UPDATE ai_jobs SET status = 'COMPLETED', stage = 'completed', result_image_url = ?, hd_fallback = 1, error = ?, updated_at = ? WHERE id = ? AND user_id = ? AND hd_fallback = 0 AND status != 'COMPLETED' RETURNING id, created_at",
+  ).bind(fallbackImageUrl, errorCode, nowIso, job.id, job.user_id).first();
+
+  if (updated) {
+    const dayUtc = typeof updated.created_at === "string" && updated.created_at.length >= 10
+      ? updated.created_at.slice(0, 10)
+      : utcDayString();
+    const res = await refundCreditsOnce(
+      env,
+      job.user_id,
+      HD_FALLBACK_REFUND_CREDITS,
+      `${job.id}:hd_fallback`,
+      dayUtc,
+      { decrementGlobal: false },
+    );
+    return { fallbackApplied: true, balance: res.balance };
+  }
+
+  return { fallbackApplied: false, balance: await getUserBalance(env, job.user_id) };
+}
+
+export async function grantPurchasedCredits(env, { userId, packId, paymentRefId, credits } = {}) {
+  const uid = String(userId || "").trim();
+  const ref = String(paymentRefId || "").trim();
+  if (!uid || !ref) {
+    return { ok: false, error: "invalid_purchase_grant" };
+  }
+  const pack = packId ? CREDIT_PACKS.find((p) => p.id === packId) : null;
+  const grantAmount = pack ? pack.credits : parsePositiveInt(credits, 0);
+  if (grantAmount <= 0) {
+    return { ok: false, error: "invalid_pack" };
+  }
+
+  await ensureAiTables(env);
+  const nowIso = new Date().toISOString();
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO credit_wallets (user_id, balance, signup_granted, updated_at) VALUES (?, 0, 0, ?)",
+  ).bind(uid, nowIso).run();
+
+  const inserted = await env.DB.prepare(
+    "INSERT OR IGNORE INTO credit_ledger (id, user_id, delta, reason, ref_id, created_at) VALUES (?, ?, ?, 'purchase', ?, ?) RETURNING id",
+  ).bind(crypto.randomUUID(), uid, grantAmount, ref, nowIso).first();
+
+  if (!inserted) {
+    return {
+      ok: true,
+      applied: false,
+      credits: grantAmount,
+      balance: await getUserBalance(env, uid),
+    };
+  }
+
+  const walletRow = await env.DB.prepare(
+    "UPDATE credit_wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ? RETURNING balance",
+  ).bind(grantAmount, nowIso, uid).first();
+
+  return {
+    ok: true,
+    applied: true,
+    credits: grantAmount,
+    balance: typeof walletRow?.balance === "number" ? walletRow.balance : await getUserBalance(env, uid),
+  };
+}
+
+async function parseAiImageBody(request) {
+  if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
+    return { ok: false, error: "unsupported_media_type", status: 415 };
+  }
+  const contentLength = Number(request.headers.get("Content-Length"));
+  if (Number.isFinite(contentLength) && contentLength > AI_MAX_BODY_BYTES) {
+    return { ok: false, error: "image_too_large", status: 413 };
+  }
+  const rawBody = await request.text();
+  if (encoder.encode(rawBody).length > AI_MAX_BODY_BYTES) {
+    return { ok: false, error: "image_too_large", status: 413 };
+  }
+  let payload;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return { ok: false, error: "invalid_request", status: 400 };
+  }
+  const imgCheck = validateImageDataUrl(payload?.imageDataUrl);
+  if (!imgCheck.ok) {
+    return { ok: false, error: imgCheck.error, status: imgCheck.status };
+  }
+  return { ok: true, payload };
+}
+
+async function submitToFalQueue(model, bodyObj, key) {
+  const queueEndpoint = `https://queue.fal.run/${model}`;
+  let falResponse;
+  try {
+    falResponse = await fetch(queueEndpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Key ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(bodyObj),
+    });
+  } catch {
+    return { ok: false, error: "ai_upstream_error" };
+  }
+
+  if (!falResponse.ok) {
+    return { ok: false, error: "ai_upstream_error" };
+  }
+
+  let falData;
+  try {
+    falData = await falResponse.json();
+  } catch {
+    return { ok: false, error: "invalid_upstream_response" };
+  }
+
+  const statusUrl = typeof falData?.status_url === "string" ? falData.status_url : "";
+  const responseUrl = typeof falData?.response_url === "string" ? falData.response_url : "";
+  const falRequestId = typeof falData?.request_id === "string" ? falData.request_id : null;
+
+  if (!isAllowedFalQueueUrl(statusUrl) || !isAllowedFalQueueUrl(responseUrl)) {
+    return { ok: false, error: "invalid_upstream_response" };
+  }
+
+  return { ok: true, statusUrl, responseUrl, falRequestId };
 }
 
 export async function api(request, env, url) {
@@ -514,10 +820,61 @@ export async function api(request, env, url) {
     return reply({ ok: true }, 200, headers);
   }
 
-  // --- Payments (not connected yet; never 500) ---
+  // --- Payments & Credit Packs (graceful 503 until Stripe keys are connected) ---
   if (p === "/api/pay/status" && isRead) {
-    return reply({ keysBound: false, mode: "test" });
+    const stripeKey = typeof env?.STRIPE_SECRET_KEY === "string" ? env.STRIPE_SECRET_KEY.trim() : "";
+    const keysBound = Boolean(stripeKey);
+    return reply({
+      keysBound,
+      mode: stripeKey.startsWith("sk_live_") ? "live" : "test",
+      packs: CREDIT_PACKS,
+    });
   }
+
+  if (p === "/api/pay/webhook") {
+    if (request.method !== "POST") return err("method_not_allowed", 405);
+    const webhookSecret = typeof env?.STRIPE_WEBHOOK_SECRET === "string" ? env.STRIPE_WEBHOOK_SECRET.trim() : "";
+    if (!webhookSecret) return err("payments_not_connected", 503);
+    if (!env?.DB) return err("storage_unavailable", 503);
+
+    const rawBody = await request.text();
+    const sigHeader = request.headers.get("Stripe-Signature") || "";
+    const valid = await verifyStripeWebhookSignature(rawBody, sigHeader, webhookSecret);
+    if (!valid) return err("invalid_signature", 400);
+
+    let event;
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      return err("invalid_request", 400);
+    }
+
+    if (event?.type === "checkout.session.completed") {
+      const sessionObj = event?.data?.object;
+      const paid = !sessionObj?.payment_status || sessionObj.payment_status === "paid";
+      if (paid) {
+        const meta = sessionObj?.metadata || {};
+        const userId = String(meta.user_id || sessionObj?.client_reference_id || "").trim();
+        const packId = String(meta.pack_id || "").trim();
+        const refId = String(sessionObj?.id || event?.id || "").trim();
+        if (userId && packId && refId) {
+          const result = await grantPurchasedCredits(env, { userId, packId, paymentRefId: refId });
+          if (!result.ok) return err(result.error || "invalid_pack", 400);
+          return reply({ ok: true, applied: result.applied, credits: result.credits, balance: result.balance });
+        }
+      }
+    }
+    return reply({ ok: true, ignored: true });
+  }
+
+  if (p === "/api/pay/checkout") {
+    const stripeKey = typeof env?.STRIPE_SECRET_KEY === "string" ? env.STRIPE_SECRET_KEY.trim() : "";
+    if (!stripeKey) {
+      return reply({ error: "payments_not_connected", packs: CREDIT_PACKS }, 503);
+    }
+    return err("payments_not_connected", 503);
+  }
+
   if (p.startsWith("/api/pay/")) {
     return err("payments_not_connected", 503);
   }
@@ -529,17 +886,16 @@ export async function api(request, env, url) {
     return reply({ error: "subscription_required", plan: session.plan || "free" }, 403);
   }
 
-  // --- AI Auto Remove (fal.ai Queue API) ---
+  // --- AI Multi-Tier Credits & Queue API ---
   if (p === "/api/ai/status") {
     if (!isRead) return err("method_not_allowed", 405);
     const configured = Boolean(getFalKey(env));
-    const model = resolveFalModel(env);
+    const aiCfg = resolveAiConfig(env);
     const session = await readSession(request, env);
     const signedIn = Boolean(session);
-    const { userLimit, globalLimit } = aiLimitsFor(env, session);
     const dayUtc = utcDayString();
 
-    let used = 0;
+    let balance = 0;
     let globalLimited = false;
     if (env?.DB) {
       try {
@@ -547,27 +903,25 @@ export async function api(request, env, url) {
         const globalRow = await env.DB.prepare(
           "SELECT used_count FROM ai_usage_global WHERE day_utc = ?",
         ).bind(dayUtc).first();
-        globalLimited = Number(globalRow?.used_count ?? 0) >= globalLimit;
+        globalLimited = Number(globalRow?.used_count ?? 0) >= aiCfg.globalLimit;
         if (signedIn) {
           const userId = userIdForSession(session);
-          const userRow = await env.DB.prepare(
-            "SELECT used_count FROM ai_usage_daily WHERE user_id = ? AND day_utc = ?",
-          ).bind(userId, dayUtc).first();
-          used = Number(userRow?.used_count ?? 0);
+          const wallet = await ensureUserWallet(env, userId, aiCfg.signupCredits);
+          balance = wallet.balance;
         }
       } catch {
         // Degrade gracefully on status read if D1 is momentarily unavailable
       }
     }
 
-    const remaining = signedIn ? Math.max(0, userLimit - used) : 0;
     return reply({
       configured,
       signedIn,
-      remaining,
-      limit: userLimit,
+      balance,
+      signupCredits: aiCfg.signupCredits,
+      tiers: aiCfg.tiers,
+      packs: aiCfg.packs,
       globalLimited,
-      model,
     });
   }
 
@@ -579,127 +933,204 @@ export async function api(request, env, url) {
     const session = await readSession(request, env);
     if (!session) return err("sign_in_required", 401);
 
-    if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
-      return err("unsupported_media_type", 415);
-    }
-    const contentLength = Number(request.headers.get("Content-Length"));
-    if (Number.isFinite(contentLength) && contentLength > AI_MAX_BODY_BYTES) {
-      return err("image_too_large", 413);
-    }
+    const parsed = await parseAiImageBody(request);
+    if (!parsed.ok) return err(parsed.error, parsed.status);
 
-    const rawBody = await request.text();
-    if (encoder.encode(rawBody).length > AI_MAX_BODY_BYTES) {
-      return err("image_too_large", 413);
+    const rawTier = parsed.payload?.tier === undefined ? "standard" : parsed.payload.tier;
+    if (rawTier !== "standard" && rawTier !== "pro_hd") {
+      return err("invalid_tier", 400);
     }
-
-    let payload;
-    try {
-      payload = JSON.parse(rawBody);
-    } catch {
-      return err("invalid_request", 400);
-    }
-
-    const imgCheck = validateImageDataUrl(payload?.imageDataUrl);
-    if (!imgCheck.ok) {
-      return err(imgCheck.error, imgCheck.status);
-    }
+    const tier = rawTier;
 
     if (!env?.DB) return err("storage_unavailable", 503);
     const userId = userIdForSession(session);
-    const { userLimit, globalLimit } = aiLimitsFor(env, session);
+    const aiCfg = resolveAiConfig(env);
     const dayUtc = utcDayString();
-    const model = resolveFalModel(env);
+    const creditsCost = TIER_CREDITS[tier];
+    const model = tier === "pro_hd" ? aiCfg.proModel : aiCfg.standardModel;
+    const jobId = crypto.randomUUID();
 
     let reservation;
     try {
       await ensureAiTables(env);
-      reservation = await reserveAiQuota(env, userId, dayUtc, userLimit, globalLimit);
+      reservation = await reserveCreditsAndGlobalQuota(
+        env,
+        userId,
+        dayUtc,
+        creditsCost,
+        aiCfg.signupCredits,
+        aiCfg.globalLimit,
+        jobId,
+      );
     } catch {
       return err("storage_unavailable", 503);
     }
 
     if (!reservation.ok) {
+      if (reservation.reason === "global_limited") {
+        return reply(
+          {
+            error: "daily_limit_reached",
+            globalLimited: true,
+            balance: reservation.balance,
+          },
+          429,
+        );
+      }
       return reply(
         {
-          error: "daily_limit_reached",
-          remaining: 0,
-          limit: reservation.limit,
-          ...(reservation.globalLimited ? { globalLimited: true } : {}),
+          error: "insufficient_credits",
+          balance: reservation.balance,
+          required: creditsCost,
         },
-        429,
+        402,
       );
     }
 
-    const queueEndpoint = `https://queue.fal.run/${model}`;
-    let falResponse;
-    try {
-      falResponse = await fetch(queueEndpoint, {
-        method: "POST",
-        headers: {
-          Authorization: `Key ${key}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          image_url: payload.imageDataUrl,
-          prompt: AI_WATERMARK_PROMPT,
-          output_format: "png",
-          safety_tolerance: "2",
-        }),
-      });
-    } catch {
-      await refundAiQuota(env, userId, dayUtc).catch(() => {});
-      return err("ai_upstream_error", 502);
+    const falBody =
+      tier === "standard"
+        ? {
+            image_urls: [parsed.payload.imageDataUrl],
+            prompt: AI_STANDARD_WATERMARK_PROMPT,
+            output_format: "png",
+          }
+        : {
+            image_url: parsed.payload.imageDataUrl,
+            prompt: AI_PRO_WATERMARK_PROMPT,
+            output_format: "png",
+            safety_tolerance: "2",
+          };
+
+    const submit = await submitToFalQueue(model, falBody, key);
+    if (!submit.ok) {
+      await refundCreditsOnce(env, userId, creditsCost, jobId, dayUtc, { decrementGlobal: true }).catch(() => {});
+      return err(submit.error, 502);
     }
 
-    if (!falResponse.ok) {
-      await refundAiQuota(env, userId, dayUtc).catch(() => {});
-      return err("ai_upstream_error", 502);
-    }
-
-    let falData;
-    try {
-      falData = await falResponse.json();
-    } catch {
-      await refundAiQuota(env, userId, dayUtc).catch(() => {});
-      return err("invalid_upstream_response", 502);
-    }
-
-    const statusUrl = typeof falData?.status_url === "string" ? falData.status_url : "";
-    const responseUrl = typeof falData?.response_url === "string" ? falData.response_url : "";
-    const falRequestId = typeof falData?.request_id === "string" ? falData.request_id : null;
-
-    if (!isAllowedFalQueueUrl(statusUrl) || !isAllowedFalQueueUrl(responseUrl)) {
-      await refundAiQuota(env, userId, dayUtc).catch(() => {});
-      return err("invalid_upstream_response", 502);
-    }
-
-    const jobId = crypto.randomUUID();
     const nowIso = new Date().toISOString();
     try {
       await env.DB.prepare(
-        "INSERT INTO ai_jobs (id, user_id, model, fal_request_id, status_url, response_url, result_image_url, status, error, refunded, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, NULL, 0, ?, ?)",
+        "INSERT INTO ai_jobs (id, user_id, model, tier, credits_cost, stage, fal_request_id, status_url, response_url, upscale_request_id, upscale_status_url, upscale_response_url, result_image_url, hd_fallback, status, error, refunded, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'removing', ?, ?, ?, NULL, NULL, NULL, NULL, 0, 'IN_QUEUE', NULL, 0, ?, ?)",
       ).bind(
         jobId,
         userId,
         model,
-        falRequestId,
-        statusUrl,
-        responseUrl,
-        "IN_QUEUE",
+        tier,
+        creditsCost,
+        submit.falRequestId,
+        submit.statusUrl,
+        submit.responseUrl,
         nowIso,
         nowIso,
       ).run();
     } catch {
-      await refundAiQuota(env, userId, dayUtc).catch(() => {});
+      await refundCreditsOnce(env, userId, creditsCost, jobId, dayUtc, { decrementGlobal: true }).catch(() => {});
       return err("storage_unavailable", 503);
     }
 
     return reply(
       {
         jobId,
+        tier,
         status: "IN_QUEUE",
-        remaining: reservation.remaining,
-        limit: reservation.limit,
+        stage: "removing",
+        creditsCost,
+        balance: reservation.balance,
+      },
+      202,
+    );
+  }
+
+  if (p === "/api/ai/upscale") {
+    if (request.method !== "POST") return err("method_not_allowed", 405);
+    const key = getFalKey(env);
+    if (!key) return err("ai_not_configured", 503);
+
+    const session = await readSession(request, env);
+    if (!session) return err("sign_in_required", 401);
+
+    const parsed = await parseAiImageBody(request);
+    if (!parsed.ok) return err(parsed.error, parsed.status);
+
+    if (!env?.DB) return err("storage_unavailable", 503);
+    const userId = userIdForSession(session);
+    const aiCfg = resolveAiConfig(env);
+    const dayUtc = utcDayString();
+    const creditsCost = TIER_CREDITS.upscale;
+    const model = aiCfg.upscaleModel;
+    const jobId = crypto.randomUUID();
+
+    let reservation;
+    try {
+      await ensureAiTables(env);
+      reservation = await reserveCreditsAndGlobalQuota(
+        env,
+        userId,
+        dayUtc,
+        creditsCost,
+        aiCfg.signupCredits,
+        aiCfg.globalLimit,
+        jobId,
+      );
+    } catch {
+      return err("storage_unavailable", 503);
+    }
+
+    if (!reservation.ok) {
+      if (reservation.reason === "global_limited") {
+        return reply(
+          {
+            error: "daily_limit_reached",
+            globalLimited: true,
+            balance: reservation.balance,
+          },
+          429,
+        );
+      }
+      return reply(
+        {
+          error: "insufficient_credits",
+          balance: reservation.balance,
+          required: creditsCost,
+        },
+        402,
+      );
+    }
+
+    const submit = await submitToFalQueue(model, { image_url: parsed.payload.imageDataUrl }, key);
+    if (!submit.ok) {
+      await refundCreditsOnce(env, userId, creditsCost, jobId, dayUtc, { decrementGlobal: true }).catch(() => {});
+      return err(submit.error, 502);
+    }
+
+    const nowIso = new Date().toISOString();
+    try {
+      await env.DB.prepare(
+        "INSERT INTO ai_jobs (id, user_id, model, tier, credits_cost, stage, fal_request_id, status_url, response_url, upscale_request_id, upscale_status_url, upscale_response_url, result_image_url, hd_fallback, status, error, refunded, created_at, updated_at) VALUES (?, ?, ?, 'upscale', ?, 'upscaling', ?, ?, ?, NULL, NULL, NULL, NULL, 0, 'IN_QUEUE', NULL, 0, ?, ?)",
+      ).bind(
+        jobId,
+        userId,
+        model,
+        creditsCost,
+        submit.falRequestId,
+        submit.statusUrl,
+        submit.responseUrl,
+        nowIso,
+        nowIso,
+      ).run();
+    } catch {
+      await refundCreditsOnce(env, userId, creditsCost, jobId, dayUtc, { decrementGlobal: true }).catch(() => {});
+      return err("storage_unavailable", 503);
+    }
+
+    return reply(
+      {
+        jobId,
+        tier: "upscale",
+        status: "IN_QUEUE",
+        stage: "upscaling",
+        creditsCost,
+        balance: reservation.balance,
       },
       202,
     );
@@ -770,24 +1201,174 @@ export async function api(request, env, url) {
     if (!job) return err("job_not_found", 404);
     if (job.user_id !== userId) return err("forbidden", 403);
 
+    const jobTier = job.tier || "standard";
+    const jobStage = job.stage || (jobTier === "upscale" ? "upscaling" : "removing");
+
     if (job.status === "COMPLETED" && job.result_image_url) {
+      const balance = await getUserBalance(env, userId);
       return reply({
         jobId: job.id,
+        tier: jobTier,
         status: "COMPLETED",
+        stage: "completed",
         imageUrl: `/api/ai/jobs/${job.id}/image`,
+        balance,
+        ...(job.hd_fallback ? { hdFallback: true } : {}),
       });
     }
     if (job.status === "FAILED" || job.status === "CANCELLED") {
+      const balance = await getUserBalance(env, userId);
       return reply({
         jobId: job.id,
+        tier: jobTier,
         status: job.status,
+        stage: "failed",
         error: job.error || "ai_job_failed",
         refunded: Boolean(job.refunded),
+        balance,
       });
     }
 
     const key = getFalKey(env);
     if (!key) return err("ai_not_configured", 503);
+
+    // --- Pro HD Step 2: Upscaling stage ---
+    if (jobTier === "pro_hd" && jobStage === "upscaling") {
+      const fallbackUrl = typeof job.result_image_url === "string" ? job.result_image_url : "";
+      const degradeToStep1 = async (reasonCode) => {
+        if (!isAllowedFalImageUrl(fallbackUrl)) {
+          const failRes = await failJobAndRefundOnce(env, job, "FAILED", reasonCode).catch(() => ({ balance: 0 }));
+          return reply({
+            jobId: job.id,
+            tier: jobTier,
+            status: "FAILED",
+            stage: "failed",
+            error: reasonCode,
+            refunded: true,
+            balance: failRes.balance,
+          });
+        }
+        const fb = await completeWithHdFallbackOnce(env, job, fallbackUrl, reasonCode);
+        return reply({
+          jobId: job.id,
+          tier: jobTier,
+          status: "COMPLETED",
+          stage: "completed",
+          imageUrl: `/api/ai/jobs/${job.id}/image`,
+          hdFallback: true,
+          balance: fb.balance,
+        });
+      };
+
+      if (!isAllowedFalQueueUrl(job.upscale_status_url) || !isAllowedFalQueueUrl(job.upscale_response_url)) {
+        return degradeToStep1("upscale_invalid_url");
+      }
+
+      let upStatusRes;
+      try {
+        upStatusRes = await fetchAllowedUrl(
+          job.upscale_status_url,
+          {
+            method: "GET",
+            headers: { Authorization: `Key ${key}`, Accept: "application/json" },
+          },
+          isAllowedFalQueueUrl,
+        );
+      } catch {
+        return degradeToStep1("upscale_upstream_error");
+      }
+
+      if (!upStatusRes.ok) {
+        if (upStatusRes.status === 429 || upStatusRes.status >= 500) {
+          return err("ai_upstream_error", 502);
+        }
+        return degradeToStep1("upscale_failed");
+      }
+
+      let upStatusData;
+      try {
+        upStatusData = await upStatusRes.json();
+      } catch {
+        return degradeToStep1("upscale_invalid_response");
+      }
+
+      const upFalStatus = String(upStatusData?.status || "").toUpperCase();
+      if (upFalStatus === "IN_QUEUE" || upFalStatus === "IN_PROGRESS") {
+        const balance = await getUserBalance(env, userId);
+        return reply({
+          jobId: job.id,
+          tier: jobTier,
+          status: "ENHANCING_HD",
+          stage: "upscaling",
+          balance,
+          ...(typeof upStatusData?.queue_position === "number" ? { queuePosition: upStatusData.queue_position } : {}),
+        });
+      }
+
+      if (upFalStatus === "COMPLETED") {
+        let upResultRes;
+        try {
+          upResultRes = await fetchAllowedUrl(
+            job.upscale_response_url,
+            {
+              method: "GET",
+              headers: { Authorization: `Key ${key}`, Accept: "application/json" },
+            },
+            isAllowedFalQueueUrl,
+          );
+        } catch {
+          return degradeToStep1("upscale_result_error");
+        }
+
+        if (!upResultRes.ok) {
+          if (upResultRes.status === 429 || upResultRes.status >= 500) {
+            return err("ai_upstream_error", 502);
+          }
+          return degradeToStep1("upscale_result_failed");
+        }
+
+        let upResultData;
+        try {
+          upResultData = await upResultRes.json();
+        } catch {
+          return degradeToStep1("upscale_invalid_response");
+        }
+
+        const hdImageUrl = extractFalImageUrl(upResultData);
+        if (!isAllowedFalImageUrl(hdImageUrl)) {
+          return degradeToStep1("upscale_invalid_result_url");
+        }
+
+        await env.DB.prepare(
+          "UPDATE ai_jobs SET status = 'COMPLETED', stage = 'completed', result_image_url = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+        ).bind(hdImageUrl, new Date().toISOString(), job.id, userId).run();
+
+        const balance = await getUserBalance(env, userId);
+        return reply({
+          jobId: job.id,
+          tier: jobTier,
+          status: "COMPLETED",
+          stage: "completed",
+          imageUrl: `/api/ai/jobs/${job.id}/image`,
+          balance,
+        });
+      }
+
+      if (upFalStatus === "FAILED" || upFalStatus === "CANCELLED" || upFalStatus === "CANCELED" || upFalStatus === "ERROR") {
+        return degradeToStep1("upscale_failed");
+      }
+
+      const balance = await getUserBalance(env, userId);
+      return reply({
+        jobId: job.id,
+        tier: jobTier,
+        status: "ENHANCING_HD",
+        stage: "upscaling",
+        balance,
+      });
+    }
+
+    // --- Step 1 (standard, pro_hd removing, or standalone upscale) ---
     if (!isAllowedFalQueueUrl(job.status_url) || !isAllowedFalQueueUrl(job.response_url)) {
       return err("invalid_upstream_url", 502);
     }
@@ -808,12 +1389,15 @@ export async function api(request, env, url) {
 
     if (!statusRes.ok) {
       if (statusRes.status === 404 || statusRes.status === 410 || statusRes.status === 422) {
-        await failJobAndRefundOnce(env, job, "FAILED", "ai_job_failed").catch(() => {});
+        const failRes = await failJobAndRefundOnce(env, job, "FAILED", "ai_job_failed").catch(() => ({ balance: 0 }));
         return reply({
           jobId: job.id,
+          tier: jobTier,
           status: "FAILED",
+          stage: "failed",
           error: "ai_job_failed",
           refunded: true,
+          balance: failRes.balance,
         });
       }
       return err("ai_upstream_error", 502);
@@ -833,9 +1417,13 @@ export async function api(request, env, url) {
           "UPDATE ai_jobs SET status = ?, updated_at = ? WHERE id = ? AND user_id = ?",
         ).bind(falStatus, new Date().toISOString(), job.id, userId).run().catch(() => {});
       }
+      const balance = await getUserBalance(env, userId);
       return reply({
         jobId: job.id,
+        tier: jobTier,
         status: falStatus,
+        stage: jobStage,
+        balance,
         ...(typeof statusData?.queue_position === "number" ? { queuePosition: statusData.queue_position } : {}),
       });
     }
@@ -857,12 +1445,15 @@ export async function api(request, env, url) {
 
       if (!resultRes.ok) {
         if (resultRes.status >= 400 && resultRes.status < 500 && resultRes.status !== 429) {
-          await failJobAndRefundOnce(env, job, "FAILED", "ai_job_failed").catch(() => {});
+          const failRes = await failJobAndRefundOnce(env, job, "FAILED", "ai_job_failed").catch(() => ({ balance: 0 }));
           return reply({
             jobId: job.id,
+            tier: jobTier,
             status: "FAILED",
+            stage: "failed",
             error: "ai_job_failed",
             refunded: true,
+            balance: failRes.balance,
           });
         }
         return err("ai_upstream_error", 502);
@@ -875,50 +1466,114 @@ export async function api(request, env, url) {
         return err("invalid_upstream_response", 502);
       }
 
-      const rawImageUrl =
-        resultData?.images?.[0]?.url
-        ?? resultData?.image?.url
-        ?? resultData?.output?.images?.[0]?.url
-        ?? "";
-
+      const rawImageUrl = extractFalImageUrl(resultData);
       if (!isAllowedFalImageUrl(rawImageUrl)) {
-        await failJobAndRefundOnce(env, job, "FAILED", "invalid_result_url").catch(() => {});
+        const failRes = await failJobAndRefundOnce(env, job, "FAILED", "invalid_result_url").catch(() => ({ balance: 0 }));
         return reply(
           {
             error: "invalid_result_url",
             jobId: job.id,
+            tier: jobTier,
             status: "FAILED",
+            stage: "failed",
             refunded: true,
+            balance: failRes.balance,
           },
           502,
         );
       }
 
-      await env.DB.prepare(
-        "UPDATE ai_jobs SET status = 'COMPLETED', result_image_url = ?, updated_at = ? WHERE id = ? AND user_id = ?",
-      ).bind(rawImageUrl, new Date().toISOString(), job.id, userId).run();
+      // Single-stage jobs (standard & standalone upscale) finish right here
+      if (jobTier !== "pro_hd") {
+        await env.DB.prepare(
+          "UPDATE ai_jobs SET status = 'COMPLETED', stage = 'completed', result_image_url = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+        ).bind(rawImageUrl, new Date().toISOString(), job.id, userId).run();
 
+        const balance = await getUserBalance(env, userId);
+        return reply({
+          jobId: job.id,
+          tier: jobTier,
+          status: "COMPLETED",
+          stage: "completed",
+          imageUrl: `/api/ai/jobs/${job.id}/image`,
+          balance,
+        });
+      }
+
+      // Pro HD Step 1 finished -> chain Step 2 (HD Upscale)
+      const nowIso = new Date().toISOString();
+      const claimed = await env.DB.prepare(
+        "UPDATE ai_jobs SET result_image_url = ?, status = 'ENHANCING_HD', stage = 'upscaling', updated_at = ? WHERE id = ? AND user_id = ? AND stage = 'removing' RETURNING id",
+      ).bind(rawImageUrl, nowIso, job.id, userId).first();
+
+      if (!claimed) {
+        const balance = await getUserBalance(env, userId);
+        return reply({
+          jobId: job.id,
+          tier: jobTier,
+          status: "ENHANCING_HD",
+          stage: "upscaling",
+          balance,
+        });
+      }
+
+      const aiCfg = resolveAiConfig(env);
+      const upSubmit = await submitToFalQueue(aiCfg.upscaleModel, { image_url: rawImageUrl }, key);
+      if (!upSubmit.ok) {
+        const fb = await completeWithHdFallbackOnce(env, job, rawImageUrl, "upscale_submit_failed");
+        return reply({
+          jobId: job.id,
+          tier: jobTier,
+          status: "COMPLETED",
+          stage: "completed",
+          imageUrl: `/api/ai/jobs/${job.id}/image`,
+          hdFallback: true,
+          balance: fb.balance,
+        });
+      }
+
+      await env.DB.prepare(
+        "UPDATE ai_jobs SET upscale_request_id = ?, upscale_status_url = ?, upscale_response_url = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+      ).bind(
+        upSubmit.falRequestId,
+        upSubmit.statusUrl,
+        upSubmit.responseUrl,
+        new Date().toISOString(),
+        job.id,
+        userId,
+      ).run();
+
+      const balance = await getUserBalance(env, userId);
       return reply({
         jobId: job.id,
-        status: "COMPLETED",
-        imageUrl: `/api/ai/jobs/${job.id}/image`,
+        tier: jobTier,
+        status: "ENHANCING_HD",
+        stage: "upscaling",
+        balance,
       });
     }
 
     if (falStatus === "FAILED" || falStatus === "CANCELLED" || falStatus === "CANCELED" || falStatus === "ERROR") {
       const normalized = falStatus === "CANCELLED" || falStatus === "CANCELED" ? "CANCELLED" : "FAILED";
-      await failJobAndRefundOnce(env, job, normalized, "ai_job_failed").catch(() => {});
+      const failRes = await failJobAndRefundOnce(env, job, normalized, "ai_job_failed").catch(() => ({ balance: 0 }));
       return reply({
         jobId: job.id,
+        tier: jobTier,
         status: normalized,
+        stage: "failed",
         error: "ai_job_failed",
         refunded: true,
+        balance: failRes.balance,
       });
     }
 
+    const balance = await getUserBalance(env, userId);
     return reply({
       jobId: job.id,
+      tier: jobTier,
       status: job.status || "IN_QUEUE",
+      stage: jobStage,
+      balance,
     });
   }
 

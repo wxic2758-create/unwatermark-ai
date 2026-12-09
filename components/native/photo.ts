@@ -159,6 +159,31 @@ export function countMaskPixels(mask: Uint8Array): number {
 }
 
 /**
+ * Scales a binary mask from (srcW, srcH) to (dstW, dstH) using nearest-neighbor mapping.
+ * Used when local manual touch-ups are applied on top of an HD-upscaled canvas.
+ */
+export function scaleMask(
+  mask: Uint8Array,
+  srcW: number,
+  srcH: number,
+  dstW: number,
+  dstH: number,
+): Uint8Array {
+  if (srcW === dstW && srcH === dstH) return mask;
+  const out = new Uint8Array(dstW * dstH);
+  for (let y = 0; y < dstH; y++) {
+    const sy = Math.min(srcH - 1, Math.floor((y * srcH) / dstH));
+    const srcRow = sy * srcW;
+    const dstRow = y * dstW;
+    for (let x = 0; x < dstW; x++) {
+      const sx = Math.min(srcW - 1, Math.floor((x * srcW) / dstW));
+      out[dstRow + x] = mask[srcRow + sx];
+    }
+  }
+  return out;
+}
+
+/**
  * Draws a continuous circular brush capsule onto a binary mask (value 1 = select, 0 = erase).
  * Returns the number of pixels whose state changed.
  */
@@ -261,13 +286,17 @@ export function patchPhoto(image: PhotoSource, box: Box): HTMLCanvasElement {
 export async function inpaintCanvasAsync(
   source: PhotoSource,
   mask: Uint8Array,
-  options?: InpaintOptions,
+  options?: InpaintOptions & { maskSize?: { w: number; h: number } },
 ): Promise<HTMLCanvasElement> {
   const c = imageToCanvas(source);
   const g = c.getContext('2d', { willReadFrequently: true });
   if (!g) throw Error('Canvas unavailable');
   const imgData = g.getImageData(0, 0, c.width, c.height);
-  const out = await inpaintImageDataAsync(imgData.data, c.width, c.height, mask, options);
+  const effectiveMask =
+    options?.maskSize && (options.maskSize.w !== c.width || options.maskSize.h !== c.height)
+      ? scaleMask(mask, options.maskSize.w, options.maskSize.h, c.width, c.height)
+      : mask;
+  const out = await inpaintImageDataAsync(imgData.data, c.width, c.height, effectiveMask, options);
   imgData.data.set(out);
   g.putImageData(imgData, 0, 0);
   return c;

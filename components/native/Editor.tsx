@@ -10,6 +10,7 @@ import {
   createMask,
   decodePhoto,
   exportCanvasBlob,
+  imageToCanvas,
   imageToSizedCanvas,
   inpaintCanvasAsync,
   paintFirst,
@@ -18,16 +19,48 @@ import {
 } from './photo';
 
 type Phase = 'empty' | 'loading' | 'ready' | 'invalid' | 'running' | 'success';
-type RunMode = 'local' | 'ai' | null;
+type AiTier = 'standard' | 'pro_hd';
+type RunMode = 'local' | 'ai_standard' | 'ai_pro_hd' | 'ai_upscale' | null;
+type ProHdStage = 'queued' | 'removing' | 'upscaling';
+
+type AiTierConfig = {
+  credits: number;
+  model: string;
+  includesHd?: boolean;
+};
+
+type CreditPack = {
+  id: string;
+  name: string;
+  credits: number;
+  priceUsd: number;
+};
 
 type AiStatus = {
   configured: boolean;
   signedIn: boolean;
-  remaining: number;
-  limit: number;
+  balance: number;
+  signupCredits: number;
+  tiers: {
+    standard: AiTierConfig;
+    pro_hd: AiTierConfig;
+    upscale: AiTierConfig;
+  };
+  packs: CreditPack[];
   globalLimited: boolean;
-  model: string;
 };
+
+const DEFAULT_TIERS: AiStatus['tiers'] = {
+  standard: { credits: 1, model: 'fal-ai/flux-2/turbo/edit' },
+  pro_hd: { credits: 3, model: 'fal-ai/flux-pro/kontext', includesHd: true },
+  upscale: { credits: 1, model: 'fal-ai/recraft/upscale/crisp' },
+};
+
+const DEFAULT_PACKS: CreditPack[] = [
+  { id: 'starter', name: 'Starter', credits: 50, priceUsd: 4.99 },
+  { id: 'value', name: 'Value', credits: 150, priceUsd: 9.99 },
+  { id: 'pro', name: 'Pro Pack', credits: 500, priceUsd: 24.99 },
+];
 
 function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -64,6 +97,10 @@ function maxHistoryForImage(w: number, h: number): number {
   if (mp > 10) return 8;
   if (mp > 4) return 14;
   return 24;
+}
+
+function formatCredits(n: number): string {
+  return `${n} ${n === 1 ? 'credit' : 'credits'}`;
 }
 
 export default function Editor() {
@@ -103,13 +140,20 @@ export default function Editor() {
   const [progress, setProgress] = useState(0);
   const [progressLabel, setProgressLabel] = useState('');
   const [runMode, setRunMode] = useState<RunMode>(null);
+  const [proHdStage, setProHdStage] = useState<ProHdStage>('queued');
   const abortRef = useRef<AbortController | null>(null);
   const generation = useRef(0);
 
-  // AI Auto Remove status & sign-in prompt
+  // AI Credits, multi-tier selector & prompts
   const account = useAccount();
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
+  const [aiTier, setAiTier] = useState<AiTier>('standard');
   const [showAiSignIn, setShowAiSignIn] = useState(false);
+  const [insufficientNotice, setInsufficientNotice] = useState<{
+    required: number;
+    balance: number;
+    actionLabel: string;
+  } | null>(null);
   const [returnPath, setReturnPath] = useState('/');
 
   const fetchAiStatus = useCallback(async () => {
@@ -121,26 +165,37 @@ export default function Editor() {
       });
       if (!res.ok) throw new Error(`status_${res.status}`);
       const data = (await res.json()) as Partial<AiStatus>;
+      const balance = typeof data.balance === 'number' ? data.balance : 0;
       setAiStatus({
         configured: Boolean(data.configured),
         signedIn: Boolean(data.signedIn),
-        remaining: typeof data.remaining === 'number' ? data.remaining : 0,
-        limit: typeof data.limit === 'number' && data.limit > 0 ? data.limit : 3,
+        balance,
+        signupCredits:
+          typeof data.signupCredits === 'number' && data.signupCredits > 0
+            ? data.signupCredits
+            : 3,
+        tiers: {
+          standard: data.tiers?.standard ?? DEFAULT_TIERS.standard,
+          pro_hd: data.tiers?.pro_hd ?? DEFAULT_TIERS.pro_hd,
+          upscale: data.tiers?.upscale ?? DEFAULT_TIERS.upscale,
+        },
+        packs: Array.isArray(data.packs) && data.packs.length > 0 ? data.packs : DEFAULT_PACKS,
         globalLimited: Boolean(data.globalLimited),
-        model: typeof data.model === 'string' ? data.model : '',
       });
       if (data.signedIn) {
         setShowAiSignIn(false);
       }
+      setInsufficientNotice((prev) => (prev && balance >= prev.required ? null : prev));
     } catch {
       setAiStatus((prev) =>
         prev ?? {
           configured: false,
           signedIn: false,
-          remaining: 0,
-          limit: 3,
+          balance: 0,
+          signupCredits: 3,
+          tiers: DEFAULT_TIERS,
+          packs: DEFAULT_PACKS,
           globalLimited: false,
-          model: '',
         },
       );
     }
@@ -213,6 +268,7 @@ export default function Editor() {
     setPan({ x: 0, y: 0 });
     setSaved(false);
     setShowAiSignIn(false);
+    setInsufficientNotice(null);
     setRunMode(null);
     setExample(demo);
     maskRef.current = new Uint8Array(0);
@@ -245,8 +301,8 @@ export default function Editor() {
       setPhase('ready');
       say(
         demo
-          ? 'Brush over or draw a rectangle around the diamond mark in the upper left, then click Remove watermark.'
-          : 'Brush over a watermark or switch to Rectangle mode. You can mark multiple areas before repairing.',
+          ? 'Brush over or draw a rectangle around the diamond mark in the upper left, then click Remove watermark — or try one-click AI Auto Remove above.'
+          : 'Brush over a watermark for free Local Manual Mode, or use one-click AI Auto Remove & HD Upscale above.',
       );
     } catch {
       if (id === generation.current) {
@@ -396,6 +452,7 @@ export default function Editor() {
     try {
       const nextCanvas = await inpaintCanvasAsync(source, maskCopy, {
         signal: controller.signal,
+        maskSize: { w: image.naturalWidth, h: image.naturalHeight },
         onProgress: (p, stage) => {
           if (id === generation.current) {
             setProgress(p);
@@ -421,7 +478,6 @@ export default function Editor() {
       if (id !== generation.current) return;
       abortRef.current = null;
       setRunMode(null);
-      // Roll back the pre-repair snapshot we pushed if cancelled or failed
       setUndoStack((prev) => prev.slice(0, -1));
       setPhase(repairedCanvas ? 'success' : 'ready');
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -432,225 +488,333 @@ export default function Editor() {
     }
   }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot]);
 
-  const handleAiAutoRemove = useCallback(async () => {
-    if (!image || phase === 'running') return;
+  const runAiTask = useCallback(
+    async (opts: {
+      mode: 'ai_standard' | 'ai_pro_hd' | 'ai_upscale';
+      endpoint: string;
+      tier?: AiTier;
+      maxSide: number;
+      requiredCredits: number;
+      actionLabel: string;
+      preserveHdDimensions: boolean;
+    }) => {
+      if (!image || phase === 'running') return;
 
-    if (!aiStatus?.configured) {
-      say('AI Auto Remove is not enabled yet. Free Local Manual Mode below is ready right now.');
-      return;
-    }
+      if (!aiStatus?.configured) {
+        say('Cloud AI tools are not enabled yet. Free Local Manual Mode below is ready right now.');
+        return;
+      }
 
-    if (!aiStatus.signedIn) {
-      setShowAiSignIn(true);
-      say('Sign in with Google to get 3 free AI Auto Remove credits per day, or use free Local Manual Mode below.');
-      return;
-    }
+      if (!aiStatus.signedIn) {
+        setShowAiSignIn(true);
+        say(
+          `Sign in with Google to claim ${formatCredits(aiStatus.signupCredits)} free, or use unlimited free Local Manual Mode below.`,
+        );
+        return;
+      }
 
-    if (aiStatus.globalLimited) {
-      say('Daily AI service capacity has been reached. Try again tomorrow, or use free Local Manual Mode below.');
-      return;
-    }
+      if (aiStatus.globalLimited) {
+        say('Daily AI service capacity has been reached. Try again tomorrow, or use free Local Manual Mode below.');
+        return;
+      }
 
-    if (aiStatus.remaining <= 0) {
-      say('You have used all AI Auto Remove credits for today (resets at 00:00 UTC). Local Manual Mode remains free and unlimited.');
-      return;
-    }
+      if (aiStatus.balance < opts.requiredCredits) {
+        setInsufficientNotice({
+          required: opts.requiredCredits,
+          balance: aiStatus.balance,
+          actionLabel: opts.actionLabel,
+        });
+        say(
+          `${opts.actionLabel} requires ${formatCredits(opts.requiredCredits)}, and you have ${formatCredits(aiStatus.balance)} left. Get more credits on the pricing page or use free Local Manual Mode.`,
+        );
+        return;
+      }
 
-    const id = generation.current;
-    const source = repairedCanvas ?? image;
-    pushUndoSnapshot();
-    const controller = new AbortController();
-    abortRef.current = controller;
+      const id = generation.current;
+      const source = repairedCanvas ?? image;
+      pushUndoSnapshot();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-    setShowAiSignIn(false);
-    setPhase('running');
-    setRunMode('ai');
-    setProgress(0.08);
-    setProgressLabel('Preparing image for AI…');
-    say('Preparing image for AI Auto Remove…');
+      setShowAiSignIn(false);
+      setInsufficientNotice(null);
+      setPhase('running');
+      setRunMode(opts.mode);
+      setProHdStage('queued');
+      setProgress(0.08);
+      setProgressLabel(
+        opts.mode === 'ai_upscale' ? 'Preparing image for HD Upscale…' : 'Preparing image for AI…',
+      );
+      say(`Preparing image for ${opts.actionLabel}…`);
 
-    await paintFirst();
-    if (id !== generation.current || controller.signal.aborted) return;
-
-    try {
-      const imageDataUrl = prepareAiImageDataUrl(source, 2048);
+      await paintFirst();
       if (id !== generation.current || controller.signal.aborted) return;
 
-      setProgress(0.18);
-      setProgressLabel('Submitting to AI queue…');
-
-      const submitRes = await fetch('/api/ai/remove-watermark', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ imageDataUrl }),
-        signal: controller.signal,
-      });
-
-      const submitData = (await submitRes.json().catch(() => ({}))) as {
-        jobId?: string;
-        status?: string;
-        remaining?: number;
-        limit?: number;
-        error?: string;
-        globalLimited?: boolean;
-      };
-
-      if (!submitRes.ok || !submitData.jobId) {
-        if (submitRes.status === 401) {
-          setShowAiSignIn(true);
-          void fetchAiStatus();
-          throw new Error('Please sign in with Google to use AI Auto Remove.');
-        }
-        if (submitRes.status === 503 && submitData.error === 'ai_not_configured') {
-          void fetchAiStatus();
-          throw new Error('AI Auto Remove is not enabled yet. Free Local Manual Mode is ready below.');
-        }
-        if (submitRes.status === 429) {
-          void fetchAiStatus();
-          throw new Error(
-            submitData.globalLimited
-              ? 'Daily AI service capacity has been reached. Try again tomorrow, or use free Local Manual Mode below.'
-              : 'You have reached your daily AI Auto Remove limit. Credits reset at 00:00 UTC, and Local Manual Mode stays unlimited.',
-          );
-        }
-        if (submitRes.status === 413) {
-          throw new Error('Image is too large for AI upload. Try a smaller photo or use Local Manual Mode.');
-        }
-        throw new Error('Could not start AI Auto Remove right now. Please retry or use Local Manual Mode.');
-      }
-
-      if (typeof submitData.remaining === 'number') {
-        setAiStatus((prev) =>
-          prev
-            ? {
-                ...prev,
-                remaining: submitData.remaining!,
-                limit: typeof submitData.limit === 'number' ? submitData.limit : prev.limit,
-              }
-            : prev,
-        );
-      }
-
-      const jobId = submitData.jobId;
-      let progressVal = 0.28;
-      setProgress(progressVal);
-      setProgressLabel('Queued — waiting for AI…');
-      say('Queued for AI watermark removal…');
-
-      let transientErrors = 0;
-      let completedImageUrl = '';
-
-      for (let attempt = 0; attempt < 90; attempt += 1) {
-        await sleepWithSignal(1400, controller.signal);
+      try {
+        const imageDataUrl = prepareAiImageDataUrl(source, opts.maxSide);
         if (id !== generation.current || controller.signal.aborted) return;
 
-        const pollRes = await fetch(`/api/ai/jobs/${encodeURIComponent(jobId)}`, {
+        setProgress(0.16);
+        setProgressLabel('Queued…');
+
+        const payloadBody = opts.tier ? { imageDataUrl, tier: opts.tier } : { imageDataUrl };
+        const submitRes = await fetch(opts.endpoint, {
+          method: 'POST',
           credentials: 'same-origin',
-          headers: { accept: 'application/json' },
-          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify(payloadBody),
           signal: controller.signal,
         });
 
-        const pollData = (await pollRes.json().catch(() => ({}))) as {
+        const submitData = (await submitRes.json().catch(() => ({}))) as {
+          jobId?: string;
           status?: string;
-          imageUrl?: string;
+          stage?: string;
+          balance?: number;
+          required?: number;
           error?: string;
-          refunded?: boolean;
-          queuePosition?: number;
+          globalLimited?: boolean;
         };
 
-        if (!pollRes.ok) {
-          if (pollRes.status >= 500 && transientErrors < 3) {
-            transientErrors += 1;
-            continue;
+        if (!submitRes.ok || !submitData.jobId) {
+          if (submitRes.status === 401) {
+            setShowAiSignIn(true);
+            void fetchAiStatus();
+            throw new Error('Please sign in with Google to use AI watermark removal and HD upscale.');
           }
-          void fetchAiStatus();
-          throw new Error('AI processing failed. Any unused credit is refunded automatically.');
+          if (submitRes.status === 402 || submitData.error === 'insufficient_credits') {
+            const nextBal = typeof submitData.balance === 'number' ? submitData.balance : aiStatus.balance;
+            const req = typeof submitData.required === 'number' ? submitData.required : opts.requiredCredits;
+            setAiStatus((prev) => (prev ? { ...prev, balance: nextBal } : prev));
+            setInsufficientNotice({ required: req, balance: nextBal, actionLabel: opts.actionLabel });
+            throw new Error(
+              `${opts.actionLabel} needs ${formatCredits(req)}, and you have ${formatCredits(nextBal)} left. Visit Pricing for credit packs or use free Local Manual Mode.`,
+            );
+          }
+          if (submitRes.status === 503 && submitData.error === 'ai_not_configured') {
+            void fetchAiStatus();
+            throw new Error('Cloud AI tools are not enabled yet. Free Local Manual Mode is ready below.');
+          }
+          if (submitRes.status === 429) {
+            void fetchAiStatus();
+            throw new Error(
+              'Daily AI service capacity has been reached. Try again tomorrow, or use free Local Manual Mode below.',
+            );
+          }
+          if (submitRes.status === 413) {
+            throw new Error('Image is too large for AI upload. Try a smaller photo or use Local Manual Mode.');
+          }
+          throw new Error(`Could not start ${opts.actionLabel} right now. Please retry or use Local Manual Mode.`);
         }
-        transientErrors = 0;
 
-        const status = String(pollData.status || '').toUpperCase();
-        if (status === 'COMPLETED' && pollData.imageUrl) {
-          completedImageUrl = pollData.imageUrl;
-          break;
+        if (typeof submitData.balance === 'number') {
+          setAiStatus((prev) => (prev ? { ...prev, balance: submitData.balance! } : prev));
         }
-        if (status === 'FAILED' || status === 'CANCELLED') {
+
+        const jobId = submitData.jobId;
+        let progressVal = 0.22;
+        setProgress(progressVal);
+        setProgressLabel('Queued…');
+        say(`Queued for ${opts.actionLabel}…`);
+
+        let transientErrors = 0;
+        let completedImageUrl = '';
+        let hdFallback = false;
+
+        const maxPolls = opts.mode === 'ai_pro_hd' ? 140 : 90;
+        for (let attempt = 0; attempt < maxPolls; attempt += 1) {
+          await sleepWithSignal(1400, controller.signal);
+          if (id !== generation.current || controller.signal.aborted) return;
+
+          const pollRes = await fetch(`/api/ai/jobs/${encodeURIComponent(jobId)}`, {
+            credentials: 'same-origin',
+            headers: { accept: 'application/json' },
+            cache: 'no-store',
+            signal: controller.signal,
+          });
+
+          const pollData = (await pollRes.json().catch(() => ({}))) as {
+            status?: string;
+            stage?: string;
+            imageUrl?: string;
+            error?: string;
+            refunded?: boolean;
+            hdFallback?: boolean;
+            balance?: number;
+            queuePosition?: number;
+          };
+
+          if (typeof pollData.balance === 'number') {
+            setAiStatus((prev) => (prev ? { ...prev, balance: pollData.balance! } : prev));
+          }
+
+          if (!pollRes.ok) {
+            if (pollRes.status >= 500 && transientErrors < 3) {
+              transientErrors += 1;
+              continue;
+            }
+            void fetchAiStatus();
+            throw new Error('AI processing failed. Any unused credits are refunded automatically.');
+          }
+          transientErrors = 0;
+
+          const status = String(pollData.status || '').toUpperCase();
+          const stage = String(pollData.stage || '').toLowerCase();
+
+          if (status === 'COMPLETED' && pollData.imageUrl) {
+            completedImageUrl = pollData.imageUrl;
+            hdFallback = Boolean(pollData.hdFallback);
+            break;
+          }
+
+          if (status === 'FAILED' || status === 'CANCELLED') {
+            void fetchAiStatus();
+            throw new Error(
+              pollData.refunded
+                ? `${opts.actionLabel} did not complete, and your credits were automatically refunded. You can retry or use Local Manual Mode.`
+                : `${opts.actionLabel} did not complete. Please retry or use Local Manual Mode.`,
+            );
+          }
+
+          if (status === 'ENHANCING_HD' || stage === 'upscaling') {
+            setProHdStage('upscaling');
+            progressVal = Math.min(0.91, Math.max(progressVal + 0.05, opts.mode === 'ai_pro_hd' ? 0.65 : 0.45));
+            setProgress(progressVal);
+            setProgressLabel('Enhancing to HD…');
+            say('Enhancing to HD…');
+          } else if (status === 'IN_PROGRESS') {
+            setProHdStage('removing');
+            progressVal = Math.min(
+              opts.mode === 'ai_pro_hd' ? 0.6 : 0.88,
+              Math.max(progressVal + 0.06, 0.38),
+            );
+            setProgress(progressVal);
+            setProgressLabel('Removing watermark…');
+            say('Removing watermark…');
+          } else {
+            setProHdStage('queued');
+            progressVal = Math.min(0.34, progressVal + 0.03);
+            setProgress(progressVal);
+            setProgressLabel(
+              typeof pollData.queuePosition === 'number' && pollData.queuePosition > 0
+                ? `Queued (#${pollData.queuePosition + 1})…`
+                : 'Queued…',
+            );
+          }
+        }
+
+        if (!completedImageUrl) {
           void fetchAiStatus();
-          throw new Error(
-            pollData.refunded
-              ? 'AI removal did not complete, and your daily credit was automatically refunded. You can retry or use Local Manual Mode.'
-              : 'AI removal did not complete. Please retry or use Local Manual Mode.',
+          throw new Error(`${opts.actionLabel} timed out. Please try again or use Local Manual Mode.`);
+        }
+
+        setProgress(0.94);
+        setProgressLabel('Loading finished photo…');
+
+        const imgRes = await fetch(completedImageUrl, {
+          credentials: 'same-origin',
+          signal: controller.signal,
+        });
+        if (!imgRes.ok) {
+          throw new Error('Could not load the processed AI image. Please retry.');
+        }
+        const blob = await imgRes.blob();
+        const decoded = await decodePhoto(blob);
+        if (id !== generation.current || controller.signal.aborted) return;
+
+        const nextCanvas =
+          opts.preserveHdDimensions && !hdFallback
+            ? imageToCanvas(decoded)
+            : decoded.naturalWidth > image.naturalWidth || decoded.naturalHeight > image.naturalHeight
+              ? imageToCanvas(decoded)
+              : imageToSizedCanvas(decoded, image.naturalWidth, image.naturalHeight);
+
+        abortRef.current = null;
+        setRunMode(null);
+        maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
+        setRepairedCanvas(nextCanvas);
+        setRepairCount((c) => c + 1);
+        setSelectedPixels(0);
+        setMaskRevision((r) => r + 1);
+        setCompare(100);
+        setHoldingOriginal(false);
+        setProgress(1);
+        setPhase('success');
+
+        if (hdFallback) {
+          say(
+            'Watermark removed! The HD upscale step was unavailable, so 1 credit was automatically refunded. Compare, touch up locally, or download.',
           );
-        }
-
-        if (status === 'IN_PROGRESS') {
-          progressVal = Math.min(0.88, Math.max(progressVal + 0.06, 0.5));
-          setProgress(progressVal);
-          setProgressLabel('AI removing watermarks…');
-          say('AI is removing watermarks…');
+        } else if (opts.mode === 'ai_pro_hd') {
+          say(
+            `Pro HD removal and upscale complete (${nextCanvas.width} × ${nextCanvas.height} px). Compare before and after, touch up with the local brush, or download.`,
+          );
+        } else if (opts.mode === 'ai_upscale') {
+          say(
+            `HD Upscale complete (${nextCanvas.width} × ${nextCanvas.height} px). Compare before and after or download your HD photo.`,
+          );
         } else {
-          progressVal = Math.min(0.44, progressVal + 0.03);
-          setProgress(progressVal);
-          setProgressLabel(
-            typeof pollData.queuePosition === 'number' && pollData.queuePosition > 0
-              ? `Queued (#${pollData.queuePosition + 1}) — waiting for AI…`
-              : 'Queued — waiting for AI…',
+          say(
+            'AI Standard removal complete. Compare before and after, touch up any details with the local brush, or download your photo.',
           );
         }
-      }
-
-      if (!completedImageUrl) {
         void fetchAiStatus();
-        throw new Error('AI processing timed out. Please try again or use Local Manual Mode.');
+      } catch (err) {
+        if (id !== generation.current) return;
+        abortRef.current = null;
+        setRunMode(null);
+        setUndoStack((prev) => prev.slice(0, -1));
+        setPhase(repairedCanvas ? 'success' : 'ready');
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          say(`${opts.actionLabel} cancelled.`);
+          void fetchAiStatus();
+        } else if (err instanceof Error && err.message) {
+          say(err.message);
+        } else {
+          say(`${opts.actionLabel} could not finish. Please retry or use Local Manual Mode below.`);
+        }
       }
+    },
+    [image, phase, aiStatus, repairedCanvas, pushUndoSnapshot, fetchAiStatus],
+  );
 
-      setProgress(0.93);
-      setProgressLabel('Loading cleaned photo…');
-
-      const imgRes = await fetch(completedImageUrl, {
-        credentials: 'same-origin',
-        signal: controller.signal,
+  const handleAiAutoRemove = useCallback(() => {
+    const standardCost = aiStatus?.tiers.standard.credits ?? 1;
+    const proCost = aiStatus?.tiers.pro_hd.credits ?? 3;
+    if (aiTier === 'pro_hd') {
+      void runAiTask({
+        mode: 'ai_pro_hd',
+        endpoint: '/api/ai/remove-watermark',
+        tier: 'pro_hd',
+        maxSide: 2048,
+        requiredCredits: proCost,
+        actionLabel: 'Pro HD Auto Remove',
+        preserveHdDimensions: true,
       });
-      if (!imgRes.ok) {
-        throw new Error('Could not load the cleaned AI image. Please retry.');
-      }
-      const blob = await imgRes.blob();
-      const decoded = await decodePhoto(blob);
-      if (id !== generation.current || controller.signal.aborted) return;
-
-      const nextCanvas = imageToSizedCanvas(decoded, image.naturalWidth, image.naturalHeight);
-      abortRef.current = null;
-      setRunMode(null);
-      maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
-      setRepairedCanvas(nextCanvas);
-      setRepairCount((c) => c + 1);
-      setSelectedPixels(0);
-      setMaskRevision((r) => r + 1);
-      setCompare(100);
-      setHoldingOriginal(false);
-      setProgress(1);
-      setPhase('success');
-      say(
-        'AI Auto Remove complete. Compare before and after, touch up any details with the local brush, or download your photo.',
-      );
-      void fetchAiStatus();
-    } catch (err) {
-      if (id !== generation.current) return;
-      abortRef.current = null;
-      setRunMode(null);
-      setUndoStack((prev) => prev.slice(0, -1));
-      setPhase(repairedCanvas ? 'success' : 'ready');
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        say('AI Auto Remove cancelled.');
-        void fetchAiStatus();
-      } else if (err instanceof Error && err.message) {
-        say(err.message);
-      } else {
-        say('AI Auto Remove could not finish. Please retry or use Local Manual Mode below.');
-      }
+    } else {
+      void runAiTask({
+        mode: 'ai_standard',
+        endpoint: '/api/ai/remove-watermark',
+        tier: 'standard',
+        maxSide: 1024,
+        requiredCredits: standardCost,
+        actionLabel: 'Standard Auto Remove',
+        preserveHdDimensions: false,
+      });
     }
-  }, [image, phase, aiStatus, repairedCanvas, pushUndoSnapshot, fetchAiStatus]);
+  }, [aiTier, aiStatus, runAiTask]);
+
+  const handleAiUpscale = useCallback(() => {
+    const upscaleCost = aiStatus?.tiers.upscale.credits ?? 1;
+    void runAiTask({
+      mode: 'ai_upscale',
+      endpoint: '/api/ai/upscale',
+      maxSide: 2048,
+      requiredCredits: upscaleCost,
+      actionLabel: 'HD Upscale',
+      preserveHdDimensions: true,
+    });
+  }, [aiStatus, runAiTask]);
 
   const handleCancelRepair = useCallback(() => {
     abortRef.current?.abort();
@@ -679,7 +843,9 @@ export default function Editor() {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setSaved(true);
-      say(`${exportFormat.toUpperCase()} download started (${image.naturalWidth} × ${image.naturalHeight} px).`);
+      say(
+        `${exportFormat.toUpperCase()} download started (${repairedCanvas.width} × ${repairedCanvas.height} px).`,
+      );
     } catch {
       say(`Could not create the ${exportFormat.toUpperCase()} file. Please retry.`);
     }
@@ -713,19 +879,38 @@ export default function Editor() {
   }, []);
 
   const isRunning = phase === 'running';
-  const isAiRunning = isRunning && runMode === 'ai';
+  const isAiRemoving = isRunning && (runMode === 'ai_standard' || runMode === 'ai_pro_hd');
+  const isAiUpscaling = isRunning && runMode === 'ai_upscale';
   const isLocalRunning = isRunning && runMode === 'local';
   const canUndo = undoStack.length > 0 && !isRunning;
   const canRedo = redoStack.length > 0 && !isRunning;
   const canReset = (Boolean(repairedCanvas) || selectedPixels > 0) && !isRunning;
-  const dimsText = image ? `${image.naturalWidth} × ${image.naturalHeight} px` : '';
+
+  const outputW = repairedCanvas ? repairedCanvas.width : image?.naturalWidth ?? 0;
+  const outputH = repairedCanvas ? repairedCanvas.height : image?.naturalHeight ?? 0;
+  const isHdOutput = Boolean(
+    image &&
+      repairedCanvas &&
+      (repairedCanvas.width > image.naturalWidth || repairedCanvas.height > image.naturalHeight),
+  );
+  const dimsText = image ? `${outputW} × ${outputH} px${isHdOutput ? ' (HD)' : ''}` : '';
+
   const aiConfigured = Boolean(aiStatus?.configured);
   const aiSignedIn = Boolean(aiStatus?.signedIn);
-  const aiLimit = aiStatus?.limit ?? 3;
-  const aiRemaining = aiStatus?.remaining ?? 0;
+  const aiBalance = aiStatus?.balance ?? 0;
+  const signupCredits = aiStatus?.signupCredits ?? 3;
+  const standardCost = aiStatus?.tiers.standard.credits ?? 1;
+  const proCost = aiStatus?.tiers.pro_hd.credits ?? 3;
+  const upscaleCost = aiStatus?.tiers.upscale.credits ?? 1;
+  const selectedTierCost = aiTier === 'pro_hd' ? proCost : standardCost;
   const aiGlobalLimited = Boolean(aiStatus?.globalLimited);
-  const aiQuotaBlocked = aiConfigured && aiSignedIn && (aiGlobalLimited || aiRemaining <= 0);
-  const aiButtonDisabled = isRunning || !aiStatus || !aiConfigured || aiQuotaBlocked;
+
+  const aiControlsLocked = isRunning || !aiStatus || !aiConfigured || aiGlobalLimited;
+  const showLowCreditBanner =
+    aiConfigured &&
+    aiSignedIn &&
+    !aiGlobalLimited &&
+    (Boolean(insufficientNotice) || aiBalance < selectedTierCost);
   const googleSignInHref = `/api/auth/google/start?returnTo=${encodeURIComponent(returnPath || '/')}`;
 
   return (
@@ -767,7 +952,7 @@ export default function Editor() {
             <span>{dimsText}</span>
             {repairCount > 0 && (
               <span className="pill-badge">
-                {repairCount} {repairCount === 1 ? 'repair' : 'repairs'}
+                {repairCount} {repairCount === 1 ? 'edit' : 'edits'}
               </span>
             )}
             {selectedPixels > 0 && (
@@ -782,7 +967,8 @@ export default function Editor() {
       {!image && (
         <p className="editor-intro">
           Choose, drop, or paste a JPEG, PNG, or WebP photo. Use unlimited free Local Manual Mode
-          in your browser (zero uploads), or try one-click AI Auto Remove.
+          (0 credits, on-device) or one-click AI Auto Remove (Standard 1 credit, Pro HD 3 credits)
+          and HD Upscale (1 credit).
         </p>
       )}
 
@@ -798,34 +984,96 @@ export default function Editor() {
       {image && (
         <>
           <div className="ai-auto-panel" data-ai-auto-panel="" data-ai-configured={String(aiConfigured)}>
-            <div className="ai-auto-row">
-              <div className="ai-auto-copy">
-                <div className="ai-auto-heading">
-                  <span className="ai-auto-title">AI Auto Remove</span>
-                  {aiStatus === null ? (
-                    <span className="pill-badge ai-pill-muted">Checking status…</span>
-                  ) : !aiConfigured ? (
-                    <span className="pill-badge ai-pill-muted">Coming soon</span>
-                  ) : !aiSignedIn ? (
-                    <span className="pill-badge">{aiLimit} free/day with Google</span>
-                  ) : aiGlobalLimited ? (
-                    <span className="pill-badge ai-pill-warn">Daily capacity reached</span>
+            <div className="ai-auto-header">
+              <div className="ai-auto-heading">
+                <span className="ai-auto-title">AI Auto Remove &amp; HD</span>
+                {aiStatus === null ? (
+                  <span className="pill-badge ai-pill-muted" data-ai-credits-badge="">
+                    Checking credits…
+                  </span>
+                ) : !aiConfigured ? (
+                  <span className="pill-badge ai-pill-muted" data-ai-credits-badge="">
+                    Coming soon
+                  </span>
+                ) : !aiSignedIn ? (
+                  <span className="pill-badge" data-ai-credits-badge="">
+                    {formatCredits(signupCredits)} free with Google
+                  </span>
+                ) : aiGlobalLimited ? (
+                  <span className="pill-badge ai-pill-warn" data-ai-credits-badge="">
+                    Daily capacity reached
+                  </span>
+                ) : (
+                  <span
+                    className={`pill-badge ${aiBalance <= 0 ? 'ai-pill-warn' : ''}`}
+                    data-ai-credits-badge=""
+                  >
+                    {formatCredits(aiBalance)} left
+                  </span>
+                )}
+              </div>
+
+              {aiConfigured && (
+                <div className="ai-header-links">
+                  {!aiSignedIn ? (
+                    <a href={googleSignInHref} className="ai-inline-link" data-ai-google-signin="">
+                      Sign in for {signupCredits} free credits
+                    </a>
                   ) : (
-                    <span className="pill-badge">
-                      {aiRemaining}/{aiLimit} {aiLimit <= 5 ? 'free ' : ''}AI credits left today
-                    </span>
+                    <a href="/pricing/" className="ai-inline-link">
+                      Get credit packs
+                    </a>
                   )}
                 </div>
-                <p className="ai-privacy-note">
-                  {!aiConfigured && aiStatus !== null ? (
-                    <>
-                      <strong>Coming soon:</strong> AI Auto Remove is not enabled yet — free Local
-                      Manual Mode below is ready right now.{' '}
-                    </>
-                  ) : null}
-                  Local mode stays on your device; AI Auto Remove sends the image to our cloud AI
-                  service for processing.
-                </p>
+              )}
+            </div>
+
+            <div className="ai-controls-grid">
+              <div
+                className="ai-tier-selector"
+                role="radiogroup"
+                aria-label="AI removal quality tier"
+                data-ai-tier-selector=""
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={aiTier === 'standard'}
+                  data-ai-tier="standard"
+                  disabled={isRunning}
+                  className={`ai-tier-option ${aiTier === 'standard' ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    setAiTier('standard');
+                    setInsufficientNotice(null);
+                  }}
+                >
+                  <span className="ai-tier-top">
+                    <strong>Standard</strong>
+                    <span className="ai-tier-cost">{formatCredits(standardCost)}</span>
+                  </span>
+                  <span className="ai-tier-desc">Fast watermark removal + clarity (up to 1024 px)</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={aiTier === 'pro_hd'}
+                  data-ai-tier="pro_hd"
+                  disabled={isRunning}
+                  className={`ai-tier-option ${aiTier === 'pro_hd' ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    setAiTier('pro_hd');
+                    setInsufficientNotice(null);
+                  }}
+                >
+                  <span className="ai-tier-top">
+                    <strong>Pro HD</strong>
+                    <span className="ai-tier-cost">{formatCredits(proCost)}</span>
+                  </span>
+                  <span className="ai-tier-desc">
+                    Complex watermarks + true HD upscale (up to 2048 px)
+                  </span>
+                </button>
               </div>
 
               <div className="ai-auto-actions">
@@ -833,29 +1081,98 @@ export default function Editor() {
                   type="button"
                   className="ai-cta"
                   data-ai-auto-remove=""
-                  disabled={aiButtonDisabled}
-                  onClick={() => void handleAiAutoRemove()}
+                  disabled={aiControlsLocked}
+                  onClick={handleAiAutoRemove}
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
                     <path d="M12 3 9.5 9.5 3 12l6.5 2.5L12 21l2.5-6.5L21 12l-6.5-2.5L12 3Z" />
                   </svg>
                   <span>
-                    {isAiRunning
-                      ? `AI working… ${Math.round(progress * 100)}%`
+                    {isAiRemoving
+                      ? `${progressLabel || 'Working…'} ${Math.round(progress * 100)}%`
                       : !aiConfigured && aiStatus !== null
                         ? 'AI Auto Remove (Coming soon)'
-                        : 'AI Auto Remove'}
+                        : `AI Auto Remove (${formatCredits(selectedTierCost)})`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="ai-upscale-cta"
+                  data-ai-upscale=""
+                  disabled={aiControlsLocked}
+                  onClick={handleAiUpscale}
+                  title="Upscale the current canvas image to crisp HD resolution"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                  </svg>
+                  <span>
+                    {isAiUpscaling
+                      ? `Enhancing to HD… ${Math.round(progress * 100)}%`
+                      : `HD Upscale (${formatCredits(upscaleCost)})`}
                   </span>
                 </button>
               </div>
             </div>
 
+            {runMode === 'ai_pro_hd' && isRunning && (
+              <div className="ai-stage-stepper" role="status" aria-live="polite" data-pro-hd-stages="">
+                <span className={`ai-stage-step ${proHdStage === 'queued' ? 'is-current' : 'is-done'}`}>
+                  1. Queued…
+                </span>
+                <span className="ai-stage-arrow" aria-hidden="true">→</span>
+                <span
+                  className={`ai-stage-step ${
+                    proHdStage === 'removing'
+                      ? 'is-current'
+                      : proHdStage === 'upscaling'
+                        ? 'is-done'
+                        : ''
+                  }`}
+                >
+                  2. Removing watermark…
+                </span>
+                <span className="ai-stage-arrow" aria-hidden="true">→</span>
+                <span className={`ai-stage-step ${proHdStage === 'upscaling' ? 'is-current' : ''}`}>
+                  3. Enhancing to HD…
+                </span>
+              </div>
+            )}
+
+            <p className="ai-privacy-note">
+              {!aiConfigured && aiStatus !== null ? (
+                <>
+                  <strong>Coming soon:</strong> Cloud AI tools are not enabled yet — free Local
+                  Manual Mode below is ready right now.{' '}
+                </>
+              ) : null}
+              Local Manual Mode stays 100% on your device (0 credits, unlimited). AI Auto Remove and
+              HD Upscale send the image to our cloud AI service only when you click.
+            </p>
+
             {showAiSignIn && aiConfigured && !aiSignedIn && (
-              <div className="ai-signin-box" role="region" aria-label="Sign in for AI Auto Remove">
+              <div className="ai-signin-box" role="region" aria-label="Sign in for AI credits">
                 <p>
-                  Sign in with Google to get <strong>{aiLimit} free one-click AI watermark removals</strong>{' '}
-                  every day — no brushing needed. Prefer zero uploads? Free Local Manual Mode below
-                  works without an account and has no limit.
+                  Sign in with Google to receive <strong>{formatCredits(signupCredits)} free</strong>{' '}
+                  for one-click AI watermark removal and HD upscale — no brushing needed. Prefer zero
+                  uploads? Free Local Manual Mode below requires no sign-in and has no limit.
                 </p>
                 <div className="actions">
                   <a href={googleSignInHref} className="ai-signin-link" data-ai-google-signin="">
@@ -871,6 +1188,44 @@ export default function Editor() {
                 </div>
               </div>
             )}
+
+            {showLowCreditBanner && (
+              <div
+                className="ai-signin-box ai-credits-warn-box"
+                role="region"
+                aria-label="Not enough credits"
+                data-ai-insufficient-credits=""
+              >
+                <p>
+                  {insufficientNotice
+                    ? `${insufficientNotice.actionLabel} requires ${formatCredits(insufficientNotice.required)}, and you currently have ${formatCredits(insufficientNotice.balance)} left.`
+                    : `${aiTier === 'pro_hd' ? 'Pro HD' : 'Standard'} requires ${formatCredits(selectedTierCost)}, and you have ${formatCredits(aiBalance)} left.`}{' '}
+                  Credits never expire, and Local Manual Mode below remains free and unlimited.
+                </p>
+                <div className="actions">
+                  <a href="/pricing/" className="ai-signin-link">
+                    View credit packs
+                  </a>
+                  {aiTier === 'pro_hd' && aiBalance >= standardCost && (
+                    <button
+                      type="button"
+                      className="quiet"
+                      onClick={() => {
+                        setAiTier('standard');
+                        setInsufficientNotice(null);
+                      }}
+                    >
+                      Switch to Standard ({formatCredits(standardCost)})
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="local-mode-header">
+            <span className="local-mode-title">Local Manual Mode</span>
+            <span className="pill-badge">Free · 0 credits · Unlimited · On-device</span>
           </div>
 
           <div className="editor-toolbar" role="toolbar" aria-label="Editor tools">
@@ -1161,8 +1516,9 @@ export default function Editor() {
 
       {saved && (
         <p>
-          More photos with the same mark? <a href="#batch-workspace">Review a batch</a> or compare{' '}
-          <a href="/pricing/">batch plan limits</a>.
+          Need one-click AI removal or HD upscaling for more photos?{' '}
+          <a href="/pricing/">Compare credit packs</a> or{' '}
+          <a href="#batch-workspace">review a local batch</a>.
         </p>
       )}
     </section>

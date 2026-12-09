@@ -1,22 +1,29 @@
 .repair-site .pricing-sheet h2{font-size:clamp(1.55rem,3vw,2.15rem);letter-spacing:-.04em;font-weight:700;text-wrap:balance}
-.pricing-sheet .plan-heading{display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem}
-.pricing-sheet .plan-heading p{margin:0}.pricing-sheet .plan-heading .interval{margin:0}
-.pricing-sheet .cards article{display:flex;flex-direction:column;align-items:start;padding:clamp(1rem,2vw,1.6rem);border-radius:.5rem;border-top:3px solid #b2c2b9}
+.pricing-sheet .plan-heading{display:grid;gap:.9rem;margin-bottom:1.35rem}
+.pricing-sheet .plan-heading p{margin:0}
+.pricing-sheet .credit-rules-pill{display:flex;flex-wrap:wrap;gap:.55rem .9rem;padding:.7rem .95rem;background:#e8f2ee;border:1px solid #bfd3c8;border-radius:8px;font-size:.88rem;color:#183a31}
+.repair-site .pricing-sheet #plans .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
+.pricing-sheet .cards article{display:flex;flex-direction:column;align-items:start;padding:clamp(1rem,2vw,1.5rem);border-radius:.6rem;border:1px solid #bacbc1;border-top:3px solid #b2c2b9;background:#fff}
 .pricing-sheet .cards article:first-child{border-top-color:#184f42}
-.pricing-sheet .cards h3{font-size:1.4rem;font-weight:700;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
-.pricing-sheet h3 small{font-size:.75rem;color:#184f42;background:#e5eee8;border-radius:.25rem;padding:.3rem .45rem}
-.pricing-sheet .rate{margin-top:1rem;min-height:6.2rem;font-variant-numeric:tabular-nums}
-.pricing-sheet .rate div,.pricing-sheet article>span{font-size:.91rem;color:#41574d}
-.pricing-sheet ul{list-style:disc;padding-left:1.25rem;margin:1rem 0 1.5rem}
+.pricing-sheet .cards article.is-popular{border-color:#184f42;border-top:4px solid #0e5a49;box-shadow:0 8px 24px rgba(14,90,73,.12);background:linear-gradient(180deg,#f4faf7 0%,#ffffff 34%)}
+.pricing-sheet .cards h3{font-size:1.32rem;font-weight:700;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.pricing-sheet h3 small{font-size:.74rem;color:#184f42;background:#e5eee8;border-radius:.25rem;padding:.24rem .5rem;font-weight:700}
+.pricing-sheet h3 small.badge-popular{background:#0e5a49;color:#ffffff}
+.pricing-sheet .rate{margin-top:.85rem;min-height:4.8rem;font-variant-numeric:tabular-nums}
+.pricing-sheet .pack-credits{font-weight:700;color:#10382f;font-size:1rem}
+.pricing-sheet .rate div,.pricing-sheet article>span{font-size:.9rem;color:#41574d}
+.pricing-sheet ul{list-style:disc;padding-left:1.25rem;margin:.85rem 0 1.35rem;font-size:.93rem}
 .pricing-sheet li+li{margin-top:.35rem}
 .pricing-sheet .repair-link,.pricing-sheet .plan-status{display:inline-flex;align-items:center;min-height:44px;margin-top:auto}
-.repair-site .pricing-sheet .repair-link{padding:.55rem 1rem;color:white;background:#184f42;border-radius:5px;font-weight:600}
-.pricing-sheet .repair-link:hover{text-decoration:underline}
-.pricing-sheet .plan-status{color:#4c5d55}
+.repair-site .pricing-sheet .repair-link{padding:.55rem 1.05rem;color:#ffffff;background:#184f42;border-radius:6px;font-weight:600;text-decoration:none}
+.pricing-sheet .repair-link:hover{background:#123c32;text-decoration:underline}
+.pricing-sheet .plan-status{color:#3f5852;font-size:.92rem}
 .pricing-sheet table{background:#fff;font-variant-numeric:tabular-nums}
-.pricing-sheet thead{background:#e7ede7}.pricing-sheet caption{text-align:left;font-weight:600;padding:.4rem 0}
+.pricing-sheet thead{background:#e7ede7}
+.pricing-sheet caption{text-align:left;font-weight:600;padding:.4rem 0}
 .repair-site .pricing-sheet details{border-top:1px solid #bacbc1;padding:0}
 .pricing-sheet summary{display:block;position:relative;padding:.85rem 2rem .85rem 0}
-.pricing-sheet summary::after{content:'+';position:absolute;right:.5rem}.pricing-sheet details[open] summary::after{content:'−'}
+.pricing-sheet summary::after{content:'+';position:absolute;right:.5rem}
+.pricing-sheet details[open] summary::after{content:'−'}
 .repair-site .pricing-sheet #faq{padding-bottom:.5rem}
 @media(max-width:740px){.repair-site .pricing-sheet #plans .cards{grid-template-columns:1fr}.pricing-sheet .rate{min-height:0}.pricing-sheet th,.pricing-sheet td{padding:.6rem .4rem;font-size:.88rem}}
