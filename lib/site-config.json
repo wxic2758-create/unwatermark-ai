@@ -2,7 +2,7 @@
   "title": "Remove Watermarks from Images | unwatermark.ai",
   "description": "Select and repair an area in a photo you can edit. Compare the original and save a PNG on your device, without uploading or signing in.",
   "brandName": "unwatermark.ai",
-  "domain": "unwatermark-ai.shipsite-preview.dev",
+  "domain": "dewatermarknow.com",
   "language": "en",
   "locales": [],
   "routes": [
@@ -828,9 +828,15 @@
       "repair-photo",
       "review-batch"
     ],
-    "authE2E": false,
+    "authE2E": true,
     "billingE2E": false,
     "backendMode": "WORKER_REQUIRED"
+  },
+  "analyticsTags": {
+    "plausible": {
+      "domain": "dewatermarknow.com",
+      "src": "https://plausible.shipsolo.io/js/script.js"
+    }
   },
   "fontLinks": [
     "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap"
@@ -884,10 +890,8 @@
   ],
   "footerNote": "unwatermark.ai is an independent site run by its owner.",
   "freeFirstLaunch": {
-    "reason": "no_domain",
+    "reason": "no_payment_platform",
     "deferred": [
-      "own_domain",
-      "google_sign_in",
       "payment_platform"
     ]
   }

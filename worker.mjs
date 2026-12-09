@@ -111,8 +111,30 @@ export function cacheControlFor(pathname, status) {
   return (status === 200 || status === 304) && (pathname.startsWith("/_next/static/") || pathname.startsWith("/__shipsite/static/")) ? "public, max-age=31536000, immutable" : null;
 }
 
+const LEGACY_PRODUCTION_HOSTS = new Set([
+  "shipsite-site-prj-75a3d991-2c1-unwatermark-ai.wxic2758.workers.dev",
+  "www.dewatermarknow.com",
+]);
+
+export function canonicalHostRedirectFor(requestUrl, env) {
+  if (env?.SHIPSITE_ENVIRONMENT === "preview") return null;
+  let url;
+  try { url = new URL(requestUrl); } catch { return null; }
+  const host = url.hostname.toLowerCase();
+  if (!LEGACY_PRODUCTION_HOSTS.has(host)) return null;
+  let target;
+  try { target = new URL(env?.NEXT_PUBLIC_SITE_URL || "https://dewatermarknow.com"); } catch { target = new URL("https://dewatermarknow.com"); }
+  const targetHost = target.hostname.toLowerCase();
+  if (!targetHost || targetHost === host || targetHost === "workers.dev" || targetHost.endsWith(".workers.dev")) return null;
+  url.protocol = target.protocol;
+  url.host = target.host;
+  return url.toString();
+}
+
 export default {
   async fetch(request, env) {
+    const canonicalUrl = canonicalHostRedirectFor(request.url, env);
+    if (canonicalUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: canonicalUrl, "Cache-Control": "public, max-age=3600" } });
     const secureUrl = httpsRedirectFor(request.url);
     if (secureUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: secureUrl, "Cache-Control": "public, max-age=3600" } });
     if (new URL(request.url).pathname.startsWith("/api/")) return api(request, env, new URL(request.url));

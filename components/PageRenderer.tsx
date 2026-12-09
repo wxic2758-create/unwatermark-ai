@@ -288,6 +288,7 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
   const ogCard = shareCard(content.hero?.src) ?? shareCard(config.ogImage) ?? shareCard(config.brandLogo);
   const ogImage = ogCard?.src ?? config.brandLogo ?? null;
   const fontLinks = config.fontLinks ?? [];
+  const plausible = !preview ? config.analyticsTags?.plausible : null;
   // The site's recipe as a cached file (scripts/emit-static-assets.mjs,
   // lib/static-assets.ts). Inlined, it rode every page three times: once in
   // <head> and twice more in the React data, the page's and the 404
@@ -408,6 +409,7 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
         <meta name="twitter:description" content={pageDescription} />
         {ogImage ? <meta name="twitter:image" content={absoluteSiteUrl(ogImage)} /> : null}
         {pageGraph ? <script type="application/ld+json">{JSON.stringify(pageGraph)}</script> : null}
+        {plausible?.domain && plausible?.src ? <script defer data-domain={plausible.domain} src={plausible.src} /> : null}
         {/* PageRenderer owns <head>, so Next never injects app/globals.css.
             The page's whole look is the site's own: its recipe below and the
             styles its engineer writes. */}
