@@ -1,30 +1,251 @@
-export type Box={x:number;y:number;w:number;h:number};
-export const acceptPhotos='image/jpeg,image/png,image/webp';
-export const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(n,max));
-export function paintFirst(){return new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));}
-export async function decodePhoto(blob:Blob){
-  const bytes=new Uint8Array(await blob.slice(0,12).arrayBuffer());
-  const head=String.fromCharCode(...bytes);
-  if(!(bytes[0]===255&&bytes[1]===216||head.startsWith('\x89PNG\r\n\x1a\n')||head.startsWith('RIFF')&&head.endsWith('WEBP')))throw Error('Unsupported photo');
-  const url=URL.createObjectURL(blob),img=new Image();
-  try{img.src=url;await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error('Empty image');return img;}finally{URL.revokeObjectURL(url);}
+import { boxToMask, inpaintImageData, inpaintImageDataAsync, type InpaintOptions } from './inpaint';
+
+export type { InpaintOptions, InpaintProgress } from './inpaint';
+export type Box = { x: number; y: number; w: number; h: number };
+export type PhotoSource = HTMLImageElement | HTMLCanvasElement;
+export type ExportFormat = 'png' | 'jpeg' | 'webp';
+
+export const acceptPhotos = 'image/jpeg,image/png,image/webp';
+export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
+
+export function paintFirst() {
+  return new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
 }
-export function mapBox(b:Box,src:HTMLImageElement,dst:HTMLImageElement):Box{
-  const sx=dst.naturalWidth/src.naturalWidth,sy=dst.naturalHeight/src.naturalHeight;
-  const x=clamp(Math.round(b.x*sx),0,dst.naturalWidth-1),y=clamp(Math.round(b.y*sy),0,dst.naturalHeight-1);
-  return {x,y,w:clamp(Math.round((b.x+b.w)*sx)-x,1,dst.naturalWidth-x),h:clamp(Math.round((b.y+b.h)*sy)-y,1,dst.naturalHeight-y)};
+
+export function sourceSize(src: PhotoSource): { w: number; h: number } {
+  return src instanceof HTMLImageElement
+    ? { w: src.naturalWidth, h: src.naturalHeight }
+    : { w: src.width, h: src.height };
 }
-export function patchPhoto(image:HTMLImageElement,{x,y,w,h}:Box){
-  const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;
-  const g=c.getContext('2d',{willReadFrequently:true});if(!g)throw Error('Canvas unavailable');
-  g.drawImage(image,0,0);
-  const left=x>0?g.getImageData(x-1,y,1,h).data:null,right=x+w<c.width?g.getImageData(x+w,y,1,h).data:null;
-  const top=y>0?g.getImageData(x,y-1,w,1).data:null,bottom=y+h<c.height?g.getImageData(x,y+h,w,1).data:null;
-  if(!left&&!right&&!top&&!bottom)throw Error('No surrounding pixels');
-  const patch=g.createImageData(w,h);
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-    const l=left?1/(i+1)**2:0,r=right?1/(w-i)**2:0,t=top?1/(j+1)**2:0,b=bottom?1/(h-j)**2:0;
-    for(let k=0;k<4;k++)patch.data[(j*w+i)*4+k]=((left?.[j*4+k]??0)*l+(right?.[j*4+k]??0)*r+(top?.[i*4+k]??0)*t+(bottom?.[i*4+k]??0)*b)/(l+r+t+b);
+
+export function imageToCanvas(src: PhotoSource): HTMLCanvasElement {
+  const { w, h } = sourceSize(src);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) throw Error('Canvas unavailable');
+  g.drawImage(src, 0, 0);
+  return c;
+}
+
+export async function decodePhoto(blob: Blob) {
+  const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  const head = String.fromCharCode(...bytes);
+  if (
+    !(
+      (bytes[0] === 255 && bytes[1] === 216) ||
+      head.startsWith('\x89PNG\r\n\x1a\n') ||
+      (head.startsWith('RIFF') && head.endsWith('WEBP'))
+    )
+  ) {
+    throw Error('Unsupported photo');
   }
-  g.putImageData(patch,x,y);return c;
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  try {
+    img.src = url;
+    await img.decode();
+    if (!img.naturalWidth || !img.naturalHeight) throw Error('Empty image');
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function mapBox(b: Box, src: HTMLImageElement, dst: HTMLImageElement): Box {
+  const sx = dst.naturalWidth / src.naturalWidth;
+  const sy = dst.naturalHeight / src.naturalHeight;
+  const x = clamp(Math.round(b.x * sx), 0, dst.naturalWidth - 1);
+  const y = clamp(Math.round(b.y * sy), 0, dst.naturalHeight - 1);
+  return {
+    x,
+    y,
+    w: clamp(Math.round((b.x + b.w) * sx) - x, 1, dst.naturalWidth - x),
+    h: clamp(Math.round((b.y + b.h) * sy) - y, 1, dst.naturalHeight - y),
+  };
+}
+
+export function createMask(w: number, h: number): Uint8Array {
+  return new Uint8Array(w * h);
+}
+
+export function cloneMask(mask: Uint8Array): Uint8Array {
+  return new Uint8Array(mask);
+}
+
+export function countMaskPixels(mask: Uint8Array): number {
+  let count = 0;
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i] > 0) count++;
+  }
+  return count;
+}
+
+/**
+ * Draws a continuous circular brush capsule onto a binary mask (value 1 = select, 0 = erase).
+ * Returns the number of pixels whose state changed.
+ */
+export function paintBrushStroke(
+  mask: Uint8Array,
+  w: number,
+  h: number,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  radius: number,
+  value: 0 | 1,
+): number {
+  const r = Math.max(1, radius);
+  const rSq = r * r;
+  const minX = Math.max(0, Math.floor(Math.min(x0, x1) - r));
+  const maxX = Math.min(w - 1, Math.ceil(Math.max(x0, x1) + r));
+  const minY = Math.max(0, Math.floor(Math.min(y0, y1) - r));
+  const maxY = Math.min(h - 1, Math.ceil(Math.max(y0, y1) + r));
+
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const lenSq = dx * dx + dy * dy;
+  let changed = 0;
+
+  for (let y = minY; y <= maxY; y++) {
+    const row = y * w;
+    for (let x = minX; x <= maxX; x++) {
+      let t = 0;
+      if (lenSq > 0.0001) {
+        t = ((x - x0) * dx + (y - y0) * dy) / lenSq;
+        if (t < 0) t = 0;
+        else if (t > 1) t = 1;
+      }
+      const px = x0 + t * dx;
+      const py = y0 + t * dy;
+      const ddx = x - px;
+      const ddy = y - py;
+      if (ddx * ddx + ddy * ddy <= rSq) {
+        const idx = row + x;
+        if (mask[idx] !== value) {
+          mask[idx] = value;
+          changed++;
+        }
+      }
+    }
+  }
+  return changed;
+}
+
+/**
+ * Fills or clears a rectangular area inside a binary mask.
+ * Returns the number of pixels whose state changed.
+ */
+export function paintMaskRect(
+  mask: Uint8Array,
+  w: number,
+  h: number,
+  box: Box,
+  value: 0 | 1,
+): number {
+  const x0 = clamp(Math.floor(box.x), 0, w - 1);
+  const y0 = clamp(Math.floor(box.y), 0, h - 1);
+  const x1 = clamp(Math.ceil(box.x + box.w) - 1, x0, w - 1);
+  const y1 = clamp(Math.ceil(box.y + box.h) - 1, y0, h - 1);
+  let changed = 0;
+  for (let y = y0; y <= y1; y++) {
+    const row = y * w;
+    for (let x = x0; x <= x1; x++) {
+      const idx = row + x;
+      if (mask[idx] !== value) {
+        mask[idx] = value;
+        changed++;
+      }
+    }
+  }
+  return changed;
+}
+
+/**
+ * Backward-compatible synchronous box repair powered by the upgraded
+ * exemplar-based inpainting engine.
+ */
+export function patchPhoto(image: PhotoSource, box: Box): HTMLCanvasElement {
+  const c = imageToCanvas(image);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) throw Error('Canvas unavailable');
+  const imgData = g.getImageData(0, 0, c.width, c.height);
+  const mask = boxToMask(c.width, c.height, box);
+  const out = inpaintImageData(imgData.data, c.width, c.height, mask);
+  imgData.data.set(out);
+  g.putImageData(imgData, 0, 0);
+  return c;
+}
+
+/**
+ * Asynchronous non-blocking mask repair with real progress callbacks.
+ */
+export async function inpaintCanvasAsync(
+  source: PhotoSource,
+  mask: Uint8Array,
+  options?: InpaintOptions,
+): Promise<HTMLCanvasElement> {
+  const c = imageToCanvas(source);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) throw Error('Canvas unavailable');
+  const imgData = g.getImageData(0, 0, c.width, c.height);
+  const out = await inpaintImageDataAsync(imgData.data, c.width, c.height, mask, options);
+  imgData.data.set(out);
+  g.putImageData(imgData, 0, 0);
+  return c;
+}
+
+/**
+ * Asynchronous non-blocking box repair (used by Batch review mode).
+ */
+export async function inpaintBoxAsync(
+  source: PhotoSource,
+  box: Box,
+  options?: InpaintOptions,
+): Promise<HTMLCanvasElement> {
+  const { w, h } = sourceSize(source);
+  const mask = boxToMask(w, h, box);
+  return inpaintCanvasAsync(source, mask, options);
+}
+
+/**
+ * Exports a canvas to PNG (lossless), JPEG, or WebP Blob.
+ * For JPEG, composites over white to avoid black transparency artifacts.
+ */
+export function exportCanvasBlob(
+  canvas: HTMLCanvasElement,
+  format: ExportFormat,
+  quality = 0.92,
+): Promise<Blob> {
+  const mime =
+    format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
+
+  let target = canvas;
+  if (format === 'jpeg') {
+    const tmp = document.createElement('canvas');
+    tmp.width = canvas.width;
+    tmp.height = canvas.height;
+    const ctx = tmp.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, tmp.width, tmp.height);
+      ctx.drawImage(canvas, 0, 0);
+      target = tmp;
+    }
+  }
+
+  return new Promise<Blob>((resolve, reject) => {
+    target.toBlob(
+      (blob) => {
+        if (!blob) reject(new Error(`Could not create ${format.toUpperCase()} file.`));
+        else resolve(blob);
+      },
+      mime,
+      format === 'png' ? undefined : clamp(quality, 0.1, 1),
+    );
+  });
 }

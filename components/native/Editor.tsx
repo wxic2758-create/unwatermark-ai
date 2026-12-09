@@ -1,39 +1,771 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
-import {PhotoView} from './PhotoView';
-import {decodePhoto,patchPhoto,paintFirst,type Box,acceptPhotos} from './photo';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { EditorCanvas, type EditorTool } from './PhotoView';
+import {
+  acceptPhotos,
+  clamp,
+  cloneMask,
+  countMaskPixels,
+  createMask,
+  decodePhoto,
+  exportCanvasBlob,
+  inpaintCanvasAsync,
+  paintFirst,
+  type ExportFormat,
+} from './photo';
 
-type Phase='empty'|'loading'|'ready'|'invalid'|'running'|'success';
-export default function Editor(){
-  const [phase,setPhase]=useState<Phase>('empty'),[message,say]=useState('No photo loaded.');
-  const [image,setImage]=useState<HTMLImageElement|null>(null),[box,setBox]=useState<Box|null>(null);
-  const [result,setResult]=useState<HTMLCanvasElement|null>(null),[compare,setCompare]=useState(100);
-  const [history,setHistory]=useState<(Box|null)[]>([]),[example,setExample]=useState(false),[saved,setSaved]=useState(false);
-  const generation=useRef(0);
-  const load=useCallback(async(file?:File,demo=false)=>{
-    const id=++generation.current;
-    setImage(null);setResult(null);setBox(null);setHistory([]);setExample(demo);
-    if(!file&&!demo){setPhase('empty');say('No photo loaded.');return;}
-    setPhase('loading');say('Opening photo…');
-    try{
-      let blob:Blob|undefined=file;
-      if(demo){const r=await fetch('/images/coffee-example.jpg');if(!r.ok)throw Error();blob=await r.blob();}
-      const img=await decodePhoto(blob!);if(id!==generation.current)return;
-      setImage(img);setPhase('ready');say(demo?'Select the small diamond in the upper left.':'Click a mark or drag a rectangle around it.');
-    }catch{if(id===generation.current){setPhase('invalid');say('Could not read this photo. Try a JPEG, PNG or WebP.');}}
-  },[]);
-  useEffect(()=>{const paste=(event:ClipboardEvent)=>{const f=event.clipboardData?.files[0];if(f){event.preventDefault();void load(f);}};window.addEventListener('paste',paste);return()=>window.removeEventListener('paste',paste);},[load]);
-  function select(next:Box|null,undo=false){if(phase==='running')return;setHistory(prev=>undo?prev.slice(0,-1):[...prev.slice(-49),box]);setBox(next);setResult(null);setPhase('ready');say(next?'Selection ready to repair.':'Selection cleared.');}
-  async function repair(){if(!image||!box||phase==='running')return;const id=generation.current;setPhase('running');say('Repairing selected pixels…');await paintFirst();if(id!==generation.current)return;
-    try{setResult(patchPhoto(image,box));setCompare(100);setPhase('success');say('Repair ready.');}
-    catch{setPhase('ready');say('Cannot repair this area. Select a smaller rectangle with pixels around it.');}}
-  function save(){if(!result)return;const id=generation.current;result.toBlob(blob=>{if(id!==generation.current)return;if(!blob){say('Could not create the PNG. Please retry.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='repaired-photo.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);setSaved(true);say('PNG download started.');},'image/png');}
-  return <section id="tool" className="workspace" data-capability="repair-photo" data-operation="repair-photo" data-tool="repair-photo" data-state={phase} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void load(e.dataTransfer.files[0]);}}>
-    <label>Open a photo<input data-tool-input="photo" name="photo" type="file" accept={acceptPhotos} onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);}}/></label>
-    {!image&&<><p>Choose, drop or paste a JPEG, PNG or WebP to repair and save a PNG.</p><button className="quiet" onClick={()=>void load(undefined,true)}>Try an example</button></>}
-    {example&&<p className="credit">Example: <a href="https://commons.wikimedia.org/wiki/File:Coffee_cup.jpg">Coffee cup by Egien</a> · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>. Resized with a practice mark added.</p>}
-    {image&&<><PhotoView image={image} box={box} result={result} compare={compare} onCompare={setCompare} onSelect={select} locked={phase==='running'}/>
-      <div className="actions">{!result&&<button disabled={!box||phase==='running'} onClick={repair}>{phase==='running'?'Repairing…':'Repair selection'}</button>}{result&&<button onClick={save}>Save PNG</button>}{history.length>0&&<button className="quiet" disabled={phase==='running'} onClick={()=>select(history[history.length-1],true)}>Undo selection</button>}</div></>}
-    <p role="status">{message}</p>{saved&&<p>More photos with the same mark? <a href="#batch-workspace">Review a batch</a> or compare <a href="/pricing/">batch plan limits</a>.</p>}
-  </section>;
+type Phase = 'empty' | 'loading' | 'ready' | 'invalid' | 'running' | 'success';
+
+type HistorySnapshot = {
+  canvas: HTMLCanvasElement | null;
+  mask: Uint8Array;
+  repairCount: number;
+};
+
+const DEFAULT_QUALITY: Record<ExportFormat, number> = {
+  png: 100,
+  jpeg: 92,
+  webp: 90,
+};
+
+function maxHistoryForImage(w: number, h: number): number {
+  const mp = (w * h) / 1_000_000;
+  if (mp > 10) return 8;
+  if (mp > 4) return 14;
+  return 24;
+}
+
+export default function Editor() {
+  const [phase, setPhase] = useState<Phase>('empty');
+  const [message, say] = useState('No photo loaded.');
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [fileName, setFileName] = useState<string>('repaired-photo');
+  const [example, setExample] = useState(false);
+
+  // Working repair canvas & mask state
+  const [repairedCanvas, setRepairedCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [repairCount, setRepairCount] = useState(0);
+  const maskRef = useRef<Uint8Array>(new Uint8Array(0));
+  const [maskRevision, setMaskRevision] = useState(0);
+  const [selectedPixels, setSelectedPixels] = useState(0);
+
+  // Undo / Redo stacks
+  const [undoStack, setUndoStack] = useState<HistorySnapshot[]>([]);
+  const [redoStack, setRedoStack] = useState<HistorySnapshot[]>([]);
+
+  // Tool & viewport controls
+  const [tool, setTool] = useState<EditorTool>('brush');
+  const [brushSize, setBrushSize] = useState(28);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  // Comparison controls
+  const [compare, setCompare] = useState(100);
+  const [holdingOriginal, setHoldingOriginal] = useState(false);
+
+  // Export controls
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('png');
+  const [exportQuality, setExportQuality] = useState<number>(92);
+  const [saved, setSaved] = useState(false);
+
+  // Progress & cancellation
+  const [progress, setProgress] = useState(0);
+  const [progressLabel, setProgressLabel] = useState('');
+  const abortRef = useRef<AbortController | null>(null);
+  const generation = useRef(0);
+
+  // Refs to latest mutable state for stable callbacks & keyboard shortcuts
+  const stateRef = useRef({
+    phase,
+    image,
+    repairedCanvas,
+    repairCount,
+    undoStack,
+    redoStack,
+    tool,
+    brushSize,
+  });
+  stateRef.current = {
+    phase,
+    image,
+    repairedCanvas,
+    repairCount,
+    undoStack,
+    redoStack,
+    tool,
+    brushSize,
+  };
+
+  const pushUndoSnapshot = useCallback(() => {
+    const s = stateRef.current;
+    if (!s.image) return;
+    const limit = maxHistoryForImage(s.image.naturalWidth, s.image.naturalHeight);
+    const snap: HistorySnapshot = {
+      canvas: s.repairedCanvas,
+      mask: cloneMask(maskRef.current),
+      repairCount: s.repairCount,
+    };
+    setUndoStack((prev) => [...prev.slice(-(limit - 1)), snap]);
+    setRedoStack([]);
+  }, []);
+
+  const load = useCallback(async (file?: File, demo = false) => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    const id = ++generation.current;
+    setImage(null);
+    setRepairedCanvas(null);
+    setRepairCount(0);
+    setUndoStack([]);
+    setRedoStack([]);
+    setSelectedPixels(0);
+    setCompare(100);
+    setHoldingOriginal(false);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setSaved(false);
+    setExample(demo);
+    maskRef.current = new Uint8Array(0);
+
+    if (!file && !demo) {
+      setPhase('empty');
+      say('No photo loaded.');
+      return;
+    }
+
+    setPhase('loading');
+    say('Opening photo…');
+
+    try {
+      let blob: Blob | undefined = file;
+      if (demo) {
+        const r = await fetch('/images/coffee-example.jpg');
+        if (!r.ok) throw Error('Example fetch failed');
+        blob = await r.blob();
+        setFileName('coffee-example-repaired');
+      } else if (file) {
+        const base = file.name.replace(/\.[^.]+$/, '').trim();
+        setFileName(base ? `${base}-repaired` : 'repaired-photo');
+      }
+      const img = await decodePhoto(blob!);
+      if (id !== generation.current) return;
+      maskRef.current = createMask(img.naturalWidth, img.naturalHeight);
+      setMaskRevision((r) => r + 1);
+      setImage(img);
+      setPhase('ready');
+      say(
+        demo
+          ? 'Brush over or draw a rectangle around the diamond mark in the upper left, then click Remove watermark.'
+          : 'Brush over a watermark or switch to Rectangle mode. You can mark multiple areas before repairing.',
+      );
+    } catch {
+      if (id === generation.current) {
+        setPhase('invalid');
+        say('Could not read this photo. Try a JPEG, PNG, or WebP file.');
+      }
+    }
+  }, []);
+
+  // Clipboard paste support
+  useEffect(() => {
+    const paste = (event: ClipboardEvent) => {
+      const f = event.clipboardData?.files[0];
+      if (f) {
+        event.preventDefault();
+        void load(f);
+      }
+    };
+    window.addEventListener('paste', paste);
+    return () => window.removeEventListener('paste', paste);
+  }, [load]);
+
+  const handleUndo = useCallback(() => {
+    const s = stateRef.current;
+    if (!s.image || s.phase === 'running' || s.undoStack.length === 0) return;
+    const prevSnap = s.undoStack[s.undoStack.length - 1];
+    const currentSnap: HistorySnapshot = {
+      canvas: s.repairedCanvas,
+      mask: cloneMask(maskRef.current),
+      repairCount: s.repairCount,
+    };
+    setUndoStack((prev) => prev.slice(0, -1));
+    setRedoStack((prev) => [...prev.slice(-23), currentSnap]);
+    maskRef.current = cloneMask(prevSnap.mask);
+    setRepairedCanvas(prevSnap.canvas);
+    setRepairCount(prevSnap.repairCount);
+    setSelectedPixels(countMaskPixels(prevSnap.mask));
+    setMaskRevision((r) => r + 1);
+    setCompare(100);
+    setPhase(prevSnap.canvas ? 'success' : 'ready');
+    say('Undid last step.');
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    const s = stateRef.current;
+    if (!s.image || s.phase === 'running' || s.redoStack.length === 0) return;
+    const nextSnap = s.redoStack[s.redoStack.length - 1];
+    const currentSnap: HistorySnapshot = {
+      canvas: s.repairedCanvas,
+      mask: cloneMask(maskRef.current),
+      repairCount: s.repairCount,
+    };
+    setRedoStack((prev) => prev.slice(0, -1));
+    setUndoStack((prev) => [...prev.slice(-23), currentSnap]);
+    maskRef.current = cloneMask(nextSnap.mask);
+    setRepairedCanvas(nextSnap.canvas);
+    setRepairCount(nextSnap.repairCount);
+    setSelectedPixels(countMaskPixels(nextSnap.mask));
+    setMaskRevision((r) => r + 1);
+    setCompare(100);
+    setPhase(nextSnap.canvas ? 'success' : 'ready');
+    say('Redid step.');
+  }, []);
+
+  // Keyboard shortcuts: Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z, tool hotkeys B/E/R/H, brush [ / ]
+  useEffect(() => {
+    const isEditable = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const s = stateRef.current;
+      if (!s.image || s.phase === 'running') return;
+
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
+
+      if (isEditable(e.target) || mod || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'b') setTool('brush');
+      else if (key === 'e') setTool('eraser');
+      else if (key === 'r') setTool('rect');
+      else if (key === 'h') setTool('pan');
+      else if (e.key === '[') setBrushSize((prev) => clamp(prev - 4, 8, 80));
+      else if (e.key === ']') setBrushSize((prev) => clamp(prev + 4, 8, 80));
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  const handleClearSelection = useCallback(() => {
+    if (!image || phase === 'running' || selectedPixels === 0) return;
+    pushUndoSnapshot();
+    maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
+    setSelectedPixels(0);
+    setMaskRevision((r) => r + 1);
+    say('Selection cleared.');
+  }, [image, phase, selectedPixels, pushUndoSnapshot]);
+
+  const handleResetOriginal = useCallback(() => {
+    if (!image || phase === 'running' || (!repairedCanvas && selectedPixels === 0)) return;
+    pushUndoSnapshot();
+    maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
+    setRepairedCanvas(null);
+    setRepairCount(0);
+    setSelectedPixels(0);
+    setCompare(100);
+    setHoldingOriginal(false);
+    setMaskRevision((r) => r + 1);
+    setPhase('ready');
+    say('Reset to original photo.');
+  }, [image, phase, repairedCanvas, selectedPixels, pushUndoSnapshot]);
+
+  const handleRepair = useCallback(async () => {
+    if (!image || phase === 'running' || selectedPixels === 0) return;
+    const id = generation.current;
+    const maskCopy = cloneMask(maskRef.current);
+    const source = repairedCanvas ?? image;
+
+    pushUndoSnapshot();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setPhase('running');
+    setProgress(0.02);
+    setProgressLabel('Analyzing surrounding texture…');
+    say('Repairing selected pixels…');
+
+    await paintFirst();
+    if (id !== generation.current || controller.signal.aborted) return;
+
+    try {
+      const nextCanvas = await inpaintCanvasAsync(source, maskCopy, {
+        signal: controller.signal,
+        onProgress: (p, stage) => {
+          if (id === generation.current) {
+            setProgress(p);
+            setProgressLabel(stage);
+          }
+        },
+      });
+      if (id !== generation.current) return;
+
+      abortRef.current = null;
+      maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
+      setRepairedCanvas(nextCanvas);
+      setRepairCount((c) => c + 1);
+      setSelectedPixels(0);
+      setMaskRevision((r) => r + 1);
+      setCompare(100);
+      setHoldingOriginal(false);
+      setProgress(1);
+      setPhase('success');
+      say('Repair complete. Compare with the original, select another mark to keep editing, or download your photo.');
+    } catch (err) {
+      if (id !== generation.current) return;
+      abortRef.current = null;
+      // Roll back the pre-repair snapshot we pushed if cancelled or failed
+      setUndoStack((prev) => prev.slice(0, -1));
+      setPhase(repairedCanvas ? 'success' : 'ready');
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        say('Repair cancelled.');
+      } else {
+        say('Cannot repair this area. Make sure surrounding unmasked pixels remain visible.');
+      }
+    }
+  }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot]);
+
+  const handleCancelRepair = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
+  const handleFormatChange = (next: ExportFormat) => {
+    setExportFormat(next);
+    if (next === 'jpeg') setExportQuality(DEFAULT_QUALITY.jpeg);
+    else if (next === 'webp') setExportQuality(DEFAULT_QUALITY.webp);
+  };
+
+  const handleDownload = async () => {
+    if (!repairedCanvas || !image) return;
+    const id = generation.current;
+    const ext = exportFormat === 'jpeg' ? 'jpg' : exportFormat;
+    const quality = exportFormat === 'png' ? 1 : exportQuality / 100;
+    try {
+      const blob = await exportCanvasBlob(repairedCanvas, exportFormat, quality);
+      if (id !== generation.current) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${fileName}.${ext}`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setSaved(true);
+      say(`${exportFormat.toUpperCase()} download started (${image.naturalWidth} × ${image.naturalHeight} px).`);
+    } catch {
+      say(`Could not create the ${exportFormat.toUpperCase()} file. Please retry.`);
+    }
+  };
+
+  const handleZoomStep = (delta: number) => {
+    setZoom((prev) => {
+      const next = clamp(Math.round((prev + delta) * 100) / 100, 0.5, 4);
+      if (next <= 1.01) setPan({ x: 0, y: 0 });
+      return next;
+    });
+  };
+
+  const handleFit = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  const handleZoomChange = useCallback((nextZoom: number, nextPan?: { x: number; y: number }) => {
+    setZoom(nextZoom);
+    if (nextPan) setPan(nextPan);
+  }, []);
+
+  const handleMaskCommit = useCallback((count: number) => {
+    setSelectedPixels(count);
+    say(
+      count > 0
+        ? 'Selection updated. Add more areas or click Remove watermark.'
+        : 'Selection cleared.',
+    );
+  }, []);
+
+  const isRunning = phase === 'running';
+  const canUndo = undoStack.length > 0 && !isRunning;
+  const canRedo = redoStack.length > 0 && !isRunning;
+  const canReset = (Boolean(repairedCanvas) || selectedPixels > 0) && !isRunning;
+  const dimsText = image ? `${image.naturalWidth} × ${image.naturalHeight} px` : '';
+
+  return (
+    <section
+      id="tool"
+      className="workspace editor-workspace"
+      data-capability="repair-photo"
+      data-operation="repair-photo"
+      data-tool="repair-photo"
+      data-state={phase}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const f = e.dataTransfer.files[0];
+        if (f) void load(f);
+      }}
+    >
+      <div className="editor-top-row">
+        <label className="file-picker-label">
+          <span>Open a photo</span>
+          <input
+            data-tool-input="photo"
+            name="photo"
+            type="file"
+            accept={acceptPhotos}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void load(f);
+            }}
+          />
+        </label>
+        {!image && (
+          <button type="button" className="quiet" onClick={() => void load(undefined, true)}>
+            Try an example
+          </button>
+        )}
+        {image && (
+          <div className="editor-dims" aria-label="Photo dimensions">
+            <span>{dimsText}</span>
+            {repairCount > 0 && (
+              <span className="pill-badge">
+                {repairCount} {repairCount === 1 ? 'repair' : 'repairs'}
+              </span>
+            )}
+            {selectedPixels > 0 && (
+              <span className="pill-badge pill-badge-mask">
+                {selectedPixels.toLocaleString('en-US')} px selected
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {!image && (
+        <p className="editor-intro">
+          Choose, drop, or paste a JPEG, PNG, or WebP photo to remove watermarks locally in your
+          browser with zero uploads.
+        </p>
+      )}
+
+      {example && (
+        <p className="credit">
+          Example:{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Coffee_cup.jpg">Coffee cup by Egien</a> ·{' '}
+          <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>. Resized with a
+          practice mark added.
+        </p>
+      )}
+
+      {image && (
+        <>
+          <div className="editor-toolbar" role="toolbar" aria-label="Editor tools">
+            <div className="tool-group" role="group" aria-label="Selection mode">
+              <button
+                type="button"
+                className={`tool-btn ${tool === 'brush' ? 'is-active' : ''}`}
+                aria-pressed={tool === 'brush'}
+                disabled={isRunning}
+                onClick={() => setTool('brush')}
+                title="Brush tool (B)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
+                  <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
+                </svg>
+                <span>Brush</span>
+              </button>
+              <button
+                type="button"
+                className={`tool-btn ${tool === 'eraser' ? 'is-active' : ''}`}
+                aria-pressed={tool === 'eraser'}
+                disabled={isRunning}
+                onClick={() => setTool('eraser')}
+                title="Eraser tool (E)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
+                  <path d="M22 21H7" />
+                  <path d="m5 11 9 9" />
+                </svg>
+                <span>Eraser</span>
+              </button>
+              <button
+                type="button"
+                className={`tool-btn ${tool === 'rect' ? 'is-active' : ''}`}
+                aria-pressed={tool === 'rect'}
+                disabled={isRunning}
+                onClick={() => setTool('rect')}
+                title="Rectangle selection (R)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" strokeDasharray="4 2" />
+                </svg>
+                <span>Rectangle</span>
+              </button>
+              <button
+                type="button"
+                className={`tool-btn ${tool === 'pan' ? 'is-active' : ''}`}
+                aria-pressed={tool === 'pan'}
+                disabled={isRunning}
+                onClick={() => setTool('pan')}
+                title="Pan canvas (H or hold Space)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M18 11V6a2 2 0 0 0-4 0" />
+                  <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+                  <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+                  <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+                </svg>
+                <span>Pan</span>
+              </button>
+            </div>
+
+            {(tool === 'brush' || tool === 'eraser') && (
+              <label className="brush-size-control">
+                <span className="control-label">Size</span>
+                <input
+                  type="range"
+                  min={8}
+                  max={80}
+                  step={1}
+                  value={brushSize}
+                  disabled={isRunning}
+                  aria-label="Brush size in pixels"
+                  onChange={(e) => setBrushSize(Number(e.target.value))}
+                />
+                <span className="control-value">{brushSize} px</span>
+              </label>
+            )}
+
+            <div className="tool-group" role="group" aria-label="History and selection">
+              <button
+                type="button"
+                className="tool-btn"
+                disabled={selectedPixels === 0 || isRunning}
+                onClick={handleClearSelection}
+                title="Clear current selection mask"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                className="tool-btn"
+                disabled={!canUndo}
+                onClick={handleUndo}
+                title="Undo (Cmd/Ctrl+Z)"
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                className="tool-btn"
+                disabled={!canRedo}
+                onClick={handleRedo}
+                title="Redo (Cmd/Ctrl+Shift+Z)"
+              >
+                Redo
+              </button>
+              <button
+                type="button"
+                className="tool-btn"
+                disabled={!canReset}
+                onClick={handleResetOriginal}
+                title="Reset photo to original"
+              >
+                Reset
+              </button>
+            </div>
+
+            <div className="tool-group zoom-group" role="group" aria-label="Zoom controls">
+              <button
+                type="button"
+                className="tool-btn icon-only"
+                disabled={zoom <= 0.5 || isRunning}
+                onClick={() => handleZoomStep(-0.25)}
+                aria-label="Zoom out"
+                title="Zoom out"
+              >
+                −
+              </button>
+              <span className="zoom-readout" aria-live="polite">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                className="tool-btn icon-only"
+                disabled={zoom >= 4 || isRunning}
+                onClick={() => handleZoomStep(0.25)}
+                aria-label="Zoom in"
+                title="Zoom in"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                className="tool-btn"
+                disabled={isRunning || (zoom === 1 && pan.x === 0 && pan.y === 0)}
+                onClick={handleFit}
+                title="Fit photo to screen"
+              >
+                Fit
+              </button>
+            </div>
+          </div>
+
+          <EditorCanvas
+            originalImage={image}
+            repairedCanvas={repairedCanvas}
+            mask={maskRef.current}
+            maskRevision={maskRevision}
+            tool={tool}
+            brushSize={brushSize}
+            zoom={zoom}
+            pan={pan}
+            compare={compare}
+            holdingOriginal={holdingOriginal}
+            locked={isRunning}
+            progress={progress}
+            progressLabel={progressLabel}
+            onCancelRepair={handleCancelRepair}
+            onStrokeStart={pushUndoSnapshot}
+            onMaskCommit={handleMaskCommit}
+            onCompareChange={setCompare}
+            onZoomChange={handleZoomChange}
+            onPanChange={setPan}
+          />
+
+          <p className="editor-hint">
+            Tip: Paint or draw multiple areas before clicking Remove watermark. Scroll to zoom, hold
+            Space to pan, and press Cmd/Ctrl+Z to undo.
+          </p>
+
+          <div className="editor-footer-bar">
+            <div className="actions primary-actions">
+              <button
+                type="button"
+                className="primary-cta"
+                disabled={selectedPixels === 0 || isRunning}
+                onClick={() => void handleRepair()}
+              >
+                {isRunning ? `Repairing… ${Math.round(progress * 100)}%` : 'Remove watermark'}
+              </button>
+            </div>
+
+            {repairedCanvas && (
+              <div className="compare-bar">
+                <label className="compare-slider-label">
+                  <span>Before / After</span>
+                  <input
+                    data-compare=""
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={compare}
+                    disabled={isRunning}
+                    aria-valuetext={`${compare}% repaired view`}
+                    onChange={(e) => setCompare(+e.target.value)}
+                  />
+                  <span className="control-value">{compare}%</span>
+                </label>
+                <button
+                  type="button"
+                  className={`tool-btn hold-compare-btn ${holdingOriginal ? 'is-active' : ''}`}
+                  disabled={isRunning}
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setHoldingOriginal(true);
+                  }}
+                  onPointerUp={() => setHoldingOriginal(false)}
+                  onPointerCancel={() => setHoldingOriginal(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') setHoldingOriginal(true);
+                  }}
+                  onKeyUp={() => setHoldingOriginal(false)}
+                  onBlur={() => setHoldingOriginal(false)}
+                >
+                  Hold to compare original
+                </button>
+              </div>
+            )}
+          </div>
+
+          {repairedCanvas && (
+            <div className="export-bar" aria-label="Export options">
+              <div className="export-controls">
+                <div className="format-group" role="group" aria-label="Export format">
+                  {(['png', 'jpeg', 'webp'] as const).map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      className={`tool-btn ${exportFormat === fmt ? 'is-active' : ''}`}
+                      aria-pressed={exportFormat === fmt}
+                      disabled={isRunning}
+                      onClick={() => handleFormatChange(fmt)}
+                    >
+                      {fmt === 'png' ? 'PNG (Lossless)' : fmt.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+
+                {exportFormat !== 'png' && (
+                  <label className="quality-control">
+                    <span className="control-label">Quality</span>
+                    <input
+                      type="range"
+                      min={50}
+                      max={100}
+                      step={1}
+                      value={exportQuality}
+                      disabled={isRunning}
+                      aria-label={`${exportFormat.toUpperCase()} export quality`}
+                      onChange={(e) => setExportQuality(Number(e.target.value))}
+                    />
+                    <span className="control-value">{exportQuality}%</span>
+                  </label>
+                )}
+
+                <span className="export-dims">{dimsText}</span>
+              </div>
+
+              <button
+                type="button"
+                className="primary-cta download-cta"
+                disabled={isRunning}
+                onClick={() => void handleDownload()}
+              >
+                Download {exportFormat.toUpperCase()}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      <p role="status" className="editor-status">
+        {message}
+      </p>
+
+      {saved && (
+        <p>
+          More photos with the same mark? <a href="#batch-workspace">Review a batch</a> or compare{' '}
+          <a href="/pricing/">batch plan limits</a>.
+        </p>
+      )}
+    </section>
+  );
 }

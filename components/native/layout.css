@@ -1,4 +1,136 @@
-.repair-site{--accent:#184f42;--on-accent:#fff;--surface:#fff;--text:#182b27;--text-muted:#4a615b;--line:#bacbc1;--radius:10px;--radius-control:6px;font:1rem/1.55 system-ui,sans-serif;background:#f8f8f2;color:#182b27;min-height:100vh;padding:0 max(5vw,calc((100vw - 1120px)/2))}.repair-site header,.repair-site footer,.repair-site nav,.repair-site .header-actions{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap}.repair-site header{justify-content:space-between;border-bottom:1px solid #adbbb3;padding:18px 0}.repair-site footer{padding:28px 0;border-top:1px solid #adbbb3}.repair-site a{color:#14564a}.repair-site .brand{font-weight:800;letter-spacing:-.06em;font-size:1.45rem;text-decoration:none}.repair-site main{padding:32px 0 48px}.repair-site h1,.repair-site h2,.repair-site h3{line-height:1.12;margin:0 0 .55em}.repair-site h1{font-size:clamp(2.2rem,5vw,4rem);letter-spacing:-.055em}.repair-site p{max-width:72ch;margin:.5em 0 1em}.repair-site section{padding:28px 0;border-top:1px solid #adbdb5}.repair-site .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:18px}.repair-site article,.repair-site form,.repair-site .workspace{padding:20px;background:#fff;border:1px solid #bacbc1;border-radius:10px}.repair-site form{max-width:44rem;display:grid;gap:12px}.repair-site label{display:grid;gap:6px;font-weight:600}.repair-site input,.repair-site textarea{padding:10px;border:1px solid #687b72;font:inherit;max-width:100%}.repair-site button,.repair-site input::file-selector-button{background:#184f42;color:white;padding:.6em 1em;border:0;border-radius:5px;font:inherit;cursor:pointer}.repair-site details{padding:12px 0;border-bottom:1px solid #bbc9bf}.repair-site summary{cursor:pointer;font-weight:600}.repair-site .tablewrap{overflow:auto}.repair-site table{border-collapse:collapse;width:100%}.repair-site td,.repair-site th{padding:10px;text-align:left;border-bottom:1px solid #bacbc1}.repair-site .skip:not(:focus){position:absolute;clip-path:inset(100%)}.repair-site canvas{display:block;max-width:100%;max-height:320px;width:auto;margin:12px auto;cursor:crosshair}
-.repair-site :is(header,footer,section,details){border:0}.repair-site .cards{display:block}.repair-site .cards>div{margin:1.2rem 0}.repair-site #plans .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}.repair-site #plans .cards>div{background:#f3f0e8;padding:20px}.repair-site .workspace{min-height:290px}.repair-site input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}.repair-site .workspace label{min-width:0}.repair-site :is(p,article,section){height:auto;max-height:none}.repair-site .examples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}.examples img{width:100%;height:auto}
-.repair-site p a,.repair-site td a{text-decoration:underline;text-underline-offset:.15em}.repair-site .workspace{min-height:295px}.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:14px}.subjects figure{margin:0}.subjects img{width:100%;height:auto}.subjects figcaption{font-weight:600}
-.repair-site .interval{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;border:0;padding:0;margin:1rem 0}.repair-site .interval legend{font-weight:700}.repair-site .interval label{display:inline-flex;gap:.45rem;align-items:center;min-height:44px;cursor:pointer}.repair-site .interval input{width:1.1em;height:1.1em;accent-color:#184f42}.repair-site .charge{font-size:clamp(1.8rem,4vw,2.8rem);letter-spacing:-.045em}.repair-site button.quiet{color:#14564a;background:transparent;text-decoration:underline}.repair-site button:disabled{opacity:.65;cursor:not-allowed}.repair-site button:active:not(:disabled){background:#123c32;color:#fff}.repair-site .actions{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}.repair-site .workspace h3{overflow-wrap:anywhere}
+.repair-site{--accent:#184f42;--accent-hover:#123c32;--accent-soft:#e7f2ee;--on-accent:#fff;--surface:#fff;--text:#182b27;--text-muted:#4a615b;--line:#bacbc1;--radius:10px;--radius-control:6px;font:1rem/1.55 system-ui,sans-serif;background:#f8f8f2;color:#182b27;min-height:100vh;padding:0 max(5vw,calc((100vw - 1120px)/2))}
+.repair-site header,.repair-site footer,.repair-site nav,.repair-site .header-actions{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap}
+.repair-site header{justify-content:space-between;border-bottom:1px solid #adbbb3;padding:18px 0}
+.repair-site footer{padding:28px 0;border-top:1px solid #adbbb3}
+.repair-site a{color:#14564a}
+.repair-site .brand{font-weight:800;letter-spacing:-.06em;font-size:1.45rem;text-decoration:none}
+.repair-site main{padding:32px 0 48px}
+.repair-site h1,.repair-site h2,.repair-site h3{line-height:1.12;margin:0 0 .55em}
+.repair-site h1{font-size:clamp(2.2rem,5vw,4rem);letter-spacing:-.055em}
+.repair-site p{max-width:72ch;margin:.5em 0 1em}
+.repair-site section{padding:28px 0;border-top:1px solid #adbdb5}
+.repair-site .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:18px}
+.repair-site article,.repair-site form,.repair-site .workspace{padding:20px;background:#fff;border:1px solid #bacbc1;border-radius:10px}
+.repair-site form{max-width:44rem;display:grid;gap:12px}
+.repair-site label{display:grid;gap:6px;font-weight:600}
+.repair-site input,.repair-site textarea{padding:10px;border:1px solid #687b72;font:inherit;max-width:100%}
+.repair-site button,.repair-site input::file-selector-button{background:#184f42;color:#fff;padding:.6em 1em;border:0;border-radius:6px;font:inherit;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
+.repair-site button:focus-visible,.repair-site input:focus-visible,.repair-site select:focus-visible,.repair-site canvas:focus-visible{outline:2px solid #184f42;outline-offset:2px}
+.repair-site details{padding:12px 0;border-bottom:1px solid #bbc9bf}
+.repair-site summary{cursor:pointer;font-weight:600}
+.repair-site .tablewrap{overflow:auto}
+.repair-site table{border-collapse:collapse;width:100%}
+.repair-site td,.repair-site th{padding:10px;text-align:left;border-bottom:1px solid #bacbc1}
+.repair-site .skip:not(:focus){position:absolute;clip-path:inset(100%)}
+.repair-site canvas{display:block;max-width:100%;max-height:360px;width:auto;margin:12px auto;cursor:crosshair}
+.repair-site :is(header,footer,section,details){border:0}
+.repair-site .cards{display:block}
+.repair-site .cards>div{margin:1.2rem 0}
+.repair-site #plans .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+.repair-site #plans .cards>div{background:#f3f0e8;padding:20px}
+.repair-site .workspace{min-height:295px}
+.repair-site input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.repair-site .workspace label{min-width:0}
+.repair-site :is(p,article,section){height:auto;max-height:none}
+.repair-site .examples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
+.examples img{width:100%;height:auto}
+.repair-site p a,.repair-site td a{text-decoration:underline;text-underline-offset:.15em}
+.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:14px}
+.subjects figure{margin:0}
+.subjects img{width:100%;height:auto}
+.subjects figcaption{font-weight:600}
+.repair-site .interval{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;border:0;padding:0;margin:1rem 0}
+.repair-site .interval legend{font-weight:700}
+.repair-site .interval label{display:inline-flex;gap:.45rem;align-items:center;min-height:44px;cursor:pointer}
+.repair-site .interval input{width:1.1em;height:1.1em;accent-color:#184f42}
+.repair-site .charge{font-size:clamp(1.8rem,4vw,2.8rem);letter-spacing:-.045em}
+.repair-site button.quiet{color:#14564a;background:transparent;text-decoration:underline;padding:.5em .75em}
+.repair-site button.quiet:hover:not(:disabled){background:#edf4f1}
+.repair-site button:disabled{opacity:.55;cursor:not-allowed}
+.repair-site button:active:not(:disabled){background:#123c32;color:#fff}
+.repair-site .actions{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+.repair-site .workspace h3{overflow-wrap:anywhere}
+
+/* Upgraded Interactive Watermark Editor */
+.repair-site .editor-workspace{display:grid;gap:14px}
+.repair-site .editor-top-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.repair-site .file-picker-label{display:grid;gap:6px;flex:1 1 260px;max-width:440px}
+.repair-site .file-picker-label input[type="file"]{padding:7px;border-radius:6px;background:#f8faf9;border:1px solid #9db3a8}
+.repair-site .editor-dims{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem;font-weight:600;color:#2e4842}
+.repair-site .pill-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:#e7f2ee;color:#14564a;font-size:.82rem;font-weight:600}
+.repair-site .pill-badge-mask{background:#fdebe8;color:#a52c20}
+.repair-site .editor-intro,.repair-site .editor-status{margin:0}
+.repair-site .editor-meta{margin:0;font-size:.92rem;color:#3f5852;font-weight:600}
+.repair-site .editor-hint{margin:0;font-size:.86rem;color:#4a615b}
+.repair-site .credit{margin:0;font-size:.86rem;color:#4a615b}
+
+/* Editor Toolbar */
+.repair-site .editor-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#f3f6f4;border:1px solid #ccd9d2;border-radius:8px}
+.repair-site .tool-group{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;padding:2px;background:#ffffff;border:1px solid #cfdcd5;border-radius:7px}
+.repair-site .tool-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 11px;border-radius:5px;border:1px solid transparent;background:transparent;color:#182b27;font-size:.88rem;font-weight:600;line-height:1.1;white-space:nowrap}
+.repair-site .tool-btn:hover:not(:disabled){background:#ebf3ef;color:#103a30}
+.repair-site .tool-btn.is-active{background:#184f42;color:#ffffff;border-color:#184f42}
+.repair-site .tool-btn.is-active:hover:not(:disabled){background:#123c32;color:#ffffff}
+.repair-site .tool-btn.icon-only{min-width:34px;padding:6px 8px;font-size:1rem;font-weight:700}
+
+.repair-site .brush-size-control,.repair-site .quality-control,.repair-site .compare-slider-label{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:#182b27}
+.repair-site .brush-size-control input[type="range"],.repair-site .quality-control input[type="range"]{width:108px;padding:0;border:0;accent-color:#184f42;cursor:pointer}
+.repair-site .compare-slider-label input[type="range"]{width:140px;padding:0;border:0;accent-color:#184f42;cursor:pointer}
+.repair-site .control-label{color:#3f5852}
+.repair-site .control-value{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;color:#182b27}
+.repair-site .zoom-group{margin-left:auto}
+.repair-site .zoom-readout{min-width:48px;text-align:center;font-size:.86rem;font-weight:700;font-variant-numeric:tabular-nums;color:#182b27}
+
+/* Interactive Canvas Stage */
+.repair-site .editor-stage{position:relative;width:100%;height:clamp(340px,56vh,580px);overflow:hidden;border-radius:8px;border:1px solid #b8c9c0;background-color:#e5ece8;background-image:radial-gradient(#c6d4cd 1px,transparent 1px);background-size:16px 16px;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}
+.repair-site .editor-canvas-frame{position:relative;flex:0 0 auto;box-shadow:0 8px 28px rgba(16,44,37,.16);background-image:linear-gradient(45deg,#d8e0dc 25%,transparent 25%),linear-gradient(-45deg,#d8e0dc 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d8e0dc 75%),linear-gradient(-45deg,transparent 75%,#d8e0dc 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#f4f7f5}
+.repair-site canvas.editor-canvas{display:block;max-width:none;max-height:none;margin:0;cursor:inherit;image-rendering:auto}
+
+/* Live Brush / Eraser Cursor Ring */
+.repair-site .brush-cursor{position:absolute;top:0;left:0;border-radius:999px;pointer-events:none;border:2px solid #e14434;box-shadow:0 0 0 1.5px rgba(255,255,255,.92),inset 0 0 0 1px rgba(255,255,255,.75);z-index:20}
+.repair-site .brush-cursor-eraser{border-color:#182b27;border-style:dashed;background:rgba(255,255,255,.22)}
+
+/* On-Canvas Before/After Split Divider */
+.repair-site .split-divider{position:absolute;top:0;bottom:0;width:2px;background:#ffffff;box-shadow:0 0 0 1px rgba(18,43,39,.45);transform:translateX(-1px);cursor:ew-resize;z-index:12}
+.repair-site .split-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:999px;background:#184f42;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,.28);display:grid;place-items:center;font-size:.88rem;font-weight:700;line-height:1}
+.repair-site .stage-badge{position:absolute;top:10px;padding:3px 9px;border-radius:999px;background:rgba(16,40,35,.78);color:#ffffff;font-size:.76rem;font-weight:700;letter-spacing:.02em;pointer-events:none;z-index:10}
+.repair-site .stage-badge-left{left:10px}
+.repair-site .stage-badge-right{right:10px}
+.repair-site .stage-badge-original{left:50%;transform:translateX(-50%);background:#184f42}
+
+/* Progress Overlay */
+.repair-site .editor-progress-overlay{position:absolute;inset:0;background:rgba(24,43,39,.38);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
+.repair-site .editor-progress-card{width:min(360px,100%);background:#ffffff;border:1px solid #bacbc1;border-radius:10px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.22);display:grid;gap:10px}
+.repair-site .editor-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.92rem;font-weight:600;color:#182b27}
+.repair-site .editor-progress-track{height:8px;border-radius:999px;background:#e4ece8;overflow:hidden}
+.repair-site .editor-progress-fill{height:100%;border-radius:999px;background:#184f42;transition:width .12s ease}
+
+/* Bottom Action, Compare, and Export Bars */
+.repair-site .editor-footer-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.repair-site .compare-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 10px;background:#f3f6f4;border:1px solid #ccd9d2;border-radius:8px}
+.repair-site .hold-compare-btn{border:1px solid #9db3a8;background:#ffffff}
+.repair-site .export-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;background:#f3f6f4;border:1px solid #ccd9d2;border-radius:8px}
+.repair-site .export-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.repair-site .format-group{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;padding:2px;background:#ffffff;border:1px solid #cfdcd5;border-radius:7px}
+.repair-site .export-dims{font-size:.86rem;font-weight:600;color:#3f5852;font-variant-numeric:tabular-nums}
+.repair-site .compare-control{display:grid;gap:6px;max-width:340px;margin:8px 0}
+.repair-site .compare-control input[type="range"]{padding:0;border:0;accent-color:#184f42}
+
+/* Prominent Solid Accent Primary CTAs */
+.repair-site button.primary-cta{background:#184f42;color:#ffffff;font-weight:700;padding:.72em 1.35em;min-height:42px;border-radius:7px;border:1px solid #144338;box-shadow:0 2px 6px rgba(24,79,66,.22)}
+.repair-site button.primary-cta:hover:not(:disabled){background:#123c32;border-color:#0e3028}
+.repair-site button.primary-cta:disabled{background:#5d7f76;border-color:#5d7f76;box-shadow:none}
+.repair-site button.download-cta{background:#0f6351;border-color:#0c5243}
+.repair-site button.download-cta:hover:not(:disabled){background:#0b4f41}
+
+@media (max-width:640px){
+  .repair-site .editor-stage{height:clamp(280px,48vh,420px)}
+  .repair-site .zoom-group{margin-left:0}
+  .repair-site .tool-btn{min-height:40px;padding:6px 10px}
+  .repair-site .export-bar,.repair-site .editor-footer-bar{align-items:stretch}
+  .repair-site button.primary-cta{width:100%}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .repair-site *,.repair-site *::before,.repair-site *::after{transition-duration:.001ms !important;animation-duration:.001ms !important;scroll-behavior:auto !important}
+}
