@@ -1,0 +1,34 @@
+name: SEO export check
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - mode: production
+            origin: https://dewatermarknow.com
+          - mode: preview
+            origin: https://preview.example.org
+    env:
+      NEXT_PUBLIC_BUILD_ENV: ${{ matrix.mode }}
+      NEXT_PUBLIC_SITE_URL: ${{ matrix.origin }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/release-guard.mjs check-config
+      - run: npm run build
+      - run: node scripts/check-seo-export.mjs ${{ matrix.mode }}
+      - run: npx tsc --noEmit
+      - run: node scripts/test-inpaint.mjs
+      - run: node scripts/test-ai-api.mjs
+      - run: node scripts/test-waffo-pay.mjs
