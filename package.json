@@ -11,9 +11,12 @@
     "prebuild": "node scripts/copy-pdf-assets.mjs && node scripts/prepare-media-assets.mjs && node scripts/optimize-images.mjs && node scripts/emit-static-assets.mjs",
     "build": "next build",
     "postbuild": "node scripts/flatten-rsc-payloads.mjs && node scripts/generate-csp-manifest.mjs",
-    "deploy": "opennextjs-cloudflare build && wrangler deploy",
+    "deploy": "node scripts/release-guard.mjs reject",
     "cf-build": "opennextjs-cloudflare build",
-    "cf-preview": "opennextjs-cloudflare preview"
+    "cf-preview": "opennextjs-cloudflare preview",
+    "build:prod": "node scripts/release-guard.mjs build",
+    "verify:seo:prod": "node scripts/release-guard.mjs verify",
+    "deploy:prod": "node scripts/release-guard.mjs deploy"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.20.16",
