@@ -247,6 +247,69 @@
   width: 100%;
 }
 
+.repair-site .payment-success-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid #9ed0be;
+  background: #eaf7f1;
+  color: #0d4638;
+  box-shadow: 0 4px 14px rgba(15, 90, 74, 0.08);
+}
+
+.repair-site .payment-success-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #0f5a4a;
+  color: #ffffff;
+}
+
+.repair-site .payment-success-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.repair-site .payment-success-copy strong {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #0b3d31;
+}
+
+.repair-site .payment-success-copy span {
+  font-size: 0.87rem;
+  line-height: 1.45;
+  color: #1d5748;
+}
+
+.repair-site .payment-success-dismiss {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: transparent;
+  color: #1d5748;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.repair-site .payment-success-dismiss:hover {
+  background: rgba(15, 90, 74, 0.1);
+  color: #0b3d31;
+}
+
 .repair-site .studio-hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);

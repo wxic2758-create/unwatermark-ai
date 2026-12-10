@@ -214,9 +214,13 @@ export default function Editor({
     balance: number;
     actionLabel: string;
   } | null>(null);
+  const [paymentBanner, setPaymentBanner] = useState<{
+    status: 'confirming' | 'ready';
+    creditsAdded?: number;
+  } | null>(null);
   const [returnPath, setReturnPath] = useState('/');
 
-  const fetchAiStatus = useCallback(async () => {
+  const fetchAiStatus = useCallback(async (): Promise<AiStatus | null> => {
     try {
       const res = await fetch('/api/ai/status', {
         credentials: 'same-origin',
@@ -226,7 +230,7 @@ export default function Editor({
       if (!res.ok) throw new Error(`status_${res.status}`);
       const data = (await res.json()) as Partial<AiStatus>;
       const balance = typeof data.balance === 'number' ? data.balance : 0;
-      setAiStatus({
+      const nextStatus: AiStatus = {
         configured: Boolean(data.configured),
         signedIn: Boolean(data.signedIn),
         balance,
@@ -241,11 +245,13 @@ export default function Editor({
         },
         packs: Array.isArray(data.packs) && data.packs.length > 0 ? data.packs : DEFAULT_PACKS,
         globalLimited: Boolean(data.globalLimited),
-      });
+      };
+      setAiStatus(nextStatus);
       if (data.signedIn) {
         setShowAiSignIn(false);
       }
       setInsufficientNotice((prev) => (prev && balance >= prev.required ? null : prev));
+      return nextStatus;
     } catch {
       setAiStatus((prev) =>
         prev ?? {
@@ -258,17 +264,62 @@ export default function Editor({
           globalLimited: false,
         },
       );
+      return null;
     }
   }, []);
 
   useEffect(() => {
-    setReturnPath(`${window.location.pathname}${window.location.search}` || '/');
-    void fetchAiStatus();
+    let cancelled = false;
+    const url = new URL(window.location.href);
+    const paymentResult = url.searchParams.get('payment');
+
+    if (paymentResult === 'success') {
+      url.searchParams.delete('payment');
+      url.searchParams.delete('pack');
+      url.searchParams.delete('order');
+      const cleanedPath = `${url.pathname}${url.search}${url.hash}` || '/';
+      window.history.replaceState({}, '', cleanedPath);
+      setReturnPath(`${url.pathname}${url.search}` || '/');
+      setPaymentBanner({ status: 'confirming' });
+
+      void (async () => {
+        const first = await fetchAiStatus();
+        if (cancelled) return;
+        const baseline = first?.balance ?? 0;
+        let finalAdded = 0;
+
+        // Short-poll /api/ai/status for a few seconds in case the webhook finishes right after redirect
+        for (let attempt = 0; attempt < 6; attempt += 1) {
+          await new Promise<void>((resolve) => window.setTimeout(resolve, 1200));
+          if (cancelled) return;
+          const next = await fetchAiStatus();
+          if (cancelled) return;
+          if (next && next.balance > baseline) {
+            finalAdded = next.balance - baseline;
+            break;
+          }
+        }
+
+        if (!cancelled) {
+          setPaymentBanner({
+            status: 'ready',
+            creditsAdded: finalAdded > 0 ? finalAdded : undefined,
+          });
+        }
+      })();
+    } else {
+      setReturnPath(`${window.location.pathname}${window.location.search}` || '/');
+      void fetchAiStatus();
+    }
+
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) void fetchAiStatus();
     };
     window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('pageshow', onPageShow);
+    };
   }, [fetchAiStatus]);
 
   useEffect(() => {
@@ -1165,6 +1216,44 @@ export default function Editor({
           if (f) void loadPhoto(f);
         }}
       />
+
+      {/* ===== PAYMENT SUCCESS RETURN BANNER ===== */}
+      {paymentBanner && (
+        <div
+          className="payment-success-banner"
+          role="status"
+          aria-live="polite"
+          data-payment-success-banner=""
+        >
+          <div className="payment-success-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <polyline points="20 6 9 17 4 12" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+          <div className="payment-success-copy">
+            <strong>
+              {paymentBanner.status === 'confirming'
+                ? 'Payment received! Confirming your AI credits…'
+                : 'Payment received! Your AI credits are ready to use.'}
+            </strong>
+            <span>
+              {paymentBanner.creditsAdded
+                ? `+${formatCredits(paymentBanner.creditsAdded)} added · Current balance: ${formatCredits(aiBalance)}.`
+                : aiSignedIn
+                  ? `Current balance: ${formatCredits(aiBalance)}. Upload a photo or pick a sample below to get started.`
+                  : 'Upload a photo or pick a sample below to start removing watermarks.'}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="payment-success-dismiss"
+            aria-label="Dismiss payment confirmation"
+            onClick={() => setPaymentBanner(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* ===== EMPTY / LANDING STATE ===== */}
       {!image && phase !== 'loading' && (

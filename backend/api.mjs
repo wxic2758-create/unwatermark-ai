@@ -1,3 +1,17 @@
+import {
+  WAFFO_PACK_CATALOG,
+  createWaffoClient,
+  ensurePaymentTables,
+  ensureWaffoCatalog,
+  handleWaffoWebhookEvent,
+  resolveSiteOrigin,
+  resolveWaffoMode,
+  verifyWaffoWebhookRequest,
+  waffoKeysBound,
+} from "./waffo.mjs";
+
+export { ensureWaffoCatalog };
+
 const SESSION_COOKIE = "shipsite_session";
 const HINT_COOKIE = "shipsite_session_hint";
 const OAUTH_STATE_COOKIE = "shipsite_oauth_state";
@@ -67,24 +81,6 @@ function fromBase64Url(str) {
   }
 }
 
-function toHex(bytes) {
-  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  let out = "";
-  for (let i = 0; i < arr.length; i += 1) {
-    out += arr[i].toString(16).padStart(2, "0");
-  }
-  return out;
-}
-
-function timingSafeEqualStrings(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
 function randomToken(byteLength = 24) {
   const bytes = new Uint8Array(byteLength);
   crypto.getRandomValues(bytes);
@@ -128,29 +124,6 @@ async function verifyPayload(token, secret) {
   } catch {
     return null;
   }
-}
-
-async function verifyStripeWebhookSignature(rawBody, signatureHeader, webhookSecret) {
-  if (!signatureHeader || !webhookSecret) return false;
-  const parts = signatureHeader.split(",").map((s) => s.trim());
-  let timestamp = "";
-  const signatures = [];
-  for (const part of parts) {
-    const eq = part.indexOf("=");
-    if (eq <= 0) continue;
-    const k = part.slice(0, eq);
-    const v = part.slice(eq + 1);
-    if (k === "t") timestamp = v;
-    else if (k === "v1") signatures.push(v);
-  }
-  const tsNum = Number.parseInt(timestamp, 10);
-  if (!Number.isFinite(tsNum) || signatures.length === 0) return false;
-  if (Math.abs(Math.floor(Date.now() / 1000) - tsNum) > 300) return false;
-
-  const key = await hmacKey(webhookSecret);
-  const signed = await crypto.subtle.sign("HMAC", key, encoder.encode(`${timestamp}.${rawBody}`));
-  const expected = toHex(new Uint8Array(signed));
-  return signatures.some((sig) => timingSafeEqualStrings(sig, expected));
 }
 
 async function pkceChallenge(verifier) {
@@ -675,7 +648,8 @@ export async function api(request, env, url) {
   };
   const err = (name, status, extraHeaders) => reply({ error: name }, status, extraHeaders);
 
-  if (request.method === "POST" && request.headers.get("Origin") !== url.origin && p !== "/api/pay/webhook") {
+  const isWebhookPath = p === "/api/pay/webhook" || p === "/api/webhooks/waffo";
+  if (request.method === "POST" && request.headers.get("Origin") !== url.origin && !isWebhookPath) {
     return err("invalid_origin", 403);
   }
 
@@ -833,63 +807,188 @@ export async function api(request, env, url) {
     return reply({ ok: true }, 200, headers);
   }
 
-  // --- Payments & Credit Packs (graceful 503 until Stripe keys are connected) ---
-  if (p === "/api/pay/status" && isRead) {
-    const stripeKey = typeof env?.STRIPE_SECRET_KEY === "string" ? env.STRIPE_SECRET_KEY.trim() : "";
-    const keysBound = Boolean(stripeKey);
+  // --- Payments & Credit Packs (Waffo Pancake) ---
+  if (p === "/api/pay/status") {
+    if (!isRead) return err("method_not_allowed", 405);
+    const mode = resolveWaffoMode(env);
     return reply({
-      keysBound,
-      mode: stripeKey.startsWith("sk_live_") ? "live" : "test",
+      keysBound: waffoKeysBound(env),
+      provider: "waffo",
+      mode,
       packs: CREDIT_PACKS,
     });
   }
 
-  if (p === "/api/pay/webhook") {
+  if (isWebhookPath) {
     if (request.method !== "POST") return err("method_not_allowed", 405);
-    const webhookSecret = typeof env?.STRIPE_WEBHOOK_SECRET === "string" ? env.STRIPE_WEBHOOK_SECRET.trim() : "";
-    if (!webhookSecret) return err("payments_not_connected", 503);
     if (!env?.DB) return err("storage_unavailable", 503);
 
+    const mode = resolveWaffoMode(env);
     const rawBody = await request.text();
-    const sigHeader = request.headers.get("Stripe-Signature") || "";
-    const valid = await verifyStripeWebhookSignature(rawBody, sigHeader, webhookSecret);
-    if (!valid) return err("invalid_signature", 400);
+    const sigHeader = request.headers.get("X-Waffo-Signature");
 
     let event;
     try {
-      event = JSON.parse(rawBody);
+      event = verifyWaffoWebhookRequest(rawBody, sigHeader, env, mode);
+    } catch {
+      return err("invalid_signature", 400);
+    }
+
+    try {
+      await ensureAiTables(env);
+      await ensurePaymentTables(env);
+      await ensureEventsTable(env);
+      const result = await handleWaffoWebhookEvent(env, mode, event, rawBody);
+      if (!result.ok) {
+        return err(result.error || "webhook_rejected", result.status || 400);
+      }
+      return reply(
+        result.duplicate ? { message: "success", duplicate: true } : { message: "success" },
+        200,
+      );
+    } catch (e) {
+      console.error("waffo_webhook_processing_error", e?.message || "unknown");
+      return err("storage_unavailable", 500);
+    }
+  }
+
+  if (p === "/api/pay/checkout") {
+    if (!waffoKeysBound(env)) {
+      return reply({ error: "payments_not_connected", packs: CREDIT_PACKS }, 503);
+    }
+    if (request.method !== "POST") return err("method_not_allowed", 405);
+
+    const session = await readSession(request, env);
+    if (!session) {
+      return reply(
+        {
+          error: "sign_in_required",
+          loginUrl: "/api/auth/google/start?returnTo=%2Fpricing%2F",
+        },
+        401,
+      );
+    }
+
+    if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
+      return err("unsupported_media_type", 415);
+    }
+
+    let payload;
+    try {
+      payload = await request.json();
     } catch {
       return err("invalid_request", 400);
     }
 
-    if (event?.type === "checkout.session.completed") {
-      const sessionObj = event?.data?.object;
-      const paid = !sessionObj?.payment_status || sessionObj.payment_status === "paid";
-      if (paid) {
-        const meta = sessionObj?.metadata || {};
-        const userId = String(meta.user_id || sessionObj?.client_reference_id || "").trim();
-        const packId = String(meta.pack_id || "").trim();
-        const refId = String(sessionObj?.id || event?.id || "").trim();
-        if (userId && packId && refId) {
-          const result = await grantPurchasedCredits(env, { userId, packId, paymentRefId: refId });
-          if (!result.ok) return err(result.error || "invalid_pack", 400);
-          return reply({ ok: true, applied: result.applied, credits: result.credits, balance: result.balance });
-        }
-      }
+    const packId = typeof payload?.packId === "string" ? payload.packId.trim() : "";
+    const packSpec = WAFFO_PACK_CATALOG[packId];
+    if (!packSpec) {
+      return err("invalid_pack", 400);
     }
-    return reply({ ok: true, ignored: true });
-  }
 
-  if (p === "/api/pay/checkout") {
-    const stripeKey = typeof env?.STRIPE_SECRET_KEY === "string" ? env.STRIPE_SECRET_KEY.trim() : "";
-    if (!stripeKey) {
-      return reply({ error: "payments_not_connected", packs: CREDIT_PACKS }, 503);
+    if (!env?.DB) return err("storage_unavailable", 503);
+
+    const mode = resolveWaffoMode(env);
+    const userId = userIdForSession(session);
+    const userEmail = session.email;
+    const siteOrigin = resolveSiteOrigin(env);
+
+    let client;
+    let catalog;
+    try {
+      await ensureAiTables(env);
+      await ensurePaymentTables(env);
+      await ensureEventsTable(env);
+      client = createWaffoClient(env);
+      catalog = await ensureWaffoCatalog(env, client, mode);
+    } catch (e) {
+      console.error("waffo_catalog_init_failed", e?.message || "unknown");
+      return err("payment_provider_error", 502);
     }
-    return err("payments_not_connected", 503);
+
+    const productId = catalog?.products?.[packId];
+    if (!productId) {
+      return err("payment_provider_error", 502);
+    }
+
+    const orderId = `dwn_${crypto.randomUUID().replace(/-/g, "")}`;
+    const nowIso = new Date().toISOString();
+
+    try {
+      await env.DB.prepare(
+        "INSERT INTO payment_orders (id, provider, mode, user_id, pack_id, credits, amount_usd, waffo_session_id, waffo_order_id, status, created_at, updated_at) VALUES (?, 'waffo', ?, ?, ?, ?, ?, NULL, NULL, 'pending', ?, ?)",
+      ).bind(
+        orderId,
+        mode,
+        userId,
+        packSpec.id,
+        packSpec.credits,
+        packSpec.amountUsd,
+        nowIso,
+        nowIso,
+      ).run();
+    } catch {
+      return err("storage_unavailable", 503);
+    }
+
+    let checkoutSession;
+    try {
+      checkoutSession = await client.checkout.authenticated.create(
+        {
+          productId,
+          currency: "USD",
+          buyerIdentity: userId,
+          buyerEmail: userEmail,
+          orderMerchantExternalId: orderId,
+          successUrl: `${siteOrigin}/?payment=success&pack=${packSpec.id}&order=${encodeURIComponent(orderId)}`,
+          metadata: {
+            orderId,
+            userId,
+            packId: packSpec.id,
+            credits: String(packSpec.credits),
+          },
+        },
+        { idempotencyKey: `checkout-${orderId}` },
+      );
+    } catch (e) {
+      console.error("waffo_checkout_create_failed", e?.message || "unknown");
+      await env.DB.prepare(
+        "UPDATE payment_orders SET status = 'failed', updated_at = ? WHERE id = ?",
+      ).bind(new Date().toISOString(), orderId).run().catch(() => {});
+      return err("checkout_create_failed", 502);
+    }
+
+    const updatedIso = new Date().toISOString();
+    await env.DB.prepare(
+      "UPDATE payment_orders SET waffo_session_id = ?, updated_at = ? WHERE id = ?",
+    ).bind(checkoutSession.sessionId || null, updatedIso, orderId).run().catch(() => {});
+
+    await env.DB.prepare(
+      "INSERT INTO shipsite_events (id, event, path, props, referrer, created_at) VALUES (?, 'checkout_started', '/pricing/', ?, '', ?)",
+    ).bind(
+      crypto.randomUUID(),
+      JSON.stringify({
+        provider: "waffo",
+        mode,
+        packId: packSpec.id,
+        credits: packSpec.credits,
+        amountUsd: packSpec.amountUsd,
+        orderId,
+        sessionId: checkoutSession.sessionId || null,
+      }),
+      updatedIso,
+    ).run().catch(() => {});
+
+    return reply({
+      checkoutUrl: checkoutSession.checkoutUrl,
+      sessionId: checkoutSession.sessionId,
+      orderId,
+      mode,
+    });
   }
 
   if (p.startsWith("/api/pay/")) {
-    return err("payments_not_connected", 503);
+    return err("not_found", 404);
   }
 
   // --- Batch entitlement check ---

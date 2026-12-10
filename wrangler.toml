@@ -21,6 +21,7 @@ binding = "CF_VERSION_METADATA"
 [vars]
 NEXT_PUBLIC_SITE_URL = "https://dewatermarknow.com"
 SHIPSITE_ENVIRONMENT = "production"
+WAFFO_MODE = "test"
 
 [env.preview]
 name = "shipsite-site-prj-75a3d991-2c1-unwatermark-ai-preview"
@@ -41,6 +42,7 @@ binding = "CF_VERSION_METADATA"
 [env.preview.vars]
 NEXT_PUBLIC_SITE_URL = "https://prj-75a3d991-2c1-unwatermark-ai.shipsite-preview.dev"
 SHIPSITE_ENVIRONMENT = "preview"
+WAFFO_MODE = "test"
 
 [env.production]
 name = "shipsite-site-prj-75a3d991-2c1-unwatermark-ai"
@@ -61,6 +63,7 @@ binding = "CF_VERSION_METADATA"
 [env.production.vars]
 NEXT_PUBLIC_SITE_URL = "https://dewatermarknow.com"
 SHIPSITE_ENVIRONMENT = "production"
+WAFFO_MODE = "test"
 
 [[env.preview.d1_databases]]
 binding = "DB"

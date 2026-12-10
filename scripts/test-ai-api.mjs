@@ -18,12 +18,6 @@ function toBase64Url(bytes) {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function toHex(bytes) {
-  return Array.from(new Uint8Array(bytes))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
 async function makeSessionCookie(payload, secret) {
   const body = toBase64Url(encoder.encode(JSON.stringify(payload)));
   const key = await crypto.subtle.importKey(
@@ -35,19 +29,6 @@ async function makeSessionCookie(payload, secret) {
   );
   const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(body));
   return `shipsite_session=${body}.${toBase64Url(sig)}`;
-}
-
-async function makeStripeSignature(rawBody, secret) {
-  const ts = Math.floor(Date.now() / 1000);
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(`${ts}.${rawBody}`));
-  return `t=${ts},v1=${toHex(sig)}`;
 }
 
 function createMockD1() {
@@ -797,70 +778,52 @@ async function runTests() {
       console.log('  [PASS] Idempotent runtime migration upgrades legacy 0002 ai_jobs table');
     }
 
-    // 13. Payment credit pack catalog, graceful 503 when disconnected, and idempotent webhook credit grant
+    // 13. Payment credit pack catalog, graceful 503 when disconnected, and idempotent credit grant helper
     {
       const db = createMockD1();
       const envNoPay = { SESSION_SECRET: SECRET, DB: db };
       const payStatus = await (await callApi('/api/pay/status', { env: envNoPay })).json();
       assert.equal(payStatus.keysBound, false);
+      assert.equal(payStatus.provider, 'waffo');
+      assert.equal(payStatus.mode, 'test');
       assert.deepEqual(payStatus.packs, CREDIT_PACKS);
 
-      const checkout503 = await callApi('/api/pay/checkout?pack=value', { env: envNoPay });
+      const checkout503 = await callApi('/api/pay/checkout', {
+        method: 'POST',
+        env: envNoPay,
+        cookie: userACookie,
+        body: { packId: 'value' },
+      });
       assert.equal(checkout503.status, 503);
       const checkoutJson = await checkout503.json();
       assert.equal(checkoutJson.error, 'payments_not_connected');
 
-      // Connected webhook test with valid Stripe signature
-      const webhookSecret = 'whsec_test_placeholder_secret';
-      const envPay = { SESSION_SECRET: SECRET, STRIPE_WEBHOOK_SECRET: webhookSecret, DB: db };
-      const eventBody = JSON.stringify({
-        id: 'evt_test_001',
-        type: 'checkout.session.completed',
-        data: {
-          object: {
-            id: 'cs_test_value_001',
-            payment_status: 'paid',
-            metadata: { user_id: 'google-user-a', pack_id: 'value' },
-          },
-        },
+      // Direct helper adds value + starter packs idempotently
+      const g0 = await grantPurchasedCredits(envNoPay, {
+        userId: 'google-user-a',
+        packId: 'value',
+        paymentRefId: 'pay_test_value_001',
       });
-      const sig = await makeStripeSignature(eventBody, webhookSecret);
+      assert.equal(g0.applied, true);
+      assert.equal(g0.credits, 150);
+      assert.equal(g0.balance, 150);
 
-      const wh1 = await callApi('/api/pay/webhook', {
-        method: 'POST',
-        env: envPay,
-        origin: null,
-        body: eventBody,
-        extraHeaders: { 'Stripe-Signature': sig },
+      const g0Dup = await grantPurchasedCredits(envNoPay, {
+        userId: 'google-user-a',
+        packId: 'value',
+        paymentRefId: 'pay_test_value_001',
       });
-      assert.equal(wh1.status, 200);
-      const wh1Json = await wh1.json();
-      assert.equal(wh1Json.applied, true);
-      assert.equal(wh1Json.credits, 150);
-      assert.equal(wh1Json.balance, 150);
+      assert.equal(g0Dup.applied, false);
+      assert.equal(g0Dup.balance, 150);
 
-      // Replay same webhook -> idempotent, balance stays 150
-      const wh2 = await callApi('/api/pay/webhook', {
-        method: 'POST',
-        env: envPay,
-        origin: null,
-        body: eventBody,
-        extraHeaders: { 'Stripe-Signature': sig },
-      });
-      assert.equal(wh2.status, 200);
-      const wh2Json = await wh2.json();
-      assert.equal(wh2Json.applied, false);
-      assert.equal(wh2Json.balance, 150);
-
-      // Direct helper also adds starter pack idempotently
-      const g1 = await grantPurchasedCredits(envPay, {
+      const g1 = await grantPurchasedCredits(envNoPay, {
         userId: 'google-user-a',
         packId: 'starter',
-        paymentRefId: 'cs_test_starter_002',
+        paymentRefId: 'pay_test_starter_002',
       });
       assert.equal(g1.applied, true);
       assert.equal(g1.balance, 200);
-      console.log('  [PASS] Payment credit packs (503 when disconnected + idempotent Stripe webhook crediting)');
+      console.log('  [PASS] Payment credit packs (503 when disconnected + idempotent credit grant helper)');
     }
 
     // 14. First-party funnel events endpoint persists into shipsite_events

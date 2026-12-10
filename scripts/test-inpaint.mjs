@@ -280,7 +280,9 @@ async function runTests() {
   console.log('All inpainting tests passed!');
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+runTests()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
