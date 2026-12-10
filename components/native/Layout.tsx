@@ -52,7 +52,6 @@ function normalizePath(path?: string): string {
 }
 
 const NAV_ITEMS = [
-  { label: 'Remove Watermarks', href: '/' },
   { label: 'Pricing', href: '/pricing/' },
   { label: 'Support', href: '/contact/' },
 ];
@@ -93,7 +92,7 @@ export function Layout({
                   <a
                     key={item.href}
                     href={item.href}
-                    className={`nav-link ${item.href === '/' ? 'nav-link-home' : ''} ${isCurrent ? 'is-current' : ''}`}
+                    className={`nav-link ${isCurrent ? 'is-current' : ''}`}
                     aria-current={isCurrent ? 'page' : undefined}
                   >
                     {item.label}

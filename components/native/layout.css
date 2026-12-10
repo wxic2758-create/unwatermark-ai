@@ -754,8 +754,9 @@
 /* Main Interactive Canvas Stage — height controlled to fit 1440x900 without scrolling */
 .repair-site .editor-stage {
   position: relative;
+  box-sizing: border-box;
   width: 100%;
-  height: clamp(410px, calc(100vh - 224px), 660px);
+  height: clamp(450px, calc(100vh - 176px), 700px);
   overflow: hidden;
   border-radius: 14px;
   border: 1px solid #c6d5cd;
@@ -773,6 +774,39 @@
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
+}
+
+/* Integrated Transparent Top Control Overlay inside the Checkered Stage */
+.repair-site .editor-stage-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 12px 6px;
+  z-index: 25;
+  pointer-events: none;
+  cursor: default;
+}
+
+.repair-site .editor-stage-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  max-width: min(92%, 480px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 34, 29, 0.88);
+  color: #ffffff;
+  font-size: 0.81rem;
+  font-weight: 550;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(15, 34, 29, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 26;
+  pointer-events: none;
 }
 
 .repair-site .editor-canvas-frame {
@@ -806,9 +840,14 @@
 }
 
 .repair-site .brush-cursor-eraser {
-  border-color: #182b27;
+  border-color: #10241f;
   border-style: dashed;
-  background: rgba(255, 255, 255, 0.22);
+  border-width: 2px;
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.96),
+    0 0 0 2.5px rgba(16, 36, 31, 0.32),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.8);
 }
 
 /* On-Canvas Split Divider */
@@ -919,29 +958,34 @@
   transition: width 0.14s ease;
 }
 
-/* Bottom Canvas Control Bar (Zoom / Compare / Undo-Redo) */
+/* Integrated Seamless Top Canvas Control Bar (Zoom / Compare / Undo-Redo) */
 .repair-site .studio-canvas-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-sm);
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
 }
 
 .repair-site .tool-group {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex-wrap: wrap;
-  padding: 2px;
-  background: #f4f7f5;
-  border: 1px solid #dde6e1;
-  border-radius: 8px;
+  padding: 3px;
+  background: rgba(248, 250, 249, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(15, 42, 35, 0.06);
+  pointer-events: auto;
 }
 
 .repair-site .tool-btn {
@@ -949,19 +993,20 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 34px;
-  padding: 5px 10px;
-  border-radius: 6px;
+  min-height: 32px;
+  padding: 4px 9px;
+  border-radius: 7px;
   background: transparent;
-  color: var(--text);
-  font-size: 0.84rem;
+  color: #172b26;
+  font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .repair-site .tool-btn:hover:not(:disabled) {
-  background: #e7f1ec;
-  color: #0e4a3d;
+  background: rgba(15, 90, 74, 0.1);
+  color: #0d4538;
 }
 
 .repair-site .tool-btn.is-active {
@@ -970,9 +1015,9 @@
 }
 
 .repair-site .tool-btn.icon-only {
-  min-width: 32px;
-  padding: 5px 8px;
-  font-size: 1rem;
+  min-width: 30px;
+  padding: 4px 7px;
+  font-size: 0.96rem;
   font-weight: 700;
 }
 
@@ -1293,23 +1338,26 @@
 
 .repair-site .manual-tools-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .repair-site .manual-tool-card {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 8px 10px;
+  gap: 5px;
+  min-height: 54px;
+  padding: 8px 6px;
   border-radius: 9px;
   border: 1.5px solid #d5e2db;
   background: #ffffff;
   color: var(--text);
-  font-size: 0.86rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 .repair-site .manual-tool-card:hover:not(:disabled) {
@@ -1321,6 +1369,17 @@
   background: var(--accent);
   border-color: var(--accent);
   color: #ffffff;
+}
+
+.repair-site .eraser-empty-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fdf6ec;
+  border: 1px solid #f0d7b5;
+  color: #7c4a12;
+  font-size: 0.79rem;
+  line-height: 1.4;
 }
 
 .repair-site .sidebar-slider-block {
@@ -1996,7 +2055,7 @@
   }
 
   .repair-site .editor-stage {
-    height: clamp(320px, 48vh, 460px);
+    height: clamp(350px, 50vh, 490px);
   }
 
   .repair-site .subjects-gallery {
@@ -2043,10 +2102,6 @@
     font-size: 0.8rem;
   }
 
-  .repair-site .nav-link-home {
-    display: none;
-  }
-
   .repair-site .header-actions [data-shipsite-google-login] {
     min-height: 34px !important;
     padding: 5px 11px !important;
@@ -2083,7 +2138,11 @@
   }
 
   .repair-site .editor-stage {
-    height: clamp(260px, 42vh, 360px);
+    height: clamp(300px, 48vh, 410px);
+  }
+
+  .repair-site .editor-stage-topbar {
+    padding: 8px 8px 4px;
   }
 
   .repair-site .studio-topbar {
@@ -2091,14 +2150,40 @@
   }
 
   .repair-site .studio-canvas-bar {
-    padding: 6px 8px;
-    gap: 6px;
+    gap: 5px;
+  }
+
+  .repair-site .tool-group {
+    padding: 2px;
+    border-radius: 8px;
+    max-width: 100%;
+  }
+
+  .repair-site .compare-inline-group {
+    order: 3;
+    width: 100%;
+    justify-content: center;
   }
 
   .repair-site .tool-btn {
-    min-height: 36px;
-    padding: 5px 8px;
-    font-size: 0.8rem;
+    min-height: 30px;
+    padding: 4px 7px;
+    font-size: 0.76rem;
+  }
+
+  .repair-site .tool-btn.icon-only {
+    min-width: 26px;
+    padding: 3px 5px;
+    font-size: 0.88rem;
+  }
+
+  .repair-site .zoom-readout {
+    min-width: 36px;
+    font-size: 0.75rem;
+  }
+
+  .repair-site .compact-compare-slider {
+    width: 72px;
   }
 
   .repair-site .feature-cards-grid,

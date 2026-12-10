@@ -6,16 +6,19 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react';
 import {
   clamp,
+  cloneMask,
   countMaskPixels,
   paintBrushStroke,
   paintMaskRect,
   type Box,
 } from './photo';
 
-export type EditorTool = 'brush' | 'eraser' | 'rect' | 'pan';
+export type EditorTool = 'brush' | 'eraser' | 'rect';
+type EffectiveEditorTool = EditorTool | 'pan';
 
 /**
  * Legacy-compatible rectangle selector used by Batch.tsx.
@@ -207,6 +210,7 @@ type EditorCanvasProps = {
   repairedCanvas: HTMLCanvasElement | null;
   mask: Uint8Array;
   maskRevision: number;
+  hasMask: boolean;
   tool: EditorTool;
   brushSize: number;
   zoom: number;
@@ -216,9 +220,12 @@ type EditorCanvasProps = {
   locked: boolean;
   progress: number;
   progressLabel: string;
+  stageNotice?: string | null;
+  topControls?: ReactNode;
   onCancelRepair: () => void;
-  onStrokeStart: () => void;
-  onMaskCommit: (selectedPixels: number) => void;
+  onStrokeStart: (maskSnapshot?: Uint8Array) => void;
+  onMaskCommit: (selectedPixels: number, sourceTool: EditorTool) => void;
+  onEmptyEraseAttempt?: () => void;
   onCompareChange: (v: number) => void;
   onZoomChange: (nextZoom: number, nextPan?: { x: number; y: number }) => void;
   onPanChange: (nextPan: { x: number; y: number }) => void;
@@ -229,6 +236,7 @@ export function EditorCanvas({
   repairedCanvas,
   mask,
   maskRevision,
+  hasMask,
   tool,
   brushSize,
   zoom,
@@ -238,9 +246,12 @@ export function EditorCanvas({
   locked,
   progress,
   progressLabel,
+  stageNotice,
+  topControls,
   onCancelRepair,
   onStrokeStart,
   onMaskCommit,
+  onEmptyEraseAttempt,
   onCompareChange,
   onZoomChange,
   onPanChange,
@@ -249,10 +260,12 @@ export function EditorCanvas({
   const H = originalImage.naturalHeight;
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const topControlsRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const maskLayerRef = useRef<HTMLCanvasElement | null>(null);
 
-  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 800, h: 460 });
+  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 800, h: 480 });
+  const [topInset, setTopInset] = useState<number>(topControls ? 62 : 16);
   const [spacePressed, setSpacePressed] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [draftRect, setDraftRect] = useState<Box | null>(null);
@@ -264,7 +277,9 @@ export function EditorCanvas({
 
   // Active gesture refs
   const strokeActive = useRef(false);
+  const strokeModeRef = useRef<'brush' | 'eraser'>('brush');
   const strokeSnapshotted = useRef(false);
+  const preStrokeMaskRef = useRef<Uint8Array | null>(null);
   const lastImgPt = useRef<{ x: number; y: number } | null>(null);
   const rectStart = useRef<{ x: number; y: number } | null>(null);
   const panStart = useRef<{ clientX: number; clientY: number; panX: number; panY: number } | null>(
@@ -276,7 +291,7 @@ export function EditorCanvas({
   const activeTouches = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStart = useRef<{ dist: number; zoom: number } | null>(null);
 
-  const effectiveTool: EditorTool = spacePressed ? 'pan' : tool;
+  const effectiveTool: EffectiveEditorTool = spacePressed ? 'pan' : tool;
   const radiusPx = useMemo(() => effectiveBrushRadius(brushSize, W, H), [brushSize, W, H]);
 
   // Observe stage container dimensions for accurate Fit scaling.
@@ -298,6 +313,27 @@ export function EditorCanvas({
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
+
+  // Measure embedded top control bar height so Fit view never collides with top controls.
+  useEffect(() => {
+    const el = topControlsRef.current;
+    if (!el) {
+      setTopInset(16);
+      return;
+    }
+    const update = () => {
+      const h = el.getBoundingClientRect().height;
+      setTopInset(Math.max(58, Math.ceil(h) + 12));
+    };
+    update();
+    if (typeof ResizeObserver !== 'undefined') {
+      const obs = new ResizeObserver(update);
+      obs.observe(el);
+      return () => obs.disconnect();
+    }
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [Boolean(topControls), Boolean(repairedCanvas)]);
 
   // Spacebar temporary Hand/Pan shortcut
   useEffect(() => {
@@ -334,20 +370,63 @@ export function EditorCanvas({
     };
   }, []);
 
+  const padSide = 16;
+  const padBottom = 16;
+
   // Compute displayed canvas dimensions for current fitScale * zoom
   const fitScale = useMemo(() => {
-    const padX = 28;
-    const padY = 28;
-    const availW = Math.max(120, stageSize.w - padX);
-    const availH = Math.max(120, stageSize.h - padY);
+    const availW = Math.max(120, stageSize.w - padSide * 2);
+    const availH = Math.max(120, stageSize.h - topInset - padBottom);
     const raw = Math.min(availW / W, availH / H);
     // Avoid blowing up tiny sprites unreasonably while still keeping them clickable
     return Math.min(raw, Math.max(1, 240 / Math.max(W, H)));
-  }, [stageSize.w, stageSize.h, W, H]);
+  }, [stageSize.w, stageSize.h, topInset, W, H]);
 
   const dispW = Math.max(1, W * fitScale * zoom);
   const dispH = Math.max(1, H * fitScale * zoom);
-  const cursorDiameter = Math.max(8, radiusPx * 2 * (dispW / W));
+  const cursorDiameter = Math.max(8, Math.max(1, radiusPx) * 2 * (dispW / W));
+
+  // Keep pan smoothly bounded inside the stage so zoomed canvas stays reachable
+  const clampPan = useCallback(
+    (nextPan: { x: number; y: number }, targetZoom: number) => {
+      if (targetZoom <= 1.001) {
+        return { x: 0, y: 0 };
+      }
+      const targetDispW = Math.max(1, W * fitScale * targetZoom);
+      const targetDispH = Math.max(1, H * fitScale * targetZoom);
+      const viewW = Math.max(120, stageSize.w - padSide * 2);
+      const viewH = Math.max(120, stageSize.h - topInset - padBottom);
+      const marginX = Math.min(48, targetDispW * 0.25);
+      const marginY = Math.min(48, targetDispH * 0.25);
+      const maxPanX = Math.max(0, (targetDispW - viewW) / 2) + marginX;
+      const maxPanY = Math.max(0, (targetDispH - viewH) / 2) + marginY;
+      return {
+        x: clamp(nextPan.x, -maxPanX, maxPanX),
+        y: clamp(nextPan.y, -maxPanY, maxPanY),
+      };
+    },
+    [W, H, fitScale, stageSize.w, stageSize.h, topInset],
+  );
+
+  // Synchronized ref for high-frequency wheel events (trackpad pinch & 2-finger pan)
+  const viewRef = useRef({
+    zoom,
+    pan,
+    topInset,
+    stageH: stageSize.h,
+    clampPan,
+    onZoomChange,
+    onPanChange,
+  });
+  viewRef.current = {
+    zoom,
+    pan,
+    topInset,
+    stageH: stageSize.h,
+    clampPan,
+    onZoomChange,
+    onPanChange,
+  };
 
   // Rebuild offscreen mask tint canvas whenever mask is replaced wholesale
   const rebuildMaskLayer = useCallback(() => {
@@ -425,31 +504,70 @@ export function EditorCanvas({
     renderCanvas();
   }, [renderCanvas]);
 
-  // Attach non-passive wheel listener to stage for smooth cursor-centered zooming
+  // Attach non-passive wheel listener to stage:
+  // - Trackpad pinch (ctrlKey) or Cmd/Ctrl + wheel -> preventDefault & smooth cursor-centered zoom (50%-400%)
+  // - Regular two-finger scroll when zoomed in (zoom > 1) -> preventDefault & smooth pan (never zoom)
+  // - Regular scroll at default Fit / zoom <= 1 -> do NOT preventDefault so the page scrolls naturally
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const rect = el.getBoundingClientRect();
-      const mx = e.clientX - (rect.left + rect.width / 2);
-      const my = e.clientY - (rect.top + rect.height / 2);
-      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-      const nextZoom = clamp(Math.round(zoom * factor * 100) / 100, 0.5, 4);
-      if (nextZoom === zoom) return;
-      const ratio = nextZoom / zoom;
-      const nextPan =
-        nextZoom <= 1.01
-          ? { x: 0, y: 0 }
-          : {
-              x: mx - (mx - pan.x) * ratio,
-              y: my - (my - pan.y) * ratio,
-            };
-      onZoomChange(nextZoom, nextPan);
+      const v = viewRef.current;
+      const isPinchOrZoom = e.ctrlKey || e.metaKey;
+      const lineScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? v.stageH : 1;
+      const deltaX = e.deltaX * lineScale;
+      const deltaY = e.deltaY * lineScale;
+
+      if (isPinchOrZoom) {
+        e.preventDefault();
+        if (deltaY === 0) return;
+        const sensitivity = Math.abs(deltaY) < 40 ? 0.01 : 0.0018;
+        const step = clamp(-deltaY * sensitivity, -0.25, 0.25);
+        const nextZoom = clamp(v.zoom * Math.exp(step), 0.5, 4);
+        if (Math.abs(nextZoom - v.zoom) < 0.0005) return;
+
+        const rect = el.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + v.topInset + (rect.height - v.topInset - padBottom) / 2;
+        const mx = e.clientX - centerX;
+        const my = e.clientY - centerY;
+        const ratio = nextZoom / v.zoom;
+        const nextPan =
+          nextZoom <= 1.001
+            ? { x: 0, y: 0 }
+            : v.clampPan(
+                {
+                  x: mx - (mx - v.pan.x) * ratio,
+                  y: my - (my - v.pan.y) * ratio,
+                },
+                nextZoom,
+              );
+        v.zoom = nextZoom;
+        v.pan = nextPan;
+        v.onZoomChange(nextZoom, nextPan);
+        return;
+      }
+
+      if (e.target instanceof Element && e.target.closest('[data-canvas-controls]')) {
+        return;
+      }
+
+      if (v.zoom > 1.001) {
+        e.preventDefault();
+        const nextPan = v.clampPan(
+          {
+            x: v.pan.x - deltaX,
+            y: v.pan.y - deltaY,
+          },
+          v.zoom,
+        );
+        v.pan = nextPan;
+        v.onPanChange(nextPan);
+      }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [zoom, pan, onZoomChange]);
+  }, []);
 
   const clientToImage = (clientX: number, clientY: number) => {
     const c = canvasRef.current;
@@ -472,10 +590,11 @@ export function EditorCanvas({
     if (!layer) return;
     const ctx = layer.getContext('2d');
     if (!ctx) return;
+    const r = Math.max(1, radiusPx);
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(1, radiusPx * 2);
+    ctx.lineWidth = r * 2;
     if (mode === 'eraser') {
       ctx.globalCompositeOperation = 'destination-out';
       ctx.strokeStyle = 'rgba(0,0,0,1)';
@@ -487,7 +606,7 @@ export function EditorCanvas({
     }
     if (Math.hypot(x1 - x0, y1 - y0) < 0.25) {
       ctx.beginPath();
-      ctx.arc(x0, y0, Math.max(0.6, radiusPx), 0, Math.PI * 2);
+      ctx.arc(x0, y0, r, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.beginPath();
@@ -529,6 +648,7 @@ export function EditorCanvas({
 
   const handleStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (locked || splitDragging.current) return;
+    if (e.target instanceof Element && e.target.closest('[data-canvas-controls]')) return;
 
     // Track multi-touch pinch gestures
     if (e.pointerType === 'touch') {
@@ -536,6 +656,7 @@ export function EditorCanvas({
       if (activeTouches.current.size === 2) {
         // Cancel any in-progress stroke and enter pinch zoom
         strokeActive.current = false;
+        preStrokeMaskRef.current = null;
         rectStart.current = null;
         setDraftRect(null);
         const pts = Array.from(activeTouches.current.values());
@@ -549,7 +670,7 @@ export function EditorCanvas({
 
     if (!e.isPrimary) return;
 
-    // Middle mouse button or Pan tool or Spacebar -> pan canvas
+    // Middle mouse button or Spacebar -> pan canvas
     if (e.button === 1 || effectiveTool === 'pan') {
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -567,6 +688,12 @@ export function EditorCanvas({
     if (e.target !== canvasRef.current) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
+    // If user attempts to erase when no mask exists yet, show helpful hint and avoid no-op history
+    if (effectiveTool === 'eraser' && !hasMask) {
+      onEmptyEraseAttempt?.();
+      return;
+    }
+
     // If user starts marking while viewing split comparison, jump to repaired view so mask aligns clearly
     if (repairedCanvas && compare < 100) {
       onCompareChange(100);
@@ -582,22 +709,39 @@ export function EditorCanvas({
     }
 
     // Brush or Eraser
+    const mode: 'brush' | 'eraser' = effectiveTool === 'eraser' ? 'eraser' : 'brush';
     strokeActive.current = true;
+    strokeModeRef.current = mode;
     strokeSnapshotted.current = false;
     lastImgPt.current = pt;
 
-    onStrokeStart();
-    strokeSnapshotted.current = true;
-
-    const val: 0 | 1 = effectiveTool === 'eraser' ? 0 : 1;
-    paintBrushStroke(mask, W, H, pt.x, pt.y, pt.x, pt.y, radiusPx, val);
-    paintLayerSegment(pt.x, pt.y, pt.x, pt.y, effectiveTool);
-    renderCanvas();
+    if (mode === 'eraser') {
+      preStrokeMaskRef.current = cloneMask(mask);
+      const changed = paintBrushStroke(mask, W, H, pt.x, pt.y, pt.x, pt.y, radiusPx, 0);
+      if (changed > 0) {
+        onStrokeStart(preStrokeMaskRef.current);
+        strokeSnapshotted.current = true;
+        preStrokeMaskRef.current = null;
+        paintLayerSegment(pt.x, pt.y, pt.x, pt.y, 'eraser');
+        renderCanvas();
+      }
+    } else {
+      preStrokeMaskRef.current = null;
+      onStrokeStart();
+      strokeSnapshotted.current = true;
+      paintBrushStroke(mask, W, H, pt.x, pt.y, pt.x, pt.y, radiusPx, 1);
+      paintLayerSegment(pt.x, pt.y, pt.x, pt.y, 'brush');
+      renderCanvas();
+    }
   };
 
   const handleStagePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse') {
-      updateCursorOverlay(e.clientX, e.clientY);
+    if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+      if (e.target instanceof Element && e.target.closest('[data-canvas-controls]')) {
+        setCursorPos((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      } else {
+        updateCursorOverlay(e.clientX, e.clientY);
+      }
     }
 
     if (e.pointerType === 'touch' && activeTouches.current.has(e.pointerId)) {
@@ -611,7 +755,7 @@ export function EditorCanvas({
             0.5,
             4,
           );
-          onZoomChange(nextZoom, nextZoom <= 1.01 ? { x: 0, y: 0 } : undefined);
+          onZoomChange(nextZoom, nextZoom <= 1.001 ? { x: 0, y: 0 } : clampPan(pan, nextZoom));
         }
         return;
       }
@@ -627,7 +771,7 @@ export function EditorCanvas({
     if (panStart.current) {
       const dx = e.clientX - panStart.current.clientX;
       const dy = e.clientY - panStart.current.clientY;
-      onPanChange({ x: panStart.current.panX + dx, y: panStart.current.panY + dy });
+      onPanChange(clampPan({ x: panStart.current.panX + dx, y: panStart.current.panY + dy }, zoom));
       return;
     }
 
@@ -641,11 +785,34 @@ export function EditorCanvas({
 
     if (strokeActive.current && lastImgPt.current) {
       const pt = clientToImage(e.clientX, e.clientY);
-      const val: 0 | 1 = effectiveTool === 'eraser' ? 0 : 1;
-      paintBrushStroke(mask, W, H, lastImgPt.current.x, lastImgPt.current.y, pt.x, pt.y, radiusPx, val);
-      paintLayerSegment(lastImgPt.current.x, lastImgPt.current.y, pt.x, pt.y, effectiveTool === 'eraser' ? 'eraser' : 'brush');
+      const mode = strokeModeRef.current;
+      const val: 0 | 1 = mode === 'eraser' ? 0 : 1;
+      const changed = paintBrushStroke(
+        mask,
+        W,
+        H,
+        lastImgPt.current.x,
+        lastImgPt.current.y,
+        pt.x,
+        pt.y,
+        radiusPx,
+        val,
+      );
+      if (mode === 'eraser') {
+        if (changed > 0) {
+          if (!strokeSnapshotted.current) {
+            onStrokeStart(preStrokeMaskRef.current ?? undefined);
+            strokeSnapshotted.current = true;
+            preStrokeMaskRef.current = null;
+          }
+          paintLayerSegment(lastImgPt.current.x, lastImgPt.current.y, pt.x, pt.y, 'eraser');
+          renderCanvas();
+        }
+      } else {
+        paintLayerSegment(lastImgPt.current.x, lastImgPt.current.y, pt.x, pt.y, 'brush');
+        renderCanvas();
+      }
       lastImgPt.current = pt;
-      renderCanvas();
     }
   };
 
@@ -678,19 +845,21 @@ export function EditorCanvas({
         paintMaskRect(mask, W, H, box, 1);
         rebuildMaskLayer();
         renderCanvas();
-        onMaskCommit(countMaskPixels(mask));
+        onMaskCommit(countMaskPixels(mask), 'rect');
       }
       return;
     }
 
     if (strokeActive.current) {
+      const mode = strokeModeRef.current;
       strokeActive.current = false;
       lastImgPt.current = null;
+      preStrokeMaskRef.current = null;
       if (strokeSnapshotted.current) {
         strokeSnapshotted.current = false;
         rebuildMaskLayer();
         renderCanvas();
-        onMaskCommit(countMaskPixels(mask));
+        onMaskCommit(countMaskPixels(mask), mode);
       }
     }
   };
@@ -717,13 +886,37 @@ export function EditorCanvas({
     <div
       ref={stageRef}
       className="editor-stage"
-      style={{ cursor: stageCursor, touchAction: 'none' }}
+      style={{
+        cursor: stageCursor,
+        touchAction: 'none',
+        paddingTop: `${topInset}px`,
+        paddingRight: `${padSide}px`,
+        paddingBottom: `${padBottom}px`,
+        paddingLeft: `${padSide}px`,
+      }}
       onPointerDown={handleStagePointerDown}
       onPointerMove={handleStagePointerMove}
       onPointerUp={finishInteraction}
       onPointerCancel={finishInteraction}
       onPointerLeave={() => setCursorPos((prev) => ({ ...prev, visible: false }))}
     >
+      {topControls && (
+        <div
+          ref={topControlsRef}
+          className="editor-stage-topbar"
+          data-canvas-controls=""
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerMove={(e) => {
+            e.stopPropagation();
+            setCursorPos((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+          }}
+          onPointerUp={(e) => e.stopPropagation()}
+          onPointerCancel={(e) => e.stopPropagation()}
+        >
+          {topControls}
+        </div>
+      )}
+
       <div
         className="editor-canvas-frame"
         style={{
@@ -770,6 +963,18 @@ export function EditorCanvas({
           </>
         )}
       </div>
+
+      {stageNotice && !locked && (
+        <div
+          className="editor-stage-toast"
+          role="status"
+          aria-live="polite"
+          data-stage-notice=""
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {stageNotice}
+        </div>
+      )}
 
       {showBrushRing && (
         <div

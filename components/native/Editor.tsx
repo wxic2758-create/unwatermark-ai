@@ -125,7 +125,11 @@ type HistorySnapshot = {
   canvas: HTMLCanvasElement | null;
   mask: Uint8Array;
   repairCount: number;
+  lastCompletedMode: string;
 };
+
+const EMPTY_ERASE_MESSAGE =
+  'No mask to erase yet — use Brush or Rectangle to mark a watermark first.';
 
 const DEFAULT_QUALITY: Record<ExportFormat, number> = {
   png: 100,
@@ -170,15 +174,19 @@ export default function Editor({
   const [maskRevision, setMaskRevision] = useState(0);
   const [selectedPixels, setSelectedPixels] = useState(0);
 
-  // Undo / Redo stacks
+  // Undo / Redo stacks (refs stay synchronously up-to-date for rapid Undo/Redo)
   const [undoStack, setUndoStack] = useState<HistorySnapshot[]>([]);
   const [redoStack, setRedoStack] = useState<HistorySnapshot[]>([]);
+  const undoStackRef = useRef<HistorySnapshot[]>([]);
+  const redoStackRef = useRef<HistorySnapshot[]>([]);
 
   // Tool & viewport controls
   const [tool, setTool] = useState<EditorTool>('brush');
   const [brushSize, setBrushSize] = useState(28);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [stageNotice, setStageNotice] = useState<string | null>(null);
+  const stageNoticeTimerRef = useRef<number | null>(null);
 
   // Comparison controls
   const [compare, setCompare] = useState(100);
@@ -269,13 +277,40 @@ export default function Editor({
     }
   }, [account.status, fetchAiStatus]);
 
+  const showStageNotice = useCallback((text: string) => {
+    setStageNotice(text);
+    if (stageNoticeTimerRef.current !== null) {
+      window.clearTimeout(stageNoticeTimerRef.current);
+    }
+    stageNoticeTimerRef.current = window.setTimeout(() => {
+      setStageNotice(null);
+      stageNoticeTimerRef.current = null;
+    }, 3600);
+  }, []);
+
+  const clearStageNotice = useCallback(() => {
+    if (stageNoticeTimerRef.current !== null) {
+      window.clearTimeout(stageNoticeTimerRef.current);
+      stageNoticeTimerRef.current = null;
+    }
+    setStageNotice(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (stageNoticeTimerRef.current !== null) {
+        window.clearTimeout(stageNoticeTimerRef.current);
+      }
+    };
+  }, []);
+
   const stateRef = useRef({
     phase,
     image,
     repairedCanvas,
     repairCount,
-    undoStack,
-    redoStack,
+    lastCompletedMode,
+    selectedPixels,
     tool,
     brushSize,
   });
@@ -284,24 +319,55 @@ export default function Editor({
     image,
     repairedCanvas,
     repairCount,
-    undoStack,
-    redoStack,
+    lastCompletedMode,
+    selectedPixels,
     tool,
     brushSize,
   };
 
-  const pushUndoSnapshot = useCallback(() => {
-    const s = stateRef.current;
-    if (!s.image) return;
-    const limit = maxHistoryForImage(s.image.naturalWidth, s.image.naturalHeight);
-    const snap: HistorySnapshot = {
-      canvas: s.repairedCanvas,
-      mask: cloneMask(maskRef.current),
-      repairCount: s.repairCount,
-    };
-    setUndoStack((prev) => [...prev.slice(-(limit - 1)), snap]);
-    setRedoStack([]);
+  const commitHistory = useCallback((nextUndo: HistorySnapshot[], nextRedo: HistorySnapshot[]) => {
+    undoStackRef.current = nextUndo;
+    redoStackRef.current = nextRedo;
+    setUndoStack(nextUndo);
+    setRedoStack(nextRedo);
   }, []);
+
+  const pushUndoSnapshot = useCallback(
+    (maskOverride?: Uint8Array) => {
+      const s = stateRef.current;
+      if (!s.image) return;
+      const limit = maxHistoryForImage(s.image.naturalWidth, s.image.naturalHeight);
+      const snap: HistorySnapshot = {
+        canvas: s.repairedCanvas,
+        mask: cloneMask(maskOverride ?? maskRef.current),
+        repairCount: s.repairCount,
+        lastCompletedMode: s.lastCompletedMode,
+      };
+      const nextUndo = [...undoStackRef.current.slice(-(limit - 1)), snap];
+      commitHistory(nextUndo, []);
+    },
+    [commitHistory],
+  );
+
+  const selectTool = useCallback(
+    (nextTool: EditorTool, switchToManual = false) => {
+      setTool(nextTool);
+      if (switchToManual) {
+        setActiveTab('manual');
+      }
+      if (nextTool === 'eraser' && stateRef.current.selectedPixels === 0) {
+        say(EMPTY_ERASE_MESSAGE);
+      } else {
+        clearStageNotice();
+      }
+    },
+    [clearStageNotice],
+  );
+
+  const handleEmptyEraseAttempt = useCallback(() => {
+    say(EMPTY_ERASE_MESSAGE);
+    showStageNotice(EMPTY_ERASE_MESSAGE);
+  }, [showStageNotice]);
 
   const loadPhoto = useCallback(async (file?: File, sample?: SamplePhoto) => {
     abortRef.current?.abort();
@@ -310,8 +376,13 @@ export default function Editor({
     setImage(null);
     setRepairedCanvas(null);
     setRepairCount(0);
-    setUndoStack([]);
-    setRedoStack([]);
+    setLastCompletedMode('local');
+    stateRef.current.repairedCanvas = null;
+    stateRef.current.repairCount = 0;
+    stateRef.current.lastCompletedMode = 'local';
+    stateRef.current.selectedPixels = 0;
+    commitHistory([], []);
+    clearStageNotice();
     setSelectedPixels(0);
     setCompare(100);
     setHoldingOriginal(false);
@@ -376,45 +447,77 @@ export default function Editor({
 
   const handleUndo = useCallback(() => {
     const s = stateRef.current;
-    if (!s.image || s.phase === 'running' || s.undoStack.length === 0) return;
-    const prevSnap = s.undoStack[s.undoStack.length - 1];
+    const currentUndo = undoStackRef.current;
+    if (!s.image || s.phase === 'running' || currentUndo.length === 0) return;
+    const limit = maxHistoryForImage(s.image.naturalWidth, s.image.naturalHeight);
+    const prevSnap = currentUndo[currentUndo.length - 1];
     const currentSnap: HistorySnapshot = {
       canvas: s.repairedCanvas,
       mask: cloneMask(maskRef.current),
       repairCount: s.repairCount,
+      lastCompletedMode: s.lastCompletedMode,
     };
-    setUndoStack((prev) => prev.slice(0, -1));
-    setRedoStack((prev) => [...prev.slice(-23), currentSnap]);
-    maskRef.current = cloneMask(prevSnap.mask);
+    const nextUndo = currentUndo.slice(0, -1);
+    const nextRedo = [...redoStackRef.current.slice(-(limit - 1)), currentSnap];
+    commitHistory(nextUndo, nextRedo);
+
+    const restoredMask = cloneMask(prevSnap.mask);
+    const restoredPixels = countMaskPixels(restoredMask);
+    maskRef.current = restoredMask;
+    stateRef.current.repairedCanvas = prevSnap.canvas;
+    stateRef.current.repairCount = prevSnap.repairCount;
+    stateRef.current.lastCompletedMode = prevSnap.lastCompletedMode;
+    stateRef.current.selectedPixels = restoredPixels;
+    stateRef.current.phase = prevSnap.canvas ? 'success' : 'ready';
+
+    clearStageNotice();
+    setHoldingOriginal(false);
     setRepairedCanvas(prevSnap.canvas);
     setRepairCount(prevSnap.repairCount);
-    setSelectedPixels(countMaskPixels(prevSnap.mask));
+    setLastCompletedMode(prevSnap.lastCompletedMode);
+    setSelectedPixels(restoredPixels);
     setMaskRevision((r) => r + 1);
     setCompare(100);
     setPhase(prevSnap.canvas ? 'success' : 'ready');
     say('Undid last step.');
-  }, []);
+  }, [commitHistory, clearStageNotice]);
 
   const handleRedo = useCallback(() => {
     const s = stateRef.current;
-    if (!s.image || s.phase === 'running' || s.redoStack.length === 0) return;
-    const nextSnap = s.redoStack[s.redoStack.length - 1];
+    const currentRedo = redoStackRef.current;
+    if (!s.image || s.phase === 'running' || currentRedo.length === 0) return;
+    const limit = maxHistoryForImage(s.image.naturalWidth, s.image.naturalHeight);
+    const nextSnap = currentRedo[currentRedo.length - 1];
     const currentSnap: HistorySnapshot = {
       canvas: s.repairedCanvas,
       mask: cloneMask(maskRef.current),
       repairCount: s.repairCount,
+      lastCompletedMode: s.lastCompletedMode,
     };
-    setRedoStack((prev) => prev.slice(0, -1));
-    setUndoStack((prev) => [...prev.slice(-23), currentSnap]);
-    maskRef.current = cloneMask(nextSnap.mask);
+    const nextRedo = currentRedo.slice(0, -1);
+    const nextUndo = [...undoStackRef.current.slice(-(limit - 1)), currentSnap];
+    commitHistory(nextUndo, nextRedo);
+
+    const restoredMask = cloneMask(nextSnap.mask);
+    const restoredPixels = countMaskPixels(restoredMask);
+    maskRef.current = restoredMask;
+    stateRef.current.repairedCanvas = nextSnap.canvas;
+    stateRef.current.repairCount = nextSnap.repairCount;
+    stateRef.current.lastCompletedMode = nextSnap.lastCompletedMode;
+    stateRef.current.selectedPixels = restoredPixels;
+    stateRef.current.phase = nextSnap.canvas ? 'success' : 'ready';
+
+    clearStageNotice();
+    setHoldingOriginal(false);
     setRepairedCanvas(nextSnap.canvas);
     setRepairCount(nextSnap.repairCount);
-    setSelectedPixels(countMaskPixels(nextSnap.mask));
+    setLastCompletedMode(nextSnap.lastCompletedMode);
+    setSelectedPixels(restoredPixels);
     setMaskRevision((r) => r + 1);
     setCompare(100);
     setPhase(nextSnap.canvas ? 'success' : 'ready');
     say('Redid step.');
-  }, []);
+  }, [commitHistory, clearStageNotice]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -445,16 +548,11 @@ export default function Editor({
 
       const key = e.key.toLowerCase();
       if (key === 'b') {
-        setTool('brush');
-        setActiveTab('manual');
+        selectTool('brush', true);
       } else if (key === 'e') {
-        setTool('eraser');
-        setActiveTab('manual');
+        selectTool('eraser', true);
       } else if (key === 'r') {
-        setTool('rect');
-        setActiveTab('manual');
-      } else if (key === 'h') {
-        setTool('pan');
+        selectTool('rect', true);
       } else if (e.key === '[') {
         setBrushSize((prev) => clamp(prev - 4, 8, 80));
       } else if (e.key === ']') {
@@ -464,12 +562,13 @@ export default function Editor({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleUndo, handleRedo]);
+  }, [handleUndo, handleRedo, selectTool]);
 
   const handleClearSelection = useCallback(() => {
     if (!image || phase === 'running' || selectedPixels === 0) return;
     pushUndoSnapshot();
     maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
+    stateRef.current.selectedPixels = 0;
     setSelectedPixels(0);
     setMaskRevision((r) => r + 1);
     say('Selection cleared.');
@@ -479,15 +578,22 @@ export default function Editor({
     if (!image || phase === 'running' || (!repairedCanvas && selectedPixels === 0)) return;
     pushUndoSnapshot();
     maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
+    stateRef.current.repairedCanvas = null;
+    stateRef.current.repairCount = 0;
+    stateRef.current.lastCompletedMode = 'local';
+    stateRef.current.selectedPixels = 0;
+    stateRef.current.phase = 'ready';
+    clearStageNotice();
     setRepairedCanvas(null);
     setRepairCount(0);
+    setLastCompletedMode('local');
     setSelectedPixels(0);
     setCompare(100);
     setHoldingOriginal(false);
     setMaskRevision((r) => r + 1);
     setPhase('ready');
     say('Reset to original photo.');
-  }, [image, phase, repairedCanvas, selectedPixels, pushUndoSnapshot]);
+  }, [image, phase, repairedCanvas, selectedPixels, pushUndoSnapshot, clearStageNotice]);
 
   const handleRepair = useCallback(async () => {
     if (!image || phase === 'running' || selectedPixels === 0) return;
@@ -495,6 +601,7 @@ export default function Editor({
     const startedAt = Date.now();
     const maskCopy = cloneMask(maskRef.current);
     const source = repairedCanvas ?? image;
+    const previousRedo = redoStackRef.current;
 
     trackEvent('task_start', { mode: 'local', selectedPixels });
     pushUndoSnapshot();
@@ -507,10 +614,11 @@ export default function Editor({
     setProgressLabel('Analyzing surrounding texture…');
     say('Repairing selected pixels…');
 
-    await paintFirst();
-    if (id !== generation.current || controller.signal.aborted) return;
-
     try {
+      await paintFirst();
+      if (id !== generation.current) return;
+      if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+
       const nextCanvas = await inpaintCanvasAsync(source, maskCopy, {
         signal: controller.signal,
         maskSize: { w: image.naturalWidth, h: image.naturalHeight },
@@ -526,8 +634,14 @@ export default function Editor({
       abortRef.current = null;
       setRunMode(null);
       maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
+      const nextCount = stateRef.current.repairCount + 1;
+      stateRef.current.repairedCanvas = nextCanvas;
+      stateRef.current.repairCount = nextCount;
+      stateRef.current.lastCompletedMode = 'local';
+      stateRef.current.selectedPixels = 0;
+      stateRef.current.phase = 'success';
       setRepairedCanvas(nextCanvas);
-      setRepairCount((c) => c + 1);
+      setRepairCount(nextCount);
       setSelectedPixels(0);
       setMaskRevision((r) => r + 1);
       setCompare(100);
@@ -544,7 +658,7 @@ export default function Editor({
       if (id !== generation.current) return;
       abortRef.current = null;
       setRunMode(null);
-      setUndoStack((prev) => prev.slice(0, -1));
+      commitHistory(undoStackRef.current.slice(0, -1), previousRedo);
       setPhase(repairedCanvas ? 'success' : 'ready');
       if (err instanceof DOMException && err.name === 'AbortError') {
         say('Repair cancelled.');
@@ -552,7 +666,7 @@ export default function Editor({
         say('Cannot repair this area. Leave surrounding unmasked pixels visible.');
       }
     }
-  }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot]);
+  }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot, commitHistory]);
 
   const runAiTask = useCallback(
     async (opts: {
@@ -599,6 +713,7 @@ export default function Editor({
       const id = generation.current;
       const startedAt = Date.now();
       const source = repairedCanvas ?? image;
+      const previousRedo = redoStackRef.current;
       trackEvent('task_start', { mode: opts.mode, tier: opts.tier ?? 'upscale' });
       pushUndoSnapshot();
       const controller = new AbortController();
@@ -615,12 +730,14 @@ export default function Editor({
       );
       say(`Preparing image for ${opts.actionLabel}…`);
 
-      await paintFirst();
-      if (id !== generation.current || controller.signal.aborted) return;
-
       try {
+        await paintFirst();
+        if (id !== generation.current) return;
+        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+
         const imageDataUrl = prepareAiImageDataUrl(source, opts.maxSide);
-        if (id !== generation.current || controller.signal.aborted) return;
+        if (id !== generation.current) return;
+        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
 
         setProgress(0.16);
         setProgressLabel('Queued…');
@@ -690,7 +807,8 @@ export default function Editor({
         const maxPolls = opts.mode === 'ai_pro_hd' ? 140 : 90;
         for (let attempt = 0; attempt < maxPolls; attempt += 1) {
           await sleepWithSignal(1400, controller.signal);
-          if (id !== generation.current || controller.signal.aborted) return;
+          if (id !== generation.current) return;
+          if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
 
           const pollRes = await fetch(`/api/ai/jobs/${encodeURIComponent(jobId)}`, {
             credentials: 'same-origin',
@@ -786,7 +904,8 @@ export default function Editor({
         }
         const blob = await imgRes.blob();
         const decoded = await decodePhoto(blob);
-        if (id !== generation.current || controller.signal.aborted) return;
+        if (id !== generation.current) return;
+        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
 
         const nextCanvas =
           opts.preserveHdDimensions && !hdFallback
@@ -798,8 +917,14 @@ export default function Editor({
         abortRef.current = null;
         setRunMode(null);
         maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
+        const nextCount = stateRef.current.repairCount + 1;
+        stateRef.current.repairedCanvas = nextCanvas;
+        stateRef.current.repairCount = nextCount;
+        stateRef.current.lastCompletedMode = opts.mode;
+        stateRef.current.selectedPixels = 0;
+        stateRef.current.phase = 'success';
         setRepairedCanvas(nextCanvas);
-        setRepairCount((c) => c + 1);
+        setRepairCount(nextCount);
         setSelectedPixels(0);
         setMaskRevision((r) => r + 1);
         setCompare(100);
@@ -829,7 +954,7 @@ export default function Editor({
         if (id !== generation.current) return;
         abortRef.current = null;
         setRunMode(null);
-        setUndoStack((prev) => prev.slice(0, -1));
+        commitHistory(undoStackRef.current.slice(0, -1), previousRedo);
         setPhase(repairedCanvas ? 'success' : 'ready');
         if (err instanceof DOMException && err.name === 'AbortError') {
           say(`${opts.actionLabel} cancelled.`);
@@ -841,7 +966,7 @@ export default function Editor({
         }
       }
     },
-    [image, phase, aiStatus, repairedCanvas, pushUndoSnapshot, fetchAiStatus],
+    [image, phase, aiStatus, repairedCanvas, pushUndoSnapshot, commitHistory, fetchAiStatus],
   );
 
   const handleAiAutoRemove = useCallback(() => {
@@ -925,7 +1050,7 @@ export default function Editor({
   const handleZoomStep = (delta: number) => {
     setZoom((prev) => {
       const next = clamp(Math.round((prev + delta) * 100) / 100, 0.5, 4);
-      if (next <= 1.01) setPan({ x: 0, y: 0 });
+      if (next <= 1.001) setPan({ x: 0, y: 0 });
       return next;
     });
   };
@@ -940,15 +1065,28 @@ export default function Editor({
     if (nextPan) setPan(nextPan);
   }, []);
 
-  const handleMaskCommit = useCallback((count: number) => {
-    setSelectedPixels(count);
-    if (count > 0) {
-      setActiveTab('manual');
-      say('Area marked. Paint more or click Repair Selection.');
-    } else {
-      say('Selection cleared.');
-    }
-  }, []);
+  const handleMaskCommit = useCallback(
+    (count: number, sourceTool: EditorTool) => {
+      stateRef.current.selectedPixels = count;
+      setSelectedPixels(count);
+      clearStageNotice();
+      if (count > 0) {
+        setActiveTab('manual');
+        if (sourceTool === 'eraser') {
+          say('Mask refined. Erase more, add strokes, or click Repair Selection.');
+        } else {
+          say('Area marked. Paint more or click Repair Selection.');
+        }
+      } else {
+        say(
+          sourceTool === 'eraser'
+            ? 'Mask completely erased. Use Brush or Rectangle to mark a watermark.'
+            : 'Selection cleared.',
+        );
+      }
+    },
+    [clearStageNotice],
+  );
 
   const triggerFilePicker = () => {
     fileInputRef.current?.click();
@@ -1202,13 +1340,14 @@ export default function Editor({
 
           {/* Two-Column Desktop Split: Canvas Left (~70%) + Fixed Sidebar Right (340px) */}
           <div className="studio-split">
-            {/* LEFT: Main Canvas + Floating Bottom Controls */}
+            {/* LEFT: Main Canvas with Seamless Integrated Top Controls */}
             <div className="studio-canvas-col">
               <EditorCanvas
                 originalImage={image}
                 repairedCanvas={repairedCanvas}
                 mask={maskRef.current}
                 maskRevision={maskRevision}
+                hasMask={selectedPixels > 0}
                 tool={tool}
                 brushSize={brushSize}
                 zoom={zoom}
@@ -1218,127 +1357,143 @@ export default function Editor({
                 locked={isRunning}
                 progress={progress}
                 progressLabel={progressLabel}
+                stageNotice={stageNotice}
+                topControls={
+                  <div
+                    className="studio-canvas-bar"
+                    role="toolbar"
+                    aria-label="Canvas view and history"
+                  >
+                    <div className="tool-group" role="group" aria-label="Zoom controls">
+                      <button
+                        type="button"
+                        className="tool-btn icon-only"
+                        disabled={zoom <= 0.501 || isRunning}
+                        onClick={() => handleZoomStep(-0.25)}
+                        aria-label="Zoom out"
+                        title="Zoom out"
+                      >
+                        −
+                      </button>
+                      <span className="zoom-readout" aria-live="polite">
+                        {Math.round(zoom * 100)}%
+                      </span>
+                      <button
+                        type="button"
+                        className="tool-btn icon-only"
+                        disabled={zoom >= 3.999 || isRunning}
+                        onClick={() => handleZoomStep(0.25)}
+                        aria-label="Zoom in"
+                        title="Zoom in"
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        className="tool-btn"
+                        disabled={
+                          isRunning ||
+                          (Math.abs(zoom - 1) < 0.005 &&
+                            Math.abs(pan.x) < 0.5 &&
+                            Math.abs(pan.y) < 0.5)
+                        }
+                        onClick={handleFit}
+                        title="Fit to screen"
+                      >
+                        Fit
+                      </button>
+                    </div>
+
+                    {repairedCanvas && (
+                      <div
+                        className="tool-group compare-inline-group"
+                        role="group"
+                        aria-label="Before and after compare"
+                      >
+                        <button
+                          type="button"
+                          className={`tool-btn ${isSplitCompareOn ? 'is-active' : ''}`}
+                          aria-pressed={isSplitCompareOn}
+                          disabled={isRunning}
+                          onClick={() => setCompare(isSplitCompareOn ? 100 : 50)}
+                        >
+                          Split compare
+                        </button>
+                        {isSplitCompareOn && (
+                          <input
+                            data-compare=""
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={compare}
+                            disabled={isRunning}
+                            aria-label="Before and after split position"
+                            aria-valuetext={`${compare}% repaired view`}
+                            className="compact-compare-slider"
+                            onChange={(e) => setCompare(+e.target.value)}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          className={`tool-btn ${holdingOriginal ? 'is-active' : ''}`}
+                          disabled={isRunning}
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                            setHoldingOriginal(true);
+                          }}
+                          onPointerUp={() => setHoldingOriginal(false)}
+                          onPointerCancel={() => setHoldingOriginal(false)}
+                          onKeyDown={(e) => {
+                            if (e.key === ' ' || e.key === 'Enter') setHoldingOriginal(true);
+                          }}
+                          onKeyUp={() => setHoldingOriginal(false)}
+                          onBlur={() => setHoldingOriginal(false)}
+                        >
+                          Hold original
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="tool-group history-group" role="group" aria-label="History">
+                      <button
+                        type="button"
+                        className="tool-btn"
+                        disabled={!canUndo}
+                        onClick={handleUndo}
+                        title="Undo (Cmd/Ctrl+Z)"
+                      >
+                        Undo
+                      </button>
+                      <button
+                        type="button"
+                        className="tool-btn"
+                        disabled={!canRedo}
+                        onClick={handleRedo}
+                        title="Redo (Cmd/Ctrl+Shift+Z)"
+                      >
+                        Redo
+                      </button>
+                      <button
+                        type="button"
+                        className="tool-btn"
+                        disabled={!canReset}
+                        onClick={handleResetOriginal}
+                        title="Reset to original photo"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+                }
                 onCancelRepair={handleCancelRepair}
                 onStrokeStart={pushUndoSnapshot}
                 onMaskCommit={handleMaskCommit}
+                onEmptyEraseAttempt={handleEmptyEraseAttempt}
                 onCompareChange={setCompare}
                 onZoomChange={handleZoomChange}
                 onPanChange={setPan}
               />
-
-              {/* Floating / Docked Canvas Control Bar */}
-              <div className="studio-canvas-bar" role="toolbar" aria-label="Canvas view and history">
-                <div className="tool-group" role="group" aria-label="Zoom controls">
-                  <button
-                    type="button"
-                    className="tool-btn icon-only"
-                    disabled={zoom <= 0.5 || isRunning}
-                    onClick={() => handleZoomStep(-0.25)}
-                    aria-label="Zoom out"
-                    title="Zoom out"
-                  >
-                    −
-                  </button>
-                  <span className="zoom-readout" aria-live="polite">
-                    {Math.round(zoom * 100)}%
-                  </span>
-                  <button
-                    type="button"
-                    className="tool-btn icon-only"
-                    disabled={zoom >= 4 || isRunning}
-                    onClick={() => handleZoomStep(0.25)}
-                    aria-label="Zoom in"
-                    title="Zoom in"
-                  >
-                    +
-                  </button>
-                  <button
-                    type="button"
-                    className="tool-btn"
-                    disabled={isRunning || (zoom === 1 && pan.x === 0 && pan.y === 0)}
-                    onClick={handleFit}
-                    title="Fit to screen"
-                  >
-                    Fit
-                  </button>
-                </div>
-
-                {repairedCanvas && (
-                  <div className="tool-group compare-inline-group" role="group" aria-label="Before and after compare">
-                    <button
-                      type="button"
-                      className={`tool-btn ${isSplitCompareOn ? 'is-active' : ''}`}
-                      aria-pressed={isSplitCompareOn}
-                      disabled={isRunning}
-                      onClick={() => setCompare(isSplitCompareOn ? 100 : 50)}
-                    >
-                      Split compare
-                    </button>
-                    {isSplitCompareOn && (
-                      <input
-                        data-compare=""
-                        type="range"
-                        min="0"
-                        max="100"
-                        value={compare}
-                        disabled={isRunning}
-                        aria-label="Before and after split position"
-                        aria-valuetext={`${compare}% repaired view`}
-                        className="compact-compare-slider"
-                        onChange={(e) => setCompare(+e.target.value)}
-                      />
-                    )}
-                    <button
-                      type="button"
-                      className={`tool-btn ${holdingOriginal ? 'is-active' : ''}`}
-                      disabled={isRunning}
-                      onPointerDown={(e) => {
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        setHoldingOriginal(true);
-                      }}
-                      onPointerUp={() => setHoldingOriginal(false)}
-                      onPointerCancel={() => setHoldingOriginal(false)}
-                      onKeyDown={(e) => {
-                        if (e.key === ' ' || e.key === 'Enter') setHoldingOriginal(true);
-                      }}
-                      onKeyUp={() => setHoldingOriginal(false)}
-                      onBlur={() => setHoldingOriginal(false)}
-                    >
-                      Hold original
-                    </button>
-                  </div>
-                )}
-
-                <div className="tool-group history-group" role="group" aria-label="History">
-                  <button
-                    type="button"
-                    className="tool-btn"
-                    disabled={!canUndo}
-                    onClick={handleUndo}
-                    title="Undo (Cmd/Ctrl+Z)"
-                  >
-                    Undo
-                  </button>
-                  <button
-                    type="button"
-                    className="tool-btn"
-                    disabled={!canRedo}
-                    onClick={handleRedo}
-                    title="Redo (Cmd/Ctrl+Shift+Z)"
-                  >
-                    Redo
-                  </button>
-                  <button
-                    type="button"
-                    className="tool-btn"
-                    disabled={!canReset}
-                    onClick={handleResetOriginal}
-                    title="Reset to original photo"
-                  >
-                    Reset
-                  </button>
-                </div>
-              </div>
             </div>
 
             {/* RIGHT: Fixed 340px Control Sidebar */}
@@ -1593,8 +1748,8 @@ export default function Editor({
                         className={`manual-tool-card ${tool === 'brush' ? 'is-active' : ''}`}
                         aria-pressed={tool === 'brush'}
                         disabled={isRunning}
-                        onClick={() => setTool('brush')}
-                        title="Brush tool (B)"
+                        onClick={() => selectTool('brush')}
+                        title="Brush tool (B) — paint over a watermark"
                       >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                           <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
@@ -1608,15 +1763,15 @@ export default function Editor({
                         className={`manual-tool-card ${tool === 'eraser' ? 'is-active' : ''}`}
                         aria-pressed={tool === 'eraser'}
                         disabled={isRunning}
-                        onClick={() => setTool('eraser')}
-                        title="Eraser tool (E)"
+                        onClick={() => selectTool('eraser')}
+                        title="Erase mask (E) — remove painted or boxed selection areas"
                       >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                           <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
                           <path d="M22 21H7" />
                           <path d="m5 11 9 9" />
                         </svg>
-                        <span>Eraser</span>
+                        <span>Erase mask</span>
                       </button>
 
                       <button
@@ -1624,37 +1779,28 @@ export default function Editor({
                         className={`manual-tool-card ${tool === 'rect' ? 'is-active' : ''}`}
                         aria-pressed={tool === 'rect'}
                         disabled={isRunning}
-                        onClick={() => setTool('rect')}
-                        title="Rectangle selection (R)"
+                        onClick={() => selectTool('rect')}
+                        title="Rectangle selection (R) — box a logo or stamp"
                       >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                           <rect x="3" y="5" width="18" height="14" rx="2" strokeDasharray="4 2" />
                         </svg>
                         <span>Rectangle</span>
                       </button>
-
-                      <button
-                        type="button"
-                        className={`manual-tool-card ${tool === 'pan' ? 'is-active' : ''}`}
-                        aria-pressed={tool === 'pan'}
-                        disabled={isRunning}
-                        onClick={() => setTool('pan')}
-                        title="Pan canvas (H or hold Space)"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                          <path d="M18 11V6a2 2 0 0 0-4 0" />
-                          <path d="M14 10V4a2 2 0 0 0-4 0v6" />
-                          <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
-                          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
-                        </svg>
-                        <span>Pan</span>
-                      </button>
                     </div>
+
+                    {tool === 'eraser' && selectedPixels === 0 && (
+                      <p className="eraser-empty-hint" role="status" data-eraser-empty-hint="">
+                        {EMPTY_ERASE_MESSAGE}
+                      </p>
+                    )}
 
                     {(tool === 'brush' || tool === 'eraser') && (
                       <div className="sidebar-slider-block">
                         <div className="sidebar-slider-head">
-                          <label htmlFor="studio-brush-size">Brush size</label>
+                          <label htmlFor="studio-brush-size">
+                            {tool === 'eraser' ? 'Eraser size' : 'Brush size'}
+                          </label>
                           <span className="control-value">{brushSize} px</span>
                         </div>
                         <input
@@ -1665,7 +1811,7 @@ export default function Editor({
                           step={1}
                           value={brushSize}
                           disabled={isRunning}
-                          aria-label="Brush size in pixels"
+                          aria-label={tool === 'eraser' ? 'Eraser size in pixels' : 'Brush size in pixels'}
                           onChange={(e) => setBrushSize(Number(e.target.value))}
                         />
                       </div>
@@ -1700,8 +1846,8 @@ export default function Editor({
                     </button>
 
                     <p className="ai-privacy-note">
-                      Runs 100% locally in your browser with zero uploads. Scroll to zoom, hold Space
-                      to pan, and press ⌘/Ctrl+Z to undo.
+                      Runs 100% locally in your browser with zero uploads. Pinch or ⌘/Ctrl+scroll to
+                      zoom, two-finger scroll or hold Space to pan when zoomed, and ⌘/Ctrl+Z to undo.
                     </p>
                   </div>
                 )}
