@@ -8,8 +8,8 @@ assert.ok(["production", "preview"].includes(mode), "Specify production or previ
 const config = JSON.parse(readFileSync("lib/site-config.json", "utf8"));
 const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://" + config.domain).origin;
 const read = p => readFileSync(join("dist", p), "utf8");
-const tags = (html, name) => [...html.matchAll(new RegExp("<" + name + "\b[^>]*>", "gi"))].map(m => m[0]);
-const attr = (tag, key) => tag.match(new RegExp("\s" + key + '=["\x27]([^"\x27]*)["\x27]', "i"))?.[1];
+const tags = (html, name) => [...html.matchAll(new RegExp("<" + name + "\\b[^>]*>", "gi"))].map(m => m[0]);
+const attr = (tag, key) => tag.match(new RegExp("\\s" + key + '=["\x27]([^"\x27]*)["\x27]', "i"))?.[1];
 for (const route of config.routes) {
   const path = route.path.replace(/^\/+|\/+$/g, "");
   const html = read(join(path, "index.html"));
