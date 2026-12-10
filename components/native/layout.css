@@ -1,175 +1,2129 @@
-.repair-site{--accent:#184f42;--accent-hover:#123c32;--accent-soft:#e7f2ee;--on-accent:#fff;--surface:#fff;--text:#182b27;--text-muted:#4a615b;--line:#bacbc1;--radius:10px;--radius-control:6px;font:1rem/1.55 system-ui,sans-serif;background:#f8f8f2;color:#182b27;min-height:100vh;padding:0 max(5vw,calc((100vw - 1120px)/2))}
-.repair-site header,.repair-site footer,.repair-site nav,.repair-site .header-actions{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap}
-.repair-site header{justify-content:space-between;border-bottom:1px solid #adbbb3;padding:18px 0}
-.repair-site footer{padding:28px 0;border-top:1px solid #adbbb3}
-.repair-site a{color:#14564a}
-.repair-site .brand{font-weight:800;letter-spacing:-.06em;font-size:1.45rem;text-decoration:none}
-.repair-site main{padding:32px 0 48px}
-.repair-site h1,.repair-site h2,.repair-site h3{line-height:1.12;margin:0 0 .55em}
-.repair-site h1{font-size:clamp(2.2rem,5vw,4rem);letter-spacing:-.055em}
-.repair-site p{max-width:72ch;margin:.5em 0 1em}
-.repair-site section{padding:28px 0;border-top:1px solid #adbdb5}
-.repair-site .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:18px}
-.repair-site article,.repair-site form,.repair-site .workspace{padding:20px;background:#fff;border:1px solid #bacbc1;border-radius:10px}
-.repair-site form{max-width:44rem;display:grid;gap:12px}
-.repair-site label{display:grid;gap:6px;font-weight:600}
-.repair-site input,.repair-site textarea{padding:10px;border:1px solid #687b72;font:inherit;max-width:100%}
-.repair-site button,.repair-site input::file-selector-button{background:#184f42;color:#fff;padding:.6em 1em;border:0;border-radius:6px;font:inherit;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
-.repair-site button:focus-visible,.repair-site input:focus-visible,.repair-site select:focus-visible,.repair-site canvas:focus-visible{outline:2px solid #184f42;outline-offset:2px}
-.repair-site details{padding:12px 0;border-bottom:1px solid #bbc9bf}
-.repair-site summary{cursor:pointer;font-weight:600}
-.repair-site .tablewrap{overflow:auto}
-.repair-site table{border-collapse:collapse;width:100%}
-.repair-site td,.repair-site th{padding:10px;text-align:left;border-bottom:1px solid #bacbc1}
-.repair-site .skip:not(:focus){position:absolute;clip-path:inset(100%)}
-.repair-site canvas{display:block;max-width:100%;max-height:360px;width:auto;margin:12px auto;cursor:crosshair}
-.repair-site :is(header,footer,section,details){border:0}
-.repair-site .cards{display:block}
-.repair-site .cards>div{margin:1.2rem 0}
-.repair-site #plans .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
-.repair-site #plans .cards>div{background:#f3f0e8;padding:20px}
-.repair-site .workspace{min-height:295px}
-.repair-site input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
-.repair-site .workspace label{min-width:0}
-.repair-site :is(p,article,section){height:auto;max-height:none}
-.repair-site .examples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
-.examples img{width:100%;height:auto}
-.repair-site p a,.repair-site td a{text-decoration:underline;text-underline-offset:.15em}
-.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:14px}
-.subjects figure{margin:0}
-.subjects img{width:100%;height:auto}
-.subjects figcaption{font-weight:600}
-.repair-site .interval{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;border:0;padding:0;margin:1rem 0}
-.repair-site .interval legend{font-weight:700}
-.repair-site .interval label{display:inline-flex;gap:.45rem;align-items:center;min-height:44px;cursor:pointer}
-.repair-site .interval input{width:1.1em;height:1.1em;accent-color:#184f42}
-.repair-site .charge{font-size:clamp(1.8rem,4vw,2.8rem);letter-spacing:-.045em}
-.repair-site button.quiet{color:#14564a;background:transparent;text-decoration:underline;padding:.5em .75em}
-.repair-site button.quiet:hover:not(:disabled){background:#edf4f1}
-.repair-site button:disabled{opacity:.55;cursor:not-allowed}
-.repair-site button:active:not(:disabled){background:#123c32;color:#fff}
-.repair-site .actions{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
-.repair-site .workspace h3{overflow-wrap:anywhere}
+/* ==========================================================================
+   DeWatermarkNow — Light Studio Design System
+   ========================================================================== */
 
-/* Upgraded Interactive Watermark Editor */
-.repair-site .editor-workspace{display:grid;gap:14px}
-.repair-site .editor-top-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.repair-site .file-picker-label{display:grid;gap:6px;flex:1 1 260px;max-width:440px}
-.repair-site .file-picker-label input[type="file"]{padding:7px;border-radius:6px;background:#f8faf9;border:1px solid #9db3a8}
-.repair-site .editor-dims{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem;font-weight:600;color:#2e4842}
-.repair-site .pill-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:#e7f2ee;color:#14564a;font-size:.82rem;font-weight:600}
-.repair-site .pill-badge-mask{background:#fdebe8;color:#a52c20}
-.repair-site .editor-intro,.repair-site .editor-status{margin:0}
-.repair-site .editor-meta{margin:0;font-size:.92rem;color:#3f5852;font-weight:600}
-.repair-site .editor-hint{margin:0;font-size:.86rem;color:#4a615b}
-.repair-site .credit{margin:0;font-size:.86rem;color:#4a615b}
+.repair-site {
+  --bg: #f6f7f4;
+  --surface: #ffffff;
+  --surface-subtle: #f1f5f2;
+  --accent: #0f5a4a;
+  --accent-hover: #0b4639;
+  --accent-soft: #e7f3ee;
+  --on-accent: #ffffff;
+  --text: #11241f;
+  --text-muted: #4b615a;
+  --line: #d6e1db;
+  --line-strong: #b8c9c0;
+  --radius: 14px;
+  --radius-control: 9px;
+  --shadow-sm: 0 2px 8px rgba(15, 42, 35, 0.045);
+  --shadow-md: 0 10px 30px rgba(15, 42, 35, 0.08);
+  --container-max: 1160px;
 
-/* AI Auto Remove & Multi-Tier Panel */
-.repair-site .ai-auto-panel{display:grid;gap:12px;padding:14px 16px;background:linear-gradient(135deg,#f0f7f4 0%,#f7faf8 100%);border:1px solid #bfd3c8;border-radius:8px}
-.repair-site .ai-auto-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.repair-site .ai-auto-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.repair-site .ai-auto-title{font-size:1rem;font-weight:700;color:#10382f}
-.repair-site .ai-header-links{display:flex;align-items:center;gap:10px}
-.repair-site a.ai-inline-link{font-size:.86rem;font-weight:600;color:#0e5a49;text-decoration:underline;text-underline-offset:.18em}
-.repair-site .ai-controls-grid{display:flex;align-items:stretch;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.repair-site .ai-tier-selector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 1 360px;min-width:0}
-.repair-site button.ai-tier-option{display:grid;gap:3px;text-align:left;padding:10px 12px;border-radius:7px;border:1.5px solid #bfd3c8;background:#ffffff;color:#182b27;font-size:.86rem;line-height:1.35}
-.repair-site button.ai-tier-option:hover:not(:disabled){border-color:#184f42;background:#f7fbf9}
-.repair-site button.ai-tier-option.is-selected{border-color:#0e5a49;background:#e6f3ee;box-shadow:0 0 0 1px #0e5a49}
-.repair-site .ai-tier-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.repair-site .ai-tier-top strong{font-size:.92rem;color:#10382f}
-.repair-site .ai-tier-cost{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#184f42;color:#ffffff;font-size:.75rem;font-weight:700;white-space:nowrap}
-.repair-site .ai-tier-desc{font-size:.8rem;color:#3f5852;font-weight:500}
-.repair-site .ai-auto-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:0 0 auto}
-.repair-site button.ai-cta{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#0e5a49;color:#ffffff;font-weight:700;font-size:.92rem;padding:.68em 1.2em;min-height:44px;border-radius:7px;border:1px solid #0a4638;box-shadow:0 2px 8px rgba(14,90,73,.22);white-space:nowrap}
-.repair-site button.ai-cta:hover:not(:disabled){background:#0a4638;border-color:#07362b}
-.repair-site button.ai-cta:disabled{background:#738f87;border-color:#738f87;box-shadow:none;opacity:.75}
-.repair-site button.ai-upscale-cta{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#ffffff;color:#10382f;font-weight:700;font-size:.9rem;padding:.66em 1.1em;min-height:44px;border-radius:7px;border:1.5px solid #184f42;white-space:nowrap}
-.repair-site button.ai-upscale-cta:hover:not(:disabled){background:#e6f3ee;color:#0a3b30}
-.repair-site button.ai-upscale-cta:disabled{opacity:.55;border-color:#9eb3aa;color:#556e67}
-.repair-site .ai-stage-stepper{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#ffffff;border:1px solid #c5d6cd;border-radius:7px;font-size:.84rem;font-weight:600;color:#4a615b}
-.repair-site .ai-stage-step.is-current{color:#0e5a49;font-weight:700}
-.repair-site .ai-stage-step.is-done{color:#2e6b5c}
-.repair-site .ai-stage-arrow{color:#8aa299}
-.repair-site .ai-privacy-note{margin:0;font-size:.83rem;line-height:1.45;color:#3f5852;max-width:none}
-.repair-site .ai-pill-muted{background:#e4ebe7;color:#3f5852}
-.repair-site .ai-pill-warn{background:#fdf0df;color:#8a4b08}
-.repair-site .ai-signin-box{display:grid;gap:10px;padding:12px 14px;background:#ffffff;border:1px solid #c5d6cd;border-radius:7px}
-.repair-site .ai-credits-warn-box{border-color:#e2c08d;background:#fffaf2}
-.repair-site .ai-signin-box p{margin:0;font-size:.9rem;color:#182b27;max-width:none}
-.repair-site a.ai-signin-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:.55em 1.15em;border-radius:6px;background:#184f42;color:#ffffff;font-weight:700;text-decoration:none;border:1px solid #144338}
-.repair-site a.ai-signin-link:hover{background:#123c32}
-.repair-site .local-mode-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
-.repair-site .local-mode-title{font-size:.92rem;font-weight:700;color:#182b27}
-
-/* Editor Toolbar */
-.repair-site .editor-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#f3f6f4;border:1px solid #ccd9d2;border-radius:8px}
-.repair-site .tool-group{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;padding:2px;background:#ffffff;border:1px solid #cfdcd5;border-radius:7px}
-.repair-site .tool-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 11px;border-radius:5px;border:1px solid transparent;background:transparent;color:#182b27;font-size:.88rem;font-weight:600;line-height:1.1;white-space:nowrap}
-.repair-site .tool-btn:hover:not(:disabled){background:#ebf3ef;color:#103a30}
-.repair-site .tool-btn.is-active{background:#184f42;color:#ffffff;border-color:#184f42}
-.repair-site .tool-btn.is-active:hover:not(:disabled){background:#123c32;color:#ffffff}
-.repair-site .tool-btn.icon-only{min-width:34px;padding:6px 8px;font-size:1rem;font-weight:700}
-
-.repair-site .brush-size-control,.repair-site .quality-control,.repair-site .compare-slider-label{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:#182b27}
-.repair-site .brush-size-control input[type="range"],.repair-site .quality-control input[type="range"]{width:108px;padding:0;border:0;accent-color:#184f42;cursor:pointer}
-.repair-site .compare-slider-label input[type="range"]{width:140px;padding:0;border:0;accent-color:#184f42;cursor:pointer}
-.repair-site .control-label{color:#3f5852}
-.repair-site .control-value{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;color:#182b27}
-.repair-site .zoom-group{margin-left:auto}
-.repair-site .zoom-readout{min-width:48px;text-align:center;font-size:.86rem;font-weight:700;font-variant-numeric:tabular-nums;color:#182b27}
-
-/* Interactive Canvas Stage */
-.repair-site .editor-stage{position:relative;width:100%;height:clamp(340px,56vh,580px);overflow:hidden;border-radius:8px;border:1px solid #b8c9c0;background-color:#e5ece8;background-image:radial-gradient(#c6d4cd 1px,transparent 1px);background-size:16px 16px;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}
-.repair-site .editor-canvas-frame{position:relative;flex:0 0 auto;box-shadow:0 8px 28px rgba(16,44,37,.16);background-image:linear-gradient(45deg,#d8e0dc 25%,transparent 25%),linear-gradient(-45deg,#d8e0dc 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d8e0dc 75%),linear-gradient(-45deg,transparent 75%,#d8e0dc 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#f4f7f5}
-.repair-site canvas.editor-canvas{display:block;max-width:none;max-height:none;margin:0;cursor:inherit;image-rendering:auto}
-
-/* Live Brush / Eraser Cursor Ring */
-.repair-site .brush-cursor{position:absolute;top:0;left:0;border-radius:999px;pointer-events:none;border:2px solid #e14434;box-shadow:0 0 0 1.5px rgba(255,255,255,.92),inset 0 0 0 1px rgba(255,255,255,.75);z-index:20}
-.repair-site .brush-cursor-eraser{border-color:#182b27;border-style:dashed;background:rgba(255,255,255,.22)}
-
-/* On-Canvas Before/After Split Divider */
-.repair-site .split-divider{position:absolute;top:0;bottom:0;width:2px;background:#ffffff;box-shadow:0 0 0 1px rgba(18,43,39,.45);transform:translateX(-1px);cursor:ew-resize;z-index:12}
-.repair-site .split-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:999px;background:#184f42;color:#ffffff;border:2px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,.28);display:grid;place-items:center;font-size:.88rem;font-weight:700;line-height:1}
-.repair-site .stage-badge{position:absolute;top:10px;padding:3px 9px;border-radius:999px;background:rgba(16,40,35,.78);color:#ffffff;font-size:.76rem;font-weight:700;letter-spacing:.02em;pointer-events:none;z-index:10}
-.repair-site .stage-badge-left{left:10px}
-.repair-site .stage-badge-right{right:10px}
-.repair-site .stage-badge-original{left:50%;transform:translateX(-50%);background:#184f42}
-
-/* Progress Overlay */
-.repair-site .editor-progress-overlay{position:absolute;inset:0;background:rgba(24,43,39,.38);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
-.repair-site .editor-progress-card{width:min(360px,100%);background:#ffffff;border:1px solid #bacbc1;border-radius:10px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.22);display:grid;gap:10px}
-.repair-site .editor-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.92rem;font-weight:600;color:#182b27}
-.repair-site .editor-progress-track{height:8px;border-radius:999px;background:#e4ece8;overflow:hidden}
-.repair-site .editor-progress-fill{height:100%;border-radius:999px;background:#184f42;transition:width .12s ease}
-
-/* Bottom Action, Compare, and Export Bars */
-.repair-site .editor-footer-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.repair-site .compare-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 10px;background:#f3f6f4;border:1px solid #ccd9d2;border-radius:8px}
-.repair-site .hold-compare-btn{border:1px solid #9db3a8;background:#ffffff}
-.repair-site .export-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;background:#f3f6f4;border:1px solid #ccd9d2;border-radius:8px}
-.repair-site .export-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.repair-site .format-group{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;padding:2px;background:#ffffff;border:1px solid #cfdcd5;border-radius:7px}
-.repair-site .export-dims{font-size:.86rem;font-weight:600;color:#3f5852;font-variant-numeric:tabular-nums}
-.repair-site .compare-control{display:grid;gap:6px;max-width:340px;margin:8px 0}
-.repair-site .compare-control input[type="range"]{padding:0;border:0;accent-color:#184f42}
-
-/* Prominent Solid Accent Primary CTAs */
-.repair-site button.primary-cta{background:#184f42;color:#ffffff;font-weight:700;padding:.72em 1.35em;min-height:42px;border-radius:7px;border:1px solid #144338;box-shadow:0 2px 6px rgba(24,79,66,.22)}
-.repair-site button.primary-cta:hover:not(:disabled){background:#123c32;border-color:#0e3028}
-.repair-site button.primary-cta:disabled{background:#5d7f76;border-color:#5d7f76;box-shadow:none}
-.repair-site button.download-cta{background:#0f6351;border-color:#0c5243}
-.repair-site button.download-cta:hover:not(:disabled){background:#0b4f41}
-
-@media (max-width:640px){
-  .repair-site .editor-stage{height:clamp(280px,48vh,420px)}
-  .repair-site .zoom-group{margin-left:0}
-  .repair-site .tool-btn{min-height:40px;padding:6px 10px}
-  .repair-site .export-bar,.repair-site .editor-footer-bar,.repair-site .ai-controls-grid{align-items:stretch}
-  .repair-site .ai-tier-selector{grid-template-columns:1fr}
-  .repair-site button.primary-cta,.repair-site button.ai-cta,.repair-site button.ai-upscale-cta,.repair-site .ai-auto-actions{width:100%}
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.58;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-reduced-motion:reduce){
-  .repair-site *,.repair-site *::before,.repair-site *::after{transition-duration:.001ms !important;animation-duration:.001ms !important;scroll-behavior:auto !important}
+.repair-site *,
+.repair-site *::before,
+.repair-site *::after {
+  box-sizing: border-box;
+}
+
+.repair-site.is-wide {
+  --container-max: 1320px;
+}
+
+/* Visually hidden utility (accessible to screen readers & automation, invisible on screen) */
+.repair-site .sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.repair-site .skip {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.repair-site .skip:not(:focus) {
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.repair-site a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.repair-site button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.repair-site button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.repair-site :is(a, button, input, select, textarea, summary, canvas):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Site Header & Navigation
+   ========================================================================== */
+
+.repair-site .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.repair-site .site-header-inner {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 12px clamp(16px, 3vw, 28px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.repair-site .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.repair-site .brand-logo {
+  display: block;
+  flex-shrink: 0;
+}
+
+.repair-site .brand-wordmark {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.repair-site .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.repair-site .site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.repair-site .nav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 0.93rem;
+  font-weight: 550;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.repair-site .nav-link:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.repair-site .nav-link.is-current,
+.repair-site .nav-link[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+/* ==========================================================================
+   Main Container & Typography Hierarchy
+   ========================================================================== */
+
+.repair-site .site-main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 28px clamp(16px, 3vw, 28px) 64px;
+}
+
+.repair-site .page-intro {
+  max-width: 760px;
+  margin-bottom: 28px;
+}
+
+.repair-site h1 {
+  margin: 0 0 12px;
+  font-size: clamp(2.1rem, 4vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: #0d211c;
+}
+
+.repair-site h2 {
+  margin: 0 0 10px;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #0f2520;
+}
+
+.repair-site h3 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  color: #132c26;
+}
+
+.repair-site p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+}
+
+.repair-site .lede {
+  font-size: clamp(1.02rem, 1.3vw, 1.14rem);
+  line-height: 1.6;
+  color: var(--text-muted);
+  max-width: 64ch;
+  margin: 0;
+}
+
+/* ==========================================================================
+   Pre-Upload Hero + Studio Dropzone + Sample Cards + Before/After Showcase
+   ========================================================================== */
+
+.repair-site .studio-shell {
+  width: 100%;
+}
+
+.repair-site .studio-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: clamp(24px, 3.6vw, 48px);
+  align-items: center;
+  padding: 10px 0 28px;
+}
+
+.repair-site .studio-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.repair-site .hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid #c2ddd2;
+  color: #0d4b3d;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0.005em;
+}
+
+.repair-site .hero-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #0f765e;
+}
+
+.repair-site .hero-title {
+  margin: 0;
+  font-size: clamp(2.15rem, 3.8vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.026em;
+  color: #0d211c;
+}
+
+.repair-site .hero-lede {
+  margin: 0;
+  font-size: 1.04rem;
+  line-height: 1.56;
+  color: var(--text-muted);
+  max-width: 54ch;
+}
+
+/* Studio Dropzone */
+.repair-site .studio-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 26px 22px;
+  border-radius: 16px;
+  border: 2px dashed #9fbdb1;
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.repair-site .studio-dropzone:hover,
+.repair-site .studio-dropzone.is-drag-over {
+  border-color: var(--accent);
+  background: #f3faf7;
+  box-shadow: 0 8px 24px rgba(15, 90, 74, 0.1);
+}
+
+.repair-site .dropzone-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+
+.repair-site .dropzone-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 28px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  box-shadow: 0 4px 14px rgba(15, 90, 74, 0.24);
+}
+
+.repair-site .dropzone-upload-btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.repair-site .dropzone-hint {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--text-muted);
+}
+
+.repair-site .dropzone-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid #cad6d0;
+  background: #f5f7f6;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.repair-site .dropzone-formats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.repair-site .dropzone-formats span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff4f1;
+  color: #3a564e;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+
+.repair-site .dropzone-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #fdf0ee;
+  border: 1px solid #f0c2ba;
+  color: #9e2a1e;
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+
+/* One-Click Demo Sample Cards */
+.repair-site .sample-strip {
+  display: grid;
+  gap: 9px;
+}
+
+.repair-site .sample-strip-label {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.repair-site .sample-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.repair-site .sample-card {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  text-align: left;
+  gap: 6px;
+  box-shadow: 0 1px 4px rgba(15, 42, 35, 0.04);
+}
+
+.repair-site .sample-card:hover {
+  border-color: var(--accent);
+  background: #f6fbf9;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(15, 90, 74, 0.1);
+}
+
+.repair-site .sample-card-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 7px;
+  display: block;
+  background: #e6ece9;
+}
+
+.repair-site .sample-card-meta {
+  display: grid;
+  gap: 1px;
+  padding: 0 2px 2px;
+}
+
+.repair-site .sample-card-meta strong {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.repair-site .sample-card-meta small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* Hero Interactive Before / After Comparison Showcase */
+.repair-site .studio-hero-right {
+  min-width: 0;
+}
+
+.repair-site .hero-showcase-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: var(--shadow-md);
+  display: grid;
+  gap: 10px;
+}
+
+.repair-site .hero-compare-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #141a18;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.repair-site .hero-compare-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.repair-site .hero-compare-before {
+  z-index: 2;
+}
+
+.repair-site .hero-compare-pill {
+  position: absolute;
+  top: 12px;
+  z-index: 4;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(13, 30, 26, 0.74);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.repair-site .hero-compare-pill-left {
+  left: 12px;
+}
+
+.repair-site .hero-compare-pill-right {
+  right: 12px;
+  background: rgba(15, 90, 74, 0.88);
+}
+
+.repair-site .hero-compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(13, 30, 26, 0.35);
+  transform: translateX(-1px);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.repair-site .hero-compare-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #0f5a4a;
+  color: #ffffff;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+  display: grid;
+  place-items: center;
+}
+
+.repair-site .hero-compare-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 6;
+  margin: 0;
+}
+
+.repair-site .hero-showcase-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.repair-site .hero-caption-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #14856c;
+  flex-shrink: 0;
+}
+
+/* Loading state */
+.repair-site .studio-loading-card {
+  min-height: 360px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.repair-site .studio-spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2.5px solid #d2e2db;
+  border-top-color: var(--accent);
+  animation: studio-spin 0.7s linear infinite;
+}
+
+@keyframes studio-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   Immersive Studio Workspace Mode (Photo Loaded)
+   ========================================================================== */
+
+.repair-site .studio-shell.is-workspace-active {
+  margin-top: -12px;
+}
+
+.repair-site .studio-workspace {
+  display: grid;
+  gap: 12px;
+}
+
+/* Compact Studio Top Bar */
+.repair-site .studio-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.repair-site .studio-topbar-left,
+.repair-site .studio-topbar-center,
+.repair-site .studio-topbar-right,
+.repair-site .studio-balance-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.repair-site .studio-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #f8faf9;
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.repair-site .studio-ghost-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.repair-site .studio-dims-chip {
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: #2c4640;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f5f2;
+}
+
+.repair-site .pill-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: #0e5243;
+  font-size: 0.8rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.repair-site .pill-badge-mask {
+  background: #fdece9;
+  color: #a62c20;
+}
+
+.repair-site .ai-pill-muted {
+  background: #e9efec;
+  color: #465d57;
+}
+
+.repair-site .ai-pill-warn {
+  background: #fdf0df;
+  color: #8f4e08;
+}
+
+.repair-site .studio-credits-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid #b6d6c9;
+  color: #0d4e40;
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.repair-site .studio-credits-cta:hover {
+  background: #d8ece4;
+}
+
+.repair-site .studio-topup-link {
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Desktop Split Pane (~70% Canvas Left + 340px Sidebar Right) */
+.repair-site .studio-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.repair-site .studio-canvas-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Main Interactive Canvas Stage — height controlled to fit 1440x900 without scrolling */
+.repair-site .editor-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(410px, calc(100vh - 224px), 660px);
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid #c6d5cd;
+  background-color: #ebefec;
+  background-image:
+    linear-gradient(45deg, #e1e7e3 25%, transparent 25%),
+    linear-gradient(-45deg, #e1e7e3 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e1e7e3 75%),
+    linear-gradient(-45deg, transparent 75%, #e1e7e3 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.repair-site .editor-canvas-frame {
+  position: relative;
+  flex: 0 0 auto;
+  box-shadow: 0 10px 32px rgba(15, 42, 35, 0.18);
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.repair-site canvas.editor-canvas {
+  display: block;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  cursor: inherit;
+  image-rendering: auto;
+}
+
+/* Live Brush / Eraser Cursor Ring */
+.repair-site .brush-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  border: 2px solid #e14434;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.92), inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+  z-index: 20;
+}
+
+.repair-site .brush-cursor-eraser {
+  border-color: #182b27;
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* On-Canvas Split Divider */
+.repair-site .split-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(18, 43, 39, 0.45);
+  transform: translateX(-1px);
+  cursor: ew-resize;
+  z-index: 12;
+}
+
+.repair-site .split-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  display: grid;
+  place-items: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.repair-site .stage-badge {
+  position: absolute;
+  top: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 40, 35, 0.8);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.repair-site .stage-badge-left {
+  left: 10px;
+}
+
+.repair-site .stage-badge-right {
+  right: 10px;
+}
+
+.repair-site .stage-badge-original {
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+}
+
+/* Progress Overlay */
+.repair-site .editor-progress-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(17, 36, 31, 0.42);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 30;
+}
+
+.repair-site .editor-progress-card {
+  width: min(360px, 100%);
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+  display: grid;
+  gap: 10px;
+}
+
+.repair-site .editor-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.repair-site .editor-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e4ece8;
+  overflow: hidden;
+}
+
+.repair-site .editor-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.14s ease;
+}
+
+/* Bottom Canvas Control Bar (Zoom / Compare / Undo-Redo) */
+.repair-site .studio-canvas-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.repair-site .tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 2px;
+  background: #f4f7f5;
+  border: 1px solid #dde6e1;
+  border-radius: 8px;
+}
+
+.repair-site .tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.repair-site .tool-btn:hover:not(:disabled) {
+  background: #e7f1ec;
+  color: #0e4a3d;
+}
+
+.repair-site .tool-btn.is-active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.repair-site .tool-btn.icon-only {
+  min-width: 32px;
+  padding: 5px 8px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.repair-site .zoom-readout {
+  min-width: 44px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.repair-site .compact-compare-slider {
+  width: 96px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Right Control Sidebar (340px Fixed Panel with 2 Tabs + Pinned Export)
+   ========================================================================== */
+
+.repair-site .studio-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Segmented 2-Tab Bar */
+.repair-site .studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  background: #f2f6f4;
+  border-bottom: 1px solid var(--line);
+}
+
+.repair-site .studio-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.repair-site .studio-tab:hover {
+  color: var(--text);
+}
+
+.repair-site .studio-tab.is-active {
+  background: #ffffff;
+  color: #0e473a;
+  box-shadow: 0 2px 6px rgba(15, 42, 35, 0.08);
+}
+
+.repair-site .tab-free-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e1f2eb;
+  color: #0d5847;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.repair-site .studio-panel-body {
+  padding: 14px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.repair-site .studio-panel-stack {
+  display: grid;
+  gap: 12px;
+}
+
+/* AI Tier Cards */
+.repair-site .ai-tier-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.repair-site button.ai-tier-option {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #d5e2db;
+  background: #ffffff;
+  color: var(--text);
+}
+
+.repair-site button.ai-tier-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #f7fbf9;
+}
+
+.repair-site button.ai-tier-option.is-selected {
+  border-color: var(--accent);
+  background: #eef7f3;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.repair-site .ai-tier-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.repair-site .ai-tier-top strong {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #0f2c25;
+}
+
+.repair-site .ai-tier-cost {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.repair-site .ai-tier-desc {
+  font-size: 0.8rem;
+  line-height: 1.38;
+  color: var(--text-muted);
+}
+
+/* Primary & Secondary Action Buttons */
+.repair-site .studio-cta-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.repair-site .studio-full-btn {
+  width: 100%;
+}
+
+.repair-site button.ai-cta,
+.repair-site button.primary-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.93rem;
+  font-weight: 700;
+  border: 1px solid #0b483b;
+  box-shadow: 0 3px 10px rgba(15, 90, 74, 0.2);
+}
+
+.repair-site button.ai-cta:hover:not(:disabled),
+.repair-site button.primary-cta:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.repair-site button.ai-upscale-cta,
+.repair-site button.studio-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #113a31;
+  font-size: 0.88rem;
+  font-weight: 650;
+  border: 1.5px solid #b6cbc0;
+}
+
+.repair-site button.ai-upscale-cta:hover:not(:disabled),
+.repair-site button.studio-secondary-btn:hover:not(:disabled) {
+  background: #edf6f2;
+  border-color: var(--accent);
+}
+
+.repair-site button.download-cta {
+  background: #0d6250;
+  border-color: #094f40;
+}
+
+.repair-site button.download-cta:hover:not(:disabled) {
+  background: #0a4e40;
+}
+
+.repair-site button.quiet {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 6px 10px;
+  border-radius: 7px;
+  text-decoration: underline;
+}
+
+.repair-site button.quiet:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+/* Pro HD Real-time Stepper */
+.repair-site .ai-stage-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #f4f9f6;
+  border: 1px solid #c5d9cf;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.repair-site .ai-stage-step.is-current {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.repair-site .ai-stage-step.is-done {
+  color: #2f7564;
+}
+
+.repair-site .ai-stage-arrow {
+  color: #8fa69d;
+}
+
+/* Sign-in / Low Credits Notice Cards */
+.repair-site .ai-signin-box {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f6faf8;
+  border: 1px solid #c7dad0;
+}
+
+.repair-site .ai-credits-warn-box {
+  background: #fffaf1;
+  border-color: #e6c695;
+}
+
+.repair-site .ai-signin-box p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.repair-site .studio-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.repair-site a.ai-signin-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.repair-site a.ai-signin-link:hover {
+  background: var(--accent-hover);
+}
+
+.repair-site .ai-privacy-note {
+  margin: 0;
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: #556c65;
+}
+
+/* Manual (Free) Tab Controls */
+.repair-site .manual-free-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #eaf5f0;
+  border: 1px solid #c6dfd4;
+  color: #0e5243;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.repair-site .manual-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.repair-site .manual-tool-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1.5px solid #d5e2db;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.repair-site .manual-tool-card:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #f3faf7;
+}
+
+.repair-site .manual-tool-card.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.repair-site .sidebar-slider-block {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f5f8f6;
+  border: 1px solid #e1eae5;
+}
+
+.repair-site .sidebar-slider-block.is-compact {
+  padding: 7px 10px;
+}
+
+.repair-site .sidebar-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.repair-site .sidebar-slider-block input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.repair-site .control-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.repair-site .manual-selection-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.81rem;
+  color: var(--text-muted);
+}
+
+.repair-site .studio-clear-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: transparent;
+  color: #9e2f23;
+  font-size: 0.8rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.repair-site .studio-clear-btn:hover:not(:disabled) {
+  background: #fdece9;
+}
+
+/* Fixed Bottom Export Footer in Sidebar */
+.repair-site .studio-export-footer {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--line);
+  background: #f8faf9;
+  display: grid;
+  gap: 10px;
+}
+
+.repair-site .export-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.repair-site .export-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.repair-site .format-segmented {
+  display: inline-flex;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #e7eeea;
+}
+
+.repair-site .format-pill {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: transparent;
+  color: #365049;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.repair-site .format-pill.is-active {
+  background: #ffffff;
+  color: #0e4a3d;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.repair-site .studio-status-line {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  min-height: 1.4em;
+}
+
+.repair-site .studio-sample-credit {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Below-the-Fold Editorial Sections, Grids, Gallery, FAQ & Footer
+   ========================================================================== */
+
+.repair-site .home-editorial-sections {
+  margin-top: 32px;
+  display: grid;
+  gap: 8px;
+}
+
+.repair-site .content-section {
+  padding: 40px 0;
+  border-top: 1px solid var(--line);
+}
+
+.repair-site .section-head {
+  max-width: 720px;
+  margin-bottom: 24px;
+}
+
+.repair-site .section-lead {
+  font-size: 1rem;
+  line-height: 1.62;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Feature Cards Grid (2-3 cols) */
+.repair-site .feature-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.repair-site .section-batch .feature-cards-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.repair-site .feature-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.repair-site .feature-card p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.58;
+  color: var(--text-muted);
+}
+
+/* Numbered Steps Grid */
+.repair-site .steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+
+.repair-site .step-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.repair-site .step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.repair-site .step-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+/* Compact 4-Card WebP Subject Gallery */
+.repair-site .subjects-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.repair-site .subject-card {
+  margin: 0;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+.repair-site .subject-img-wrap {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #e5ebe8;
+}
+
+.repair-site .subject-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.repair-site .subject-card figcaption {
+  padding: 12px 14px 14px;
+  display: grid;
+  gap: 4px;
+}
+
+.repair-site .subject-card figcaption strong {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.repair-site .subject-card figcaption span {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.repair-site .gallery-notes-grid {
+  margin-top: 8px;
+}
+
+/* Batch Card */
+.repair-site .batch-workspace-card {
+  margin-top: 18px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  gap: 14px;
+}
+
+.repair-site .batch-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.repair-site .batch-card-sub {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.repair-site .batch-active-body {
+  display: grid;
+  gap: 12px;
+}
+
+.repair-site .batch-active-body canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  margin: 0 auto;
+  border-radius: 8px;
+  cursor: crosshair;
+}
+
+.repair-site .batch-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.repair-site .batch-select-label select {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  font: inherit;
+}
+
+.repair-site .batch-status-line {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+/* Tables */
+.repair-site .tablewrap {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.repair-site table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.repair-site table caption {
+  text-align: left;
+  padding: 14px 18px 10px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  border-bottom: 1px solid #e6eeea;
+}
+
+.repair-site thead th {
+  background: #f3f7f5;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #16372f;
+  padding: 12px 18px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.repair-site tbody td {
+  padding: 13px 18px;
+  font-size: 0.93rem;
+  color: var(--text);
+  border-bottom: 1px solid #e8efeb;
+  vertical-align: top;
+}
+
+.repair-site tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Unified Site-Wide FAQ Accordion (0px left indent, crisp +/− indicator) */
+.repair-site .faq-list {
+  display: grid;
+  border-top: 1px solid var(--line);
+  max-width: 860px;
+}
+
+.repair-site .faq-item {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.repair-site .faq-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 4px 18px 0;
+  cursor: pointer;
+  font-size: 1.03rem;
+  font-weight: 650;
+  color: var(--text);
+  text-align: left;
+}
+
+.repair-site .faq-summary::-webkit-details-marker {
+  display: none;
+}
+
+.repair-site .faq-summary::marker {
+  content: '';
+}
+
+.repair-site .faq-toggle {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.repair-site .faq-toggle::before,
+.repair-site .faq-toggle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: var(--accent);
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.repair-site .faq-toggle::before {
+  width: 14px;
+  height: 2px;
+}
+
+.repair-site .faq-toggle::after {
+  width: 2px;
+  height: 14px;
+}
+
+.repair-site .faq-item[open] .faq-toggle::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+  opacity: 0;
+}
+
+.repair-site .faq-answer {
+  padding: 0 24px 18px 0;
+}
+
+.repair-site .faq-answer p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.62;
+  color: var(--text-muted);
+}
+
+/* Bottom CTA Banner */
+.repair-site .bottom-cta-banner {
+  margin-top: 16px;
+  padding: 32px clamp(20px, 3vw, 36px);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #e7f4ee 0%, #f4faf7 100%);
+  border: 1px solid #c0d9ce;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.repair-site .bottom-cta-banner h2 {
+  margin: 0 0 6px;
+}
+
+.repair-site .bottom-cta-banner p {
+  margin: 0;
+  max-width: 54ch;
+}
+
+.repair-site .cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(15, 90, 74, 0.22);
+}
+
+.repair-site .cta-btn:hover {
+  background: var(--accent-hover);
+}
+
+/* Editorial Inner Pages (About, Contact, Privacy, Terms, Refunds) */
+.repair-site .editorial-article {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(20px, 3vw, 36px);
+  box-shadow: var(--shadow-sm);
+}
+
+.repair-site .editorial-article .content-section:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.repair-site .editorial-article .content-section {
+  padding: 28px 0;
+}
+
+.repair-site .editorial-article .feature-cards-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.repair-site .editorial-article .feature-card {
+  background: #f8faf9;
+  box-shadow: none;
+}
+
+.repair-site .article-footer-cta {
+  padding-top: 12px;
+}
+
+/* Contact Form */
+.repair-site form {
+  margin-top: 18px;
+  max-width: 40rem;
+  padding: 24px;
+  background: #f8faf9;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: grid;
+  gap: 14px;
+}
+
+.repair-site form label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.repair-site form input,
+.repair-site form textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+}
+
+.repair-site form button {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 650;
+}
+
+.repair-site form button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.repair-site form output {
+  font-size: 0.9rem;
+  font-weight: 550;
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Site Footer
+   ========================================================================== */
+
+.repair-site .site-footer {
+  margin-top: auto;
+  background: #ffffff;
+  border-top: 1px solid var(--line);
+  padding: 40px clamp(16px, 3vw, 28px) 28px;
+}
+
+.repair-site .site-footer-inner {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr);
+  gap: 32px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #e6eeea;
+}
+
+.repair-site .footer-brand-col {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.repair-site .footer-tagline {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  max-width: 36ch;
+}
+
+.repair-site .footer-links-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.repair-site .footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.repair-site .footer-col-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #5a726a;
+  margin-bottom: 2px;
+}
+
+.repair-site .footer-col a {
+  font-size: 0.91rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.repair-site .footer-col a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.repair-site .site-footer-bottom {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 18px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.83rem;
+  color: #627871;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Tablet & Mobile 390px)
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .repair-site .studio-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .repair-site .studio-split {
+    grid-template-columns: 1fr;
+  }
+
+  .repair-site .editor-stage {
+    height: clamp(320px, 48vh, 460px);
+  }
+
+  .repair-site .subjects-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .repair-site .feature-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .repair-site .site-header-inner {
+    padding: 9px 12px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .repair-site .brand {
+    gap: 7px;
+  }
+
+  .repair-site .brand-logo {
+    width: 26px;
+    height: 26px;
+  }
+
+  .repair-site .brand-wordmark {
+    font-size: 0.94rem;
+  }
+
+  .repair-site .header-actions {
+    gap: 4px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .repair-site .site-header nav {
+    gap: 2px;
+  }
+
+  .repair-site .nav-link {
+    padding: 5px 7px;
+    font-size: 0.8rem;
+  }
+
+  .repair-site .nav-link-home {
+    display: none;
+  }
+
+  .repair-site .header-actions [data-shipsite-google-login] {
+    min-height: 34px !important;
+    padding: 5px 11px !important;
+    font-size: 0.8rem !important;
+  }
+
+  .repair-site .site-main {
+    padding: 18px 14px 48px;
+  }
+
+  .repair-site .hero-title {
+    font-size: 2rem;
+  }
+
+  .repair-site .studio-dropzone {
+    padding: 20px 14px;
+  }
+
+  .repair-site .sample-cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .repair-site .sample-card {
+    padding: 5px;
+  }
+
+  .repair-site .sample-card-meta strong {
+    font-size: 0.76rem;
+  }
+
+  .repair-site .sample-card-meta small {
+    font-size: 0.69rem;
+  }
+
+  .repair-site .editor-stage {
+    height: clamp(260px, 42vh, 360px);
+  }
+
+  .repair-site .studio-topbar {
+    padding: 8px 10px;
+  }
+
+  .repair-site .studio-canvas-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .repair-site .tool-btn {
+    min-height: 36px;
+    padding: 5px 8px;
+    font-size: 0.8rem;
+  }
+
+  .repair-site .feature-cards-grid,
+  .repair-site .section-batch .feature-cards-grid,
+  .repair-site .editorial-article .feature-cards-grid,
+  .repair-site .subjects-gallery {
+    grid-template-columns: 1fr;
+  }
+
+  .repair-site .site-footer-inner {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .repair-site .footer-links-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .repair-site *,
+  .repair-site *::before,
+  .repair-site *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

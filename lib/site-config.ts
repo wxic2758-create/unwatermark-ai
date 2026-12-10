@@ -204,6 +204,8 @@ export type SiteConfig = {
       domain?: string;
       src?: string;
     } | null;
+    ga4?: string | null;
+    clarity?: string | null;
   } | null;
 };
 

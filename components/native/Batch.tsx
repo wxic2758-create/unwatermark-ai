@@ -6,6 +6,7 @@ import { acceptPhotos, decodePhoto, inpaintBoxAsync, mapBox, paintFirst, type Bo
 type Shot = { name: string; image: HTMLImageElement; box: Box | null; approved: boolean };
 
 export default function Batch() {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [index, at] = useState(0);
   const [review, setReview] = useState(false);
@@ -102,7 +103,7 @@ export default function Batch() {
 
   return (
     <section
-      className="workspace"
+      className="workspace batch-workspace-card"
       id="batch-workspace"
       data-tool="review-batch"
       data-operation="review-batch"
@@ -117,28 +118,46 @@ export default function Batch() {
               : 'empty'
       }
     >
-      <h2>Review a batch</h2>
-      <label className="file-picker-label">
-        <span>Open batch photos</span>
-        <input
-          type="file"
-          name="photos"
-          data-tool-input="photos"
-          accept={acceptPhotos}
-          multiple
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            if (files.length) void load(files);
-          }}
-        />
-      </label>
+      <div className="batch-card-head">
+        <div>
+          <h3>Review a batch locally</h3>
+          <p className="batch-card-sub">
+            Reuse one corner selection across similarly framed JPEG, PNG, or WebP shots.
+          </p>
+        </div>
+        <div>
+          <input
+            ref={inputRef}
+            className="sr-only"
+            type="file"
+            name="photos"
+            data-tool-input="photos"
+            accept={acceptPhotos}
+            multiple
+            aria-label="Open batch photos"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              if (files.length) void load(files);
+            }}
+          />
+          <button
+            type="button"
+            className="studio-secondary-btn"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
+            Select batch photos
+          </button>
+        </div>
+      </div>
+
       {current && (
-        <>
-          <h3>
+        <div className="batch-active-body">
+          <h4>
             Photo {index + 1} of {shots.length} · {current.name}
-          </h3>
+          </h4>
           {review && (
-            <label>
+            <label className="batch-select-label">
               Review photo
               <select
                 disabled={busy}
@@ -194,14 +213,19 @@ export default function Batch() {
               </button>
             )}
           </div>
-        </>
+        </div>
       )}
-      <p role="status">
-        {shots.length > 0 && `${approved} approved · `}
-        {msg}
-      </p>
+
+      {(shots.length > 0 || msg) && (
+        <p role="status" className="batch-status-line">
+          {shots.length > 0 && `${approved} approved · `}
+          {msg}
+        </p>
+      )}
       {approved > 0 && (
-        <p>ZIP export requires a verified paid plan and remaining allowance. Coming soon.</p>
+        <p className="batch-status-line">
+          ZIP export requires a verified paid plan and remaining allowance. Coming soon.
+        </p>
       )}
     </section>
   );

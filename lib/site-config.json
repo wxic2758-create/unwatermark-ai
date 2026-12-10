@@ -1,7 +1,7 @@
 {
-  "title": "Remove Watermarks from Images | unwatermark.ai",
-  "description": "Select and repair an area in a photo you can edit. Compare the original and save a PNG on your device, without uploading or signing in.",
-  "brandName": "unwatermark.ai",
+  "title": "Remove Watermarks from Images | DeWatermarkNow",
+  "description": "Remove image watermarks with one-click AI Auto Remove or free unlimited on-device manual repair. Compare before and after and save in PNG, JPEG, or WebP.",
+  "brandName": "DeWatermarkNow",
   "domain": "dewatermarknow.com",
   "language": "en",
   "locales": [],
@@ -9,8 +9,8 @@
     {
       "path": "/",
       "contentKey": "home",
-      "title": "RemoveImageWatermark: Free Photo Repair | unwatermark.ai",
-      "description": "Remove an image watermark for free. Repair the area you choose, compare the result and save a copy, with no upload.",
+      "title": "Remove Watermarks from Images Free | DeWatermarkNow",
+      "description": "Remove image watermarks in seconds with DeWatermarkNow. Use free unlimited on-device manual repair or one-click AI Auto Remove & HD Upscale.",
       "index": true,
       "canonical": "/",
       "navLabel": "Remove Watermarks",
@@ -47,7 +47,7 @@
     {
       "path": "/pricing/",
       "contentKey": "pricing",
-      "title": "Credit Packs & Pricing | unwatermark.ai",
+      "title": "Credit Packs & Pricing | DeWatermarkNow",
       "description": "Free unlimited local watermark removal plus pay-as-you-go AI credit packs that never expire. Start with 3 free AI credits when you sign in with Google.",
       "index": true,
       "canonical": "/pricing/",
@@ -76,8 +76,8 @@
     {
       "path": "/about/",
       "contentKey": "about",
-      "title": "About unwatermark.ai",
-      "description": "See how unwatermark.ai repairs selected parts of photos, what to check in the result, and who runs the site.",
+      "title": "About DeWatermarkNow",
+      "description": "See how DeWatermarkNow removes watermarks with on-device manual repair and cloud AI, what to check in the result, and who runs the site.",
       "index": false,
       "canonical": "/about/",
       "navLabel": "About",
@@ -104,7 +104,7 @@
     {
       "path": "/contact/",
       "contentKey": "contact",
-      "title": "Contact unwatermark.ai Support",
+      "title": "Contact DeWatermarkNow Support",
       "description": "Send a message about a photo repair, a feature request, billing, or a privacy concern.",
       "index": false,
       "canonical": "/contact/",
@@ -132,7 +132,7 @@
     {
       "path": "/privacy/",
       "contentKey": "privacy",
-      "title": "Your unwatermark.ai Privacy Policy",
+      "title": "Privacy Policy | DeWatermarkNow",
       "description": "Learn what stays on your device during photo repair and what information is used for batch access, billing, and support.",
       "index": false,
       "canonical": "/privacy/",
@@ -160,7 +160,7 @@
     {
       "path": "/terms/",
       "contentKey": "terms",
-      "title": "Your unwatermark.ai Terms of Use",
+      "title": "Terms of Service | DeWatermarkNow",
       "description": "Read the terms for editing authorized photos, reviewing repairs, and using paid batch export.",
       "index": false,
       "canonical": "/terms/",
@@ -188,7 +188,7 @@
     {
       "path": "/refunds/",
       "contentKey": "refunds",
-      "title": "Billing: unwatermark.ai Refunds and Cancellation",
+      "title": "Refunds and Cancellation | DeWatermarkNow",
       "description": "Find out how to get help stopping a renewal or requesting a review of a payment.",
       "index": false,
       "canonical": "/refunds/",
@@ -836,10 +836,12 @@
     "plausible": {
       "domain": "dewatermarknow.com",
       "src": "https://plausible.shipsolo.io/js/script.js"
-    }
+    },
+    "ga4": "G-TJC3TGDBL0",
+    "clarity": "zq8dp6oajd"
   },
   "fontLinks": [
-    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&display=swap"
+    "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&display=swap"
   ],
   "ogImage": "/images/catalog-bag.jpg",
   "brandLogo": "/brand/logo.svg",
@@ -888,7 +890,7 @@
       ]
     }
   ],
-  "footerNote": "unwatermark.ai is an independent site run by its owner.",
+  "footerNote": "DeWatermarkNow is an independent photo watermark removal studio.",
   "freeFirstLaunch": {
     "reason": "no_payment_platform",
     "deferred": [

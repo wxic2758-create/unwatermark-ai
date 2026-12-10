@@ -1,6 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAccount } from '../AccountArea';
+import { trackEvent } from '../../lib/analytics';
+import { HeroBeforeAfter } from './HeroBeforeAfter';
 import { EditorCanvas, type EditorTool } from './PhotoView';
 import {
   acceptPhotos,
@@ -20,6 +22,7 @@ import {
 
 type Phase = 'empty' | 'loading' | 'ready' | 'invalid' | 'running' | 'success';
 type AiTier = 'standard' | 'pro_hd';
+type StudioTab = 'ai' | 'manual';
 type RunMode = 'local' | 'ai_standard' | 'ai_pro_hd' | 'ai_upscale' | null;
 type ProHdStage = 'queued' | 'removing' | 'upscaling';
 
@@ -49,6 +52,44 @@ type AiStatus = {
   packs: CreditPack[];
   globalLimited: boolean;
 };
+
+type SamplePhoto = {
+  id: string;
+  label: string;
+  tag: string;
+  src: string;
+  thumb: string;
+  hint: string;
+  attribution?: boolean;
+};
+
+const SAMPLE_PHOTOS: SamplePhoto[] = [
+  {
+    id: 'coffee',
+    label: 'Coffee Cup',
+    tag: 'Corner mark',
+    src: '/images/coffee-example.jpg',
+    thumb: '/images/sample-coffee-thumb.webp',
+    hint: 'Click Remove Watermark in AI Auto, or switch to Manual (Free) to brush the diamond mark in the upper left.',
+    attribution: true,
+  },
+  {
+    id: 'bag',
+    label: 'Product Bag',
+    tag: 'Text stamp',
+    src: '/images/sample-bag.webp',
+    thumb: '/images/sample-bag-thumb.webp',
+    hint: 'Use AI Auto to clear the sample stamp automatically, or brush it in Manual (Free) mode.',
+  },
+  {
+    id: 'pottery',
+    label: 'Ceramic Mugs',
+    tag: 'Date stamp',
+    src: '/images/sample-pottery.webp',
+    thumb: '/images/sample-pottery-thumb.webp',
+    hint: 'Try AI Auto Remove or Manual (Free) brush to remove the orange date stamp in the bottom right.',
+  },
+];
 
 const DEFAULT_TIERS: AiStatus['tiers'] = {
   standard: { credits: 1, model: 'fal-ai/flux-2/turbo/edit' },
@@ -103,12 +144,24 @@ function formatCredits(n: number): string {
   return `${n} ${n === 1 ? 'credit' : 'credits'}`;
 }
 
-export default function Editor() {
+export default function Editor({
+  heroTitle = 'Remove Image Watermarks',
+  heroText = 'Clean watermarks, logos, and date stamps from photos you own. Use one-click AI Auto Remove or unlimited free on-device manual repair.',
+}: {
+  heroTitle?: string;
+  heroText?: string;
+}) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [phase, setPhase] = useState<Phase>('empty');
-  const [message, say] = useState('No photo loaded.');
+  const [message, say] = useState('Ready to edit.');
   const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const [fileName, setFileName] = useState<string>('repaired-photo');
-  const [example, setExample] = useState(false);
+  const [activeSample, setActiveSample] = useState<SamplePhoto | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+
+  // Studio tab state (AI Auto default vs Manual Free)
+  const [activeTab, setActiveTab] = useState<StudioTab>('ai');
+  const [lastCompletedMode, setLastCompletedMode] = useState<string>('local');
 
   // Working repair canvas & mask state
   const [repairedCanvas, setRepairedCanvas] = useState<HTMLCanvasElement | null>(null);
@@ -134,7 +187,6 @@ export default function Editor() {
   // Export controls
   const [exportFormat, setExportFormat] = useState<ExportFormat>('png');
   const [exportQuality, setExportQuality] = useState<number>(92);
-  const [saved, setSaved] = useState(false);
 
   // Progress & cancellation
   const [progress, setProgress] = useState(0);
@@ -217,7 +269,6 @@ export default function Editor() {
     }
   }, [account.status, fetchAiStatus]);
 
-  // Refs to latest mutable state for stable callbacks & keyboard shortcuts
   const stateRef = useRef({
     phase,
     image,
@@ -252,7 +303,7 @@ export default function Editor() {
     setRedoStack([]);
   }, []);
 
-  const load = useCallback(async (file?: File, demo = false) => {
+  const loadPhoto = useCallback(async (file?: File, sample?: SamplePhoto) => {
     abortRef.current?.abort();
     abortRef.current = null;
     const id = ++generation.current;
@@ -266,16 +317,18 @@ export default function Editor() {
     setHoldingOriginal(false);
     setZoom(1);
     setPan({ x: 0, y: 0 });
-    setSaved(false);
     setShowAiSignIn(false);
     setInsufficientNotice(null);
     setRunMode(null);
-    setExample(demo);
+    setActiveSample(sample ?? null);
     maskRef.current = new Uint8Array(0);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
 
-    if (!file && !demo) {
+    if (!file && !sample) {
       setPhase('empty');
-      say('No photo loaded.');
+      say('Ready to edit.');
       return;
     }
 
@@ -284,14 +337,10 @@ export default function Editor() {
 
     try {
       let blob: Blob | undefined = file;
-      if (demo) {
-        const r = await fetch('/images/coffee-example.jpg');
-        if (!r.ok) throw Error('Example fetch failed');
+      if (sample) {
+        const r = await fetch(sample.src);
+        if (!r.ok) throw Error('Sample fetch failed');
         blob = await r.blob();
-        setFileName('coffee-example-repaired');
-      } else if (file) {
-        const base = file.name.replace(/\.[^.]+$/, '').trim();
-        setFileName(base ? `${base}-repaired` : 'repaired-photo');
       }
       const img = await decodePhoto(blob!);
       if (id !== generation.current) return;
@@ -300,14 +349,14 @@ export default function Editor() {
       setImage(img);
       setPhase('ready');
       say(
-        demo
-          ? 'Brush over or draw a rectangle around the diamond mark in the upper left, then click Remove watermark — or try one-click AI Auto Remove above.'
-          : 'Brush over a watermark for free Local Manual Mode, or use one-click AI Auto Remove & HD Upscale above.',
+        sample
+          ? sample.hint
+          : 'Choose AI Auto for one-click removal, or Manual (Free) to brush watermarks on your device.',
       );
     } catch {
       if (id === generation.current) {
         setPhase('invalid');
-        say('Could not read this photo. Try a JPEG, PNG, or WebP file.');
+        say('Could not read this photo. Please choose a JPEG, PNG, or WebP file.');
       }
     }
   }, []);
@@ -318,12 +367,12 @@ export default function Editor() {
       const f = event.clipboardData?.files[0];
       if (f) {
         event.preventDefault();
-        void load(f);
+        void loadPhoto(f);
       }
     };
     window.addEventListener('paste', paste);
     return () => window.removeEventListener('paste', paste);
-  }, [load]);
+  }, [loadPhoto]);
 
   const handleUndo = useCallback(() => {
     const s = stateRef.current;
@@ -367,7 +416,7 @@ export default function Editor() {
     say('Redid step.');
   }, []);
 
-  // Keyboard shortcuts: Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z, tool hotkeys B/E/R/H, brush [ / ]
+  // Keyboard shortcuts
   useEffect(() => {
     const isEditable = (target: EventTarget | null) => {
       if (!(target instanceof HTMLElement)) return false;
@@ -395,12 +444,22 @@ export default function Editor() {
       if (isEditable(e.target) || mod || e.altKey) return;
 
       const key = e.key.toLowerCase();
-      if (key === 'b') setTool('brush');
-      else if (key === 'e') setTool('eraser');
-      else if (key === 'r') setTool('rect');
-      else if (key === 'h') setTool('pan');
-      else if (e.key === '[') setBrushSize((prev) => clamp(prev - 4, 8, 80));
-      else if (e.key === ']') setBrushSize((prev) => clamp(prev + 4, 8, 80));
+      if (key === 'b') {
+        setTool('brush');
+        setActiveTab('manual');
+      } else if (key === 'e') {
+        setTool('eraser');
+        setActiveTab('manual');
+      } else if (key === 'r') {
+        setTool('rect');
+        setActiveTab('manual');
+      } else if (key === 'h') {
+        setTool('pan');
+      } else if (e.key === '[') {
+        setBrushSize((prev) => clamp(prev - 4, 8, 80));
+      } else if (e.key === ']') {
+        setBrushSize((prev) => clamp(prev + 4, 8, 80));
+      }
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -433,9 +492,11 @@ export default function Editor() {
   const handleRepair = useCallback(async () => {
     if (!image || phase === 'running' || selectedPixels === 0) return;
     const id = generation.current;
+    const startedAt = Date.now();
     const maskCopy = cloneMask(maskRef.current);
     const source = repairedCanvas ?? image;
 
+    trackEvent('task_start', { mode: 'local', selectedPixels });
     pushUndoSnapshot();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -472,8 +533,13 @@ export default function Editor() {
       setCompare(100);
       setHoldingOriginal(false);
       setProgress(1);
+      setLastCompletedMode('local');
       setPhase('success');
-      say('Repair complete. Compare with the original, select another mark to keep editing, or download your photo.');
+      trackEvent('task_complete', {
+        mode: 'local',
+        durationMs: Date.now() - startedAt,
+      });
+      say('Repair complete. Toggle Split Compare or hold Original to inspect, then download.');
     } catch (err) {
       if (id !== generation.current) return;
       abortRef.current = null;
@@ -483,7 +549,7 @@ export default function Editor() {
       if (err instanceof DOMException && err.name === 'AbortError') {
         say('Repair cancelled.');
       } else {
-        say('Cannot repair this area. Make sure surrounding unmasked pixels remain visible.');
+        say('Cannot repair this area. Leave surrounding unmasked pixels visible.');
       }
     }
   }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot]);
@@ -501,20 +567,20 @@ export default function Editor() {
       if (!image || phase === 'running') return;
 
       if (!aiStatus?.configured) {
-        say('Cloud AI tools are not enabled yet. Free Local Manual Mode below is ready right now.');
+        say('Cloud AI is not enabled yet. Switch to Manual (Free) to repair on-device right now.');
         return;
       }
 
       if (!aiStatus.signedIn) {
         setShowAiSignIn(true);
         say(
-          `Sign in with Google to claim ${formatCredits(aiStatus.signupCredits)} free, or use unlimited free Local Manual Mode below.`,
+          `Sign in with Google to get ${formatCredits(aiStatus.signupCredits)} free, or switch to Manual (Free).`,
         );
         return;
       }
 
       if (aiStatus.globalLimited) {
-        say('Daily AI service capacity has been reached. Try again tomorrow, or use free Local Manual Mode below.');
+        say('Daily AI capacity has been reached. Try again tomorrow, or use Manual (Free).');
         return;
       }
 
@@ -525,13 +591,15 @@ export default function Editor() {
           actionLabel: opts.actionLabel,
         });
         say(
-          `${opts.actionLabel} requires ${formatCredits(opts.requiredCredits)}, and you have ${formatCredits(aiStatus.balance)} left. Get more credits on the pricing page or use free Local Manual Mode.`,
+          `${opts.actionLabel} needs ${formatCredits(opts.requiredCredits)} (${formatCredits(aiStatus.balance)} left).`,
         );
         return;
       }
 
       const id = generation.current;
+      const startedAt = Date.now();
       const source = repairedCanvas ?? image;
+      trackEvent('task_start', { mode: opts.mode, tier: opts.tier ?? 'upscale' });
       pushUndoSnapshot();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -588,23 +656,21 @@ export default function Editor() {
             setAiStatus((prev) => (prev ? { ...prev, balance: nextBal } : prev));
             setInsufficientNotice({ required: req, balance: nextBal, actionLabel: opts.actionLabel });
             throw new Error(
-              `${opts.actionLabel} needs ${formatCredits(req)}, and you have ${formatCredits(nextBal)} left. Visit Pricing for credit packs or use free Local Manual Mode.`,
+              `${opts.actionLabel} needs ${formatCredits(req)}, and you have ${formatCredits(nextBal)} left.`,
             );
           }
           if (submitRes.status === 503 && submitData.error === 'ai_not_configured') {
             void fetchAiStatus();
-            throw new Error('Cloud AI tools are not enabled yet. Free Local Manual Mode is ready below.');
+            throw new Error('Cloud AI tools are not enabled yet. Manual (Free) is ready right now.');
           }
           if (submitRes.status === 429) {
             void fetchAiStatus();
-            throw new Error(
-              'Daily AI service capacity has been reached. Try again tomorrow, or use free Local Manual Mode below.',
-            );
+            throw new Error('Daily AI capacity reached. Try again tomorrow or use Manual (Free).');
           }
           if (submitRes.status === 413) {
-            throw new Error('Image is too large for AI upload. Try a smaller photo or use Local Manual Mode.');
+            throw new Error('Image is too large for AI upload. Try a smaller photo or Manual (Free).');
           }
-          throw new Error(`Could not start ${opts.actionLabel} right now. Please retry or use Local Manual Mode.`);
+          throw new Error(`Could not start ${opts.actionLabel} right now. Please retry or use Manual (Free).`);
         }
 
         if (typeof submitData.balance === 'number') {
@@ -654,7 +720,7 @@ export default function Editor() {
               continue;
             }
             void fetchAiStatus();
-            throw new Error('AI processing failed. Any unused credits are refunded automatically.');
+            throw new Error('AI processing failed. Unused credits are refunded automatically.');
           }
           transientErrors = 0;
 
@@ -671,8 +737,8 @@ export default function Editor() {
             void fetchAiStatus();
             throw new Error(
               pollData.refunded
-                ? `${opts.actionLabel} did not complete, and your credits were automatically refunded. You can retry or use Local Manual Mode.`
-                : `${opts.actionLabel} did not complete. Please retry or use Local Manual Mode.`,
+                ? `${opts.actionLabel} did not complete, and your credits were automatically refunded.`
+                : `${opts.actionLabel} did not complete. Please retry or use Manual (Free).`,
             );
           }
 
@@ -705,7 +771,7 @@ export default function Editor() {
 
         if (!completedImageUrl) {
           void fetchAiStatus();
-          throw new Error(`${opts.actionLabel} timed out. Please try again or use Local Manual Mode.`);
+          throw new Error(`${opts.actionLabel} timed out. Please retry or use Manual (Free).`);
         }
 
         setProgress(0.94);
@@ -739,24 +805,24 @@ export default function Editor() {
         setCompare(100);
         setHoldingOriginal(false);
         setProgress(1);
+        setLastCompletedMode(opts.mode);
         setPhase('success');
 
+        trackEvent('task_complete', {
+          mode: opts.mode,
+          tier: opts.tier ?? 'upscale',
+          hdFallback,
+          durationMs: Date.now() - startedAt,
+        });
+
         if (hdFallback) {
-          say(
-            'Watermark removed! The HD upscale step was unavailable, so 1 credit was automatically refunded. Compare, touch up locally, or download.',
-          );
+          say('Watermark removed. HD upscale was unavailable, so 1 credit was refunded automatically.');
         } else if (opts.mode === 'ai_pro_hd') {
-          say(
-            `Pro HD removal and upscale complete (${nextCanvas.width} × ${nextCanvas.height} px). Compare before and after, touch up with the local brush, or download.`,
-          );
+          say(`Pro HD complete (${nextCanvas.width} × ${nextCanvas.height} px). Compare or download.`);
         } else if (opts.mode === 'ai_upscale') {
-          say(
-            `HD Upscale complete (${nextCanvas.width} × ${nextCanvas.height} px). Compare before and after or download your HD photo.`,
-          );
+          say(`HD Upscale complete (${nextCanvas.width} × ${nextCanvas.height} px). Ready to download.`);
         } else {
-          say(
-            'AI Standard removal complete. Compare before and after, touch up any details with the local brush, or download your photo.',
-          );
+          say('AI Standard removal complete. Compare before and after or download.');
         }
         void fetchAiStatus();
       } catch (err) {
@@ -771,7 +837,7 @@ export default function Editor() {
         } else if (err instanceof Error && err.message) {
           say(err.message);
         } else {
-          say(`${opts.actionLabel} could not finish. Please retry or use Local Manual Mode below.`);
+          say(`${opts.actionLabel} could not finish. Please retry or use Manual (Free).`);
         }
       }
     },
@@ -837,14 +903,19 @@ export default function Editor() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${fileName}.${ext}`;
+      a.download = `dewatermarknow-repaired.${ext}`;
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setSaved(true);
+      trackEvent('export', {
+        format: exportFormat,
+        width: repairedCanvas.width,
+        height: repairedCanvas.height,
+        mode: lastCompletedMode,
+      });
       say(
-        `${exportFormat.toUpperCase()} download started (${repairedCanvas.width} × ${repairedCanvas.height} px).`,
+        `Saved dewatermarknow-repaired.${ext} (${repairedCanvas.width} × ${repairedCanvas.height} px).`,
       );
     } catch {
       say(`Could not create the ${exportFormat.toUpperCase()} file. Please retry.`);
@@ -871,12 +942,17 @@ export default function Editor() {
 
   const handleMaskCommit = useCallback((count: number) => {
     setSelectedPixels(count);
-    say(
-      count > 0
-        ? 'Selection updated. Add more areas or click Remove watermark.'
-        : 'Selection cleared.',
-    );
+    if (count > 0) {
+      setActiveTab('manual');
+      say('Area marked. Paint more or click Repair Selection.');
+    } else {
+      say('Selection cleared.');
+    }
   }, []);
+
+  const triggerFilePicker = () => {
+    fileInputRef.current?.click();
+  };
 
   const isRunning = phase === 'running';
   const isAiRemoving = isRunning && (runMode === 'ai_standard' || runMode === 'ai_pro_hd');
@@ -893,7 +969,7 @@ export default function Editor() {
       repairedCanvas &&
       (repairedCanvas.width > image.naturalWidth || repairedCanvas.height > image.naturalHeight),
   );
-  const dimsText = image ? `${outputW} × ${outputH} px${isHdOutput ? ' (HD)' : ''}` : '';
+  const dimsText = image ? `${outputW} × ${outputH} px${isHdOutput ? ' · HD' : ''}` : '';
 
   const aiConfigured = Boolean(aiStatus?.configured);
   const aiSignedIn = Boolean(aiStatus?.signedIn);
@@ -912,575 +988,753 @@ export default function Editor() {
     !aiGlobalLimited &&
     (Boolean(insufficientNotice) || aiBalance < selectedTierCost);
   const googleSignInHref = `/api/auth/google/start?returnTo=${encodeURIComponent(returnPath || '/')}`;
+  const isSplitCompareOn = Boolean(repairedCanvas) && compare < 100;
 
   return (
     <section
       id="tool"
-      className="workspace editor-workspace"
+      className={`studio-shell ${image ? 'is-workspace-active' : 'is-landing'}`}
       data-capability="repair-photo"
       data-operation="repair-photo"
       data-tool="repair-photo"
       data-state={phase}
-      onDragOver={(e) => e.preventDefault()}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!dragActive) setDragActive(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragActive(false);
+      }}
       onDrop={(e) => {
         e.preventDefault();
+        setDragActive(false);
         const f = e.dataTransfer.files[0];
-        if (f) void load(f);
+        if (f) void loadPhoto(f);
       }}
     >
-      <div className="editor-top-row">
-        <label className="file-picker-label">
-          <span>Open a photo</span>
-          <input
-            data-tool-input="photo"
-            name="photo"
-            type="file"
-            accept={acceptPhotos}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void load(f);
-            }}
-          />
-        </label>
-        {!image && (
-          <button type="button" className="quiet" onClick={() => void load(undefined, true)}>
-            Try an example
-          </button>
-        )}
-        {image && (
-          <div className="editor-dims" aria-label="Photo dimensions">
-            <span>{dimsText}</span>
-            {repairCount > 0 && (
-              <span className="pill-badge">
-                {repairCount} {repairCount === 1 ? 'edit' : 'edits'}
-              </span>
+      {/* Visually hidden native file input — preserves keyboard a11y & automation hooks with zero raw browser chrome */}
+      <input
+        ref={fileInputRef}
+        id="dewatermarknow-photo-input"
+        className="sr-only"
+        data-tool-input="photo"
+        name="photo"
+        type="file"
+        accept={acceptPhotos}
+        aria-label="Upload a JPEG, PNG, or WebP photo"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void loadPhoto(f);
+        }}
+      />
+
+      {/* ===== EMPTY / LANDING STATE ===== */}
+      {!image && phase !== 'loading' && (
+        <div className="studio-hero-grid">
+          <div className="studio-hero-left">
+            <div className="hero-eyebrow">
+              <span className="hero-eyebrow-dot" aria-hidden="true" />
+              <span>AI Auto Remove · Free On-Device Manual Mode</span>
+            </div>
+
+            <h1 className="hero-title">{heroTitle}</h1>
+            <p className="hero-lede">{heroText}</p>
+
+            <div
+              className={`studio-dropzone ${dragActive ? 'is-drag-over' : ''}`}
+              role="region"
+              aria-label="Upload photo dropzone"
+              onClick={triggerFilePicker}
+            >
+              <div className="dropzone-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points="17 8 12 3 7 8" strokeLinecap="round" strokeLinejoin="round" />
+                  <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <button
+                type="button"
+                className="dropzone-upload-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  triggerFilePicker();
+                }}
+              >
+                Upload Photo
+              </button>
+              <p className="dropzone-hint">
+                Drop an image here, or press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>V</kbd> to paste
+              </p>
+              <div className="dropzone-formats" aria-label="Supported formats">
+                <span>JPEG</span>
+                <span>PNG</span>
+                <span>WebP</span>
+              </div>
+            </div>
+
+            {phase === 'invalid' && (
+              <p role="alert" className="dropzone-error">
+                {message}
+              </p>
             )}
-            {selectedPixels > 0 && (
-              <span className="pill-badge pill-badge-mask">
-                {selectedPixels.toLocaleString('en-US')} px selected
-              </span>
-            )}
+
+            <div className="sample-strip" aria-label="Try a sample image">
+              <span className="sample-strip-label">No photo handy? Try one click:</span>
+              <div className="sample-cards-grid">
+                {SAMPLE_PHOTOS.map((sample) => (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    className="sample-card"
+                    data-sample-id={sample.id}
+                    onClick={() => void loadPhoto(undefined, sample)}
+                  >
+                    <img
+                      src={sample.thumb}
+                      alt={`${sample.label} example with ${sample.tag.toLowerCase()}`}
+                      width={160}
+                      height={100}
+                      className="sample-card-thumb"
+                      decoding="async"
+                    />
+                    <span className="sample-card-meta">
+                      <strong>{sample.label}</strong>
+                      <small>{sample.tag}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-        )}
-      </div>
 
-      {!image && (
-        <p className="editor-intro">
-          Choose, drop, or paste a JPEG, PNG, or WebP photo. Use unlimited free Local Manual Mode
-          (0 credits, on-device) or one-click AI Auto Remove (Standard 1 credit, Pro HD 3 credits)
-          and HD Upscale (1 credit).
-        </p>
+          <div className="studio-hero-right">
+            <HeroBeforeAfter />
+          </div>
+        </div>
       )}
 
-      {example && (
-        <p className="credit">
-          Example:{' '}
-          <a href="https://commons.wikimedia.org/wiki/File:Coffee_cup.jpg">Coffee cup by Egien</a> ·{' '}
-          <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>. Resized with a
-          practice mark added.
-        </p>
+      {/* ===== LOADING TRANSITION ===== */}
+      {phase === 'loading' && (
+        <div className="studio-loading-card" role="status" aria-live="polite">
+          <span className="studio-spinner" aria-hidden="true" />
+          <span>Opening photo in studio…</span>
+        </div>
       )}
 
+      {/* ===== ACTIVE STUDIO WORKSPACE MODE ===== */}
       {image && (
-        <>
-          <div className="ai-auto-panel" data-ai-auto-panel="" data-ai-configured={String(aiConfigured)}>
-            <div className="ai-auto-header">
-              <div className="ai-auto-heading">
-                <span className="ai-auto-title">AI Auto Remove &amp; HD</span>
-                {aiStatus === null ? (
-                  <span className="pill-badge ai-pill-muted" data-ai-credits-badge="">
-                    Checking credits…
-                  </span>
-                ) : !aiConfigured ? (
-                  <span className="pill-badge ai-pill-muted" data-ai-credits-badge="">
-                    Coming soon
-                  </span>
-                ) : !aiSignedIn ? (
-                  <span className="pill-badge" data-ai-credits-badge="">
-                    {formatCredits(signupCredits)} free with Google
-                  </span>
-                ) : aiGlobalLimited ? (
-                  <span className="pill-badge ai-pill-warn" data-ai-credits-badge="">
-                    Daily capacity reached
-                  </span>
-                ) : (
+        <div className="studio-workspace" data-studio-workspace="active">
+          <h1 className="sr-only">{heroTitle}</h1>
+
+          {/* Compact Studio Top Bar */}
+          <div className="studio-topbar">
+            <div className="studio-topbar-left">
+              <button
+                type="button"
+                className="studio-ghost-btn"
+                disabled={isRunning}
+                onClick={() => void loadPhoto()}
+              >
+                ← New photo
+              </button>
+              <button
+                type="button"
+                className="studio-ghost-btn"
+                disabled={isRunning}
+                onClick={triggerFilePicker}
+              >
+                Replace
+              </button>
+            </div>
+
+            <div className="studio-topbar-center" aria-label="Photo details">
+              <span className="studio-dims-chip">{dimsText}</span>
+              {repairCount > 0 && (
+                <span className="pill-badge">
+                  {repairCount} {repairCount === 1 ? 'edit' : 'edits'}
+                </span>
+              )}
+              {selectedPixels > 0 && (
+                <span className="pill-badge pill-badge-mask">
+                  {selectedPixels.toLocaleString('en-US')} px marked
+                </span>
+              )}
+            </div>
+
+            <div className="studio-topbar-right">
+              {aiStatus === null ? (
+                <span className="pill-badge ai-pill-muted" data-ai-credits-badge="">
+                  Checking credits…
+                </span>
+              ) : !aiConfigured ? (
+                <span className="pill-badge ai-pill-muted" data-ai-credits-badge="">
+                  Local Free Mode
+                </span>
+              ) : !aiSignedIn ? (
+                <a
+                  href={googleSignInHref}
+                  className="studio-credits-cta"
+                  data-ai-google-signin=""
+                  data-ai-credits-badge=""
+                >
+                  Sign in · {signupCredits} free credits
+                </a>
+              ) : (
+                <div className="studio-balance-wrap">
                   <span
                     className={`pill-badge ${aiBalance <= 0 ? 'ai-pill-warn' : ''}`}
                     data-ai-credits-badge=""
                   >
-                    {formatCredits(aiBalance)} left
+                    {formatCredits(aiBalance)}
                   </span>
-                )}
-              </div>
-
-              {aiConfigured && (
-                <div className="ai-header-links">
-                  {!aiSignedIn ? (
-                    <a href={googleSignInHref} className="ai-inline-link" data-ai-google-signin="">
-                      Sign in for {signupCredits} free credits
-                    </a>
-                  ) : (
-                    <a href="/pricing/" className="ai-inline-link">
-                      Get credit packs
-                    </a>
-                  )}
+                  <a
+                    href="/pricing/"
+                    className="studio-topup-link"
+                    onClick={() => trackEvent('upgrade_click', { source: 'studio_topbar' })}
+                  >
+                    Get credits
+                  </a>
                 </div>
               )}
             </div>
+          </div>
 
-            <div className="ai-controls-grid">
-              <div
-                className="ai-tier-selector"
-                role="radiogroup"
-                aria-label="AI removal quality tier"
-                data-ai-tier-selector=""
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={aiTier === 'standard'}
-                  data-ai-tier="standard"
-                  disabled={isRunning}
-                  className={`ai-tier-option ${aiTier === 'standard' ? 'is-selected' : ''}`}
-                  onClick={() => {
-                    setAiTier('standard');
-                    setInsufficientNotice(null);
-                  }}
-                >
-                  <span className="ai-tier-top">
-                    <strong>Standard</strong>
-                    <span className="ai-tier-cost">{formatCredits(standardCost)}</span>
-                  </span>
-                  <span className="ai-tier-desc">Fast watermark removal + clarity (up to 1024 px)</span>
-                </button>
+          {/* Two-Column Desktop Split: Canvas Left (~70%) + Fixed Sidebar Right (340px) */}
+          <div className="studio-split">
+            {/* LEFT: Main Canvas + Floating Bottom Controls */}
+            <div className="studio-canvas-col">
+              <EditorCanvas
+                originalImage={image}
+                repairedCanvas={repairedCanvas}
+                mask={maskRef.current}
+                maskRevision={maskRevision}
+                tool={tool}
+                brushSize={brushSize}
+                zoom={zoom}
+                pan={pan}
+                compare={compare}
+                holdingOriginal={holdingOriginal}
+                locked={isRunning}
+                progress={progress}
+                progressLabel={progressLabel}
+                onCancelRepair={handleCancelRepair}
+                onStrokeStart={pushUndoSnapshot}
+                onMaskCommit={handleMaskCommit}
+                onCompareChange={setCompare}
+                onZoomChange={handleZoomChange}
+                onPanChange={setPan}
+              />
 
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={aiTier === 'pro_hd'}
-                  data-ai-tier="pro_hd"
-                  disabled={isRunning}
-                  className={`ai-tier-option ${aiTier === 'pro_hd' ? 'is-selected' : ''}`}
-                  onClick={() => {
-                    setAiTier('pro_hd');
-                    setInsufficientNotice(null);
-                  }}
-                >
-                  <span className="ai-tier-top">
-                    <strong>Pro HD</strong>
-                    <span className="ai-tier-cost">{formatCredits(proCost)}</span>
-                  </span>
-                  <span className="ai-tier-desc">
-                    Complex watermarks + true HD upscale (up to 2048 px)
-                  </span>
-                </button>
-              </div>
-
-              <div className="ai-auto-actions">
-                <button
-                  type="button"
-                  className="ai-cta"
-                  data-ai-auto-remove=""
-                  disabled={aiControlsLocked}
-                  onClick={handleAiAutoRemove}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 3 9.5 9.5 3 12l6.5 2.5L12 21l2.5-6.5L21 12l-6.5-2.5L12 3Z" />
-                  </svg>
-                  <span>
-                    {isAiRemoving
-                      ? `${progressLabel || 'Working…'} ${Math.round(progress * 100)}%`
-                      : !aiConfigured && aiStatus !== null
-                        ? 'AI Auto Remove (Coming soon)'
-                        : `AI Auto Remove (${formatCredits(selectedTierCost)})`}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className="ai-upscale-cta"
-                  data-ai-upscale=""
-                  disabled={aiControlsLocked}
-                  onClick={handleAiUpscale}
-                  title="Upscale the current canvas image to crisp HD resolution"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                  >
-                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                  </svg>
-                  <span>
-                    {isAiUpscaling
-                      ? `Enhancing to HD… ${Math.round(progress * 100)}%`
-                      : `HD Upscale (${formatCredits(upscaleCost)})`}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {runMode === 'ai_pro_hd' && isRunning && (
-              <div className="ai-stage-stepper" role="status" aria-live="polite" data-pro-hd-stages="">
-                <span className={`ai-stage-step ${proHdStage === 'queued' ? 'is-current' : 'is-done'}`}>
-                  1. Queued…
-                </span>
-                <span className="ai-stage-arrow" aria-hidden="true">→</span>
-                <span
-                  className={`ai-stage-step ${
-                    proHdStage === 'removing'
-                      ? 'is-current'
-                      : proHdStage === 'upscaling'
-                        ? 'is-done'
-                        : ''
-                  }`}
-                >
-                  2. Removing watermark…
-                </span>
-                <span className="ai-stage-arrow" aria-hidden="true">→</span>
-                <span className={`ai-stage-step ${proHdStage === 'upscaling' ? 'is-current' : ''}`}>
-                  3. Enhancing to HD…
-                </span>
-              </div>
-            )}
-
-            <p className="ai-privacy-note">
-              {!aiConfigured && aiStatus !== null ? (
-                <>
-                  <strong>Coming soon:</strong> Cloud AI tools are not enabled yet — free Local
-                  Manual Mode below is ready right now.{' '}
-                </>
-              ) : null}
-              Local Manual Mode stays 100% on your device (0 credits, unlimited). AI Auto Remove and
-              HD Upscale send the image to our cloud AI service only when you click.
-            </p>
-
-            {showAiSignIn && aiConfigured && !aiSignedIn && (
-              <div className="ai-signin-box" role="region" aria-label="Sign in for AI credits">
-                <p>
-                  Sign in with Google to receive <strong>{formatCredits(signupCredits)} free</strong>{' '}
-                  for one-click AI watermark removal and HD upscale — no brushing needed. Prefer zero
-                  uploads? Free Local Manual Mode below requires no sign-in and has no limit.
-                </p>
-                <div className="actions">
-                  <a href={googleSignInHref} className="ai-signin-link" data-ai-google-signin="">
-                    Sign in with Google
-                  </a>
+              {/* Floating / Docked Canvas Control Bar */}
+              <div className="studio-canvas-bar" role="toolbar" aria-label="Canvas view and history">
+                <div className="tool-group" role="group" aria-label="Zoom controls">
                   <button
                     type="button"
-                    className="quiet"
-                    onClick={() => setShowAiSignIn(false)}
+                    className="tool-btn icon-only"
+                    disabled={zoom <= 0.5 || isRunning}
+                    onClick={() => handleZoomStep(-0.25)}
+                    aria-label="Zoom out"
+                    title="Zoom out"
                   >
-                    Use Local Manual Mode instead
+                    −
+                  </button>
+                  <span className="zoom-readout" aria-live="polite">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    className="tool-btn icon-only"
+                    disabled={zoom >= 4 || isRunning}
+                    onClick={() => handleZoomStep(0.25)}
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    className="tool-btn"
+                    disabled={isRunning || (zoom === 1 && pan.x === 0 && pan.y === 0)}
+                    onClick={handleFit}
+                    title="Fit to screen"
+                  >
+                    Fit
+                  </button>
+                </div>
+
+                {repairedCanvas && (
+                  <div className="tool-group compare-inline-group" role="group" aria-label="Before and after compare">
+                    <button
+                      type="button"
+                      className={`tool-btn ${isSplitCompareOn ? 'is-active' : ''}`}
+                      aria-pressed={isSplitCompareOn}
+                      disabled={isRunning}
+                      onClick={() => setCompare(isSplitCompareOn ? 100 : 50)}
+                    >
+                      Split compare
+                    </button>
+                    {isSplitCompareOn && (
+                      <input
+                        data-compare=""
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={compare}
+                        disabled={isRunning}
+                        aria-label="Before and after split position"
+                        aria-valuetext={`${compare}% repaired view`}
+                        className="compact-compare-slider"
+                        onChange={(e) => setCompare(+e.target.value)}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      className={`tool-btn ${holdingOriginal ? 'is-active' : ''}`}
+                      disabled={isRunning}
+                      onPointerDown={(e) => {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        setHoldingOriginal(true);
+                      }}
+                      onPointerUp={() => setHoldingOriginal(false)}
+                      onPointerCancel={() => setHoldingOriginal(false)}
+                      onKeyDown={(e) => {
+                        if (e.key === ' ' || e.key === 'Enter') setHoldingOriginal(true);
+                      }}
+                      onKeyUp={() => setHoldingOriginal(false)}
+                      onBlur={() => setHoldingOriginal(false)}
+                    >
+                      Hold original
+                    </button>
+                  </div>
+                )}
+
+                <div className="tool-group history-group" role="group" aria-label="History">
+                  <button
+                    type="button"
+                    className="tool-btn"
+                    disabled={!canUndo}
+                    onClick={handleUndo}
+                    title="Undo (Cmd/Ctrl+Z)"
+                  >
+                    Undo
+                  </button>
+                  <button
+                    type="button"
+                    className="tool-btn"
+                    disabled={!canRedo}
+                    onClick={handleRedo}
+                    title="Redo (Cmd/Ctrl+Shift+Z)"
+                  >
+                    Redo
+                  </button>
+                  <button
+                    type="button"
+                    className="tool-btn"
+                    disabled={!canReset}
+                    onClick={handleResetOriginal}
+                    title="Reset to original photo"
+                  >
+                    Reset
                   </button>
                 </div>
               </div>
-            )}
-
-            {showLowCreditBanner && (
-              <div
-                className="ai-signin-box ai-credits-warn-box"
-                role="region"
-                aria-label="Not enough credits"
-                data-ai-insufficient-credits=""
-              >
-                <p>
-                  {insufficientNotice
-                    ? `${insufficientNotice.actionLabel} requires ${formatCredits(insufficientNotice.required)}, and you currently have ${formatCredits(insufficientNotice.balance)} left.`
-                    : `${aiTier === 'pro_hd' ? 'Pro HD' : 'Standard'} requires ${formatCredits(selectedTierCost)}, and you have ${formatCredits(aiBalance)} left.`}{' '}
-                  Credits never expire, and Local Manual Mode below remains free and unlimited.
-                </p>
-                <div className="actions">
-                  <a href="/pricing/" className="ai-signin-link">
-                    View credit packs
-                  </a>
-                  {aiTier === 'pro_hd' && aiBalance >= standardCost && (
-                    <button
-                      type="button"
-                      className="quiet"
-                      onClick={() => {
-                        setAiTier('standard');
-                        setInsufficientNotice(null);
-                      }}
-                    >
-                      Switch to Standard ({formatCredits(standardCost)})
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="local-mode-header">
-            <span className="local-mode-title">Local Manual Mode</span>
-            <span className="pill-badge">Free · 0 credits · Unlimited · On-device</span>
-          </div>
-
-          <div className="editor-toolbar" role="toolbar" aria-label="Editor tools">
-            <div className="tool-group" role="group" aria-label="Selection mode">
-              <button
-                type="button"
-                className={`tool-btn ${tool === 'brush' ? 'is-active' : ''}`}
-                aria-pressed={tool === 'brush'}
-                disabled={isRunning}
-                onClick={() => setTool('brush')}
-                title="Brush tool (B)"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
-                  <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
-                </svg>
-                <span>Brush</span>
-              </button>
-              <button
-                type="button"
-                className={`tool-btn ${tool === 'eraser' ? 'is-active' : ''}`}
-                aria-pressed={tool === 'eraser'}
-                disabled={isRunning}
-                onClick={() => setTool('eraser')}
-                title="Eraser tool (E)"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
-                  <path d="M22 21H7" />
-                  <path d="m5 11 9 9" />
-                </svg>
-                <span>Eraser</span>
-              </button>
-              <button
-                type="button"
-                className={`tool-btn ${tool === 'rect' ? 'is-active' : ''}`}
-                aria-pressed={tool === 'rect'}
-                disabled={isRunning}
-                onClick={() => setTool('rect')}
-                title="Rectangle selection (R)"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2" strokeDasharray="4 2" />
-                </svg>
-                <span>Rectangle</span>
-              </button>
-              <button
-                type="button"
-                className={`tool-btn ${tool === 'pan' ? 'is-active' : ''}`}
-                aria-pressed={tool === 'pan'}
-                disabled={isRunning}
-                onClick={() => setTool('pan')}
-                title="Pan canvas (H or hold Space)"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M18 11V6a2 2 0 0 0-4 0" />
-                  <path d="M14 10V4a2 2 0 0 0-4 0v6" />
-                  <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
-                  <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
-                </svg>
-                <span>Pan</span>
-              </button>
             </div>
 
-            {(tool === 'brush' || tool === 'eraser') && (
-              <label className="brush-size-control">
-                <span className="control-label">Size</span>
-                <input
-                  type="range"
-                  min={8}
-                  max={80}
-                  step={1}
-                  value={brushSize}
-                  disabled={isRunning}
-                  aria-label="Brush size in pixels"
-                  onChange={(e) => setBrushSize(Number(e.target.value))}
-                />
-                <span className="control-value">{brushSize} px</span>
-              </label>
-            )}
-
-            <div className="tool-group" role="group" aria-label="History and selection">
-              <button
-                type="button"
-                className="tool-btn"
-                disabled={selectedPixels === 0 || isRunning}
-                onClick={handleClearSelection}
-                title="Clear current selection mask"
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                className="tool-btn"
-                disabled={!canUndo}
-                onClick={handleUndo}
-                title="Undo (Cmd/Ctrl+Z)"
-              >
-                Undo
-              </button>
-              <button
-                type="button"
-                className="tool-btn"
-                disabled={!canRedo}
-                onClick={handleRedo}
-                title="Redo (Cmd/Ctrl+Shift+Z)"
-              >
-                Redo
-              </button>
-              <button
-                type="button"
-                className="tool-btn"
-                disabled={!canReset}
-                onClick={handleResetOriginal}
-                title="Reset photo to original"
-              >
-                Reset
-              </button>
-            </div>
-
-            <div className="tool-group zoom-group" role="group" aria-label="Zoom controls">
-              <button
-                type="button"
-                className="tool-btn icon-only"
-                disabled={zoom <= 0.5 || isRunning}
-                onClick={() => handleZoomStep(-0.25)}
-                aria-label="Zoom out"
-                title="Zoom out"
-              >
-                −
-              </button>
-              <span className="zoom-readout" aria-live="polite">
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                type="button"
-                className="tool-btn icon-only"
-                disabled={zoom >= 4 || isRunning}
-                onClick={() => handleZoomStep(0.25)}
-                aria-label="Zoom in"
-                title="Zoom in"
-              >
-                +
-              </button>
-              <button
-                type="button"
-                className="tool-btn"
-                disabled={isRunning || (zoom === 1 && pan.x === 0 && pan.y === 0)}
-                onClick={handleFit}
-                title="Fit photo to screen"
-              >
-                Fit
-              </button>
-            </div>
-          </div>
-
-          <EditorCanvas
-            originalImage={image}
-            repairedCanvas={repairedCanvas}
-            mask={maskRef.current}
-            maskRevision={maskRevision}
-            tool={tool}
-            brushSize={brushSize}
-            zoom={zoom}
-            pan={pan}
-            compare={compare}
-            holdingOriginal={holdingOriginal}
-            locked={isRunning}
-            progress={progress}
-            progressLabel={progressLabel}
-            onCancelRepair={handleCancelRepair}
-            onStrokeStart={pushUndoSnapshot}
-            onMaskCommit={handleMaskCommit}
-            onCompareChange={setCompare}
-            onZoomChange={handleZoomChange}
-            onPanChange={setPan}
-          />
-
-          <p className="editor-hint">
-            Tip: Paint or draw multiple areas before clicking Remove watermark. Scroll to zoom, hold
-            Space to pan, and press Cmd/Ctrl+Z to undo.
-          </p>
-
-          <div className="editor-footer-bar">
-            <div className="actions primary-actions">
-              <button
-                type="button"
-                className="primary-cta"
-                disabled={selectedPixels === 0 || isRunning}
-                onClick={() => void handleRepair()}
-              >
-                {isLocalRunning ? `Repairing… ${Math.round(progress * 100)}%` : 'Remove watermark'}
-              </button>
-            </div>
-
-            {repairedCanvas && (
-              <div className="compare-bar">
-                <label className="compare-slider-label">
-                  <span>Before / After</span>
-                  <input
-                    data-compare=""
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={compare}
-                    disabled={isRunning}
-                    aria-valuetext={`${compare}% repaired view`}
-                    onChange={(e) => setCompare(+e.target.value)}
-                  />
-                  <span className="control-value">{compare}%</span>
-                </label>
+            {/* RIGHT: Fixed 340px Control Sidebar */}
+            <aside className="studio-sidebar" aria-label="Watermark removal controls">
+              {/* Two-Tab Segmented Switcher */}
+              <div className="studio-tabs" role="tablist" aria-label="Removal mode">
                 <button
                   type="button"
-                  className={`tool-btn hold-compare-btn ${holdingOriginal ? 'is-active' : ''}`}
-                  disabled={isRunning}
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    setHoldingOriginal(true);
-                  }}
-                  onPointerUp={() => setHoldingOriginal(false)}
-                  onPointerCancel={() => setHoldingOriginal(false)}
-                  onKeyDown={(e) => {
-                    if (e.key === ' ' || e.key === 'Enter') setHoldingOriginal(true);
-                  }}
-                  onKeyUp={() => setHoldingOriginal(false)}
-                  onBlur={() => setHoldingOriginal(false)}
+                  role="tab"
+                  id="tab-ai-auto"
+                  aria-selected={activeTab === 'ai'}
+                  aria-controls="panel-ai-auto"
+                  className={`studio-tab ${activeTab === 'ai' ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab('ai')}
                 >
-                  Hold to compare original
+                  <span>AI Auto</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-manual-free"
+                  aria-selected={activeTab === 'manual'}
+                  aria-controls="panel-manual-free"
+                  className={`studio-tab ${activeTab === 'manual' ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab('manual')}
+                >
+                  <span>Manual</span>
+                  <span className="tab-free-tag">Free</span>
                 </button>
               </div>
-            )}
-          </div>
 
-          {repairedCanvas && (
-            <div className="export-bar" aria-label="Export options">
-              <div className="export-controls">
-                <div className="format-group" role="group" aria-label="Export format">
-                  {(['png', 'jpeg', 'webp'] as const).map((fmt) => (
-                    <button
-                      key={fmt}
-                      type="button"
-                      className={`tool-btn ${exportFormat === fmt ? 'is-active' : ''}`}
-                      aria-pressed={exportFormat === fmt}
-                      disabled={isRunning}
-                      onClick={() => handleFormatChange(fmt)}
+              <div className="studio-panel-body">
+                {/* TAB 1: AI AUTO */}
+                {activeTab === 'ai' && (
+                  <div
+                    id="panel-ai-auto"
+                    role="tabpanel"
+                    aria-labelledby="tab-ai-auto"
+                    className="studio-panel-stack"
+                    data-ai-auto-panel=""
+                    data-ai-configured={String(aiConfigured)}
+                  >
+                    <div
+                      className="ai-tier-stack"
+                      role="radiogroup"
+                      aria-label="AI removal tier"
+                      data-ai-tier-selector=""
                     >
-                      {fmt === 'png' ? 'PNG (Lossless)' : fmt.toUpperCase()}
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={aiTier === 'standard'}
+                        data-ai-tier="standard"
+                        disabled={isRunning}
+                        className={`ai-tier-option ${aiTier === 'standard' ? 'is-selected' : ''}`}
+                        onClick={() => {
+                          setAiTier('standard');
+                          setInsufficientNotice(null);
+                        }}
+                      >
+                        <span className="ai-tier-top">
+                          <strong>Standard</strong>
+                          <span className="ai-tier-cost">{formatCredits(standardCost)}</span>
+                        </span>
+                        <span className="ai-tier-desc">
+                          Fast one-click watermark removal (up to 1024 px)
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={aiTier === 'pro_hd'}
+                        data-ai-tier="pro_hd"
+                        disabled={isRunning}
+                        className={`ai-tier-option ${aiTier === 'pro_hd' ? 'is-selected' : ''}`}
+                        onClick={() => {
+                          setAiTier('pro_hd');
+                          setInsufficientNotice(null);
+                        }}
+                      >
+                        <span className="ai-tier-top">
+                          <strong>Pro HD</strong>
+                          <span className="ai-tier-cost">{formatCredits(proCost)} · +HD</span>
+                        </span>
+                        <span className="ai-tier-desc">
+                          Complex overlays + crisp 2× HD upscale (up to 2048 px)
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="studio-cta-stack">
+                      <button
+                        type="button"
+                        className="ai-cta studio-full-btn"
+                        data-ai-auto-remove=""
+                        disabled={aiControlsLocked}
+                        onClick={handleAiAutoRemove}
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 3 9.5 9.5 3 12l6.5 2.5L12 21l2.5-6.5L21 12l-6.5-2.5L12 3Z" />
+                        </svg>
+                        <span>
+                          {isAiRemoving
+                            ? `${progressLabel || 'Working…'} ${Math.round(progress * 100)}%`
+                            : !aiConfigured && aiStatus !== null
+                              ? 'AI Auto Remove (Coming soon)'
+                              : `Remove Watermark · ${formatCredits(selectedTierCost)}`}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="ai-upscale-cta studio-full-btn"
+                        data-ai-upscale=""
+                        disabled={aiControlsLocked}
+                        onClick={handleAiUpscale}
+                        title="Upscale the current image to crisp HD resolution"
+                      >
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          aria-hidden="true"
+                        >
+                          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                        </svg>
+                        <span>
+                          {isAiUpscaling
+                            ? `Enhancing to HD… ${Math.round(progress * 100)}%`
+                            : `HD Upscale (${formatCredits(upscaleCost)})`}
+                        </span>
+                      </button>
+                    </div>
+
+                    {runMode === 'ai_pro_hd' && isRunning && (
+                      <div className="ai-stage-stepper" role="status" aria-live="polite" data-pro-hd-stages="">
+                        <span className={`ai-stage-step ${proHdStage === 'queued' ? 'is-current' : 'is-done'}`}>
+                          1. Queued
+                        </span>
+                        <span className="ai-stage-arrow" aria-hidden="true">→</span>
+                        <span
+                          className={`ai-stage-step ${
+                            proHdStage === 'removing'
+                              ? 'is-current'
+                              : proHdStage === 'upscaling'
+                                ? 'is-done'
+                                : ''
+                          }`}
+                        >
+                          2. Removing
+                        </span>
+                        <span className="ai-stage-arrow" aria-hidden="true">→</span>
+                        <span className={`ai-stage-step ${proHdStage === 'upscaling' ? 'is-current' : ''}`}>
+                          3. HD Upscale
+                        </span>
+                      </div>
+                    )}
+
+                    {showAiSignIn && aiConfigured && !aiSignedIn && (
+                      <div className="ai-signin-box" role="region" aria-label="Sign in for AI credits">
+                        <p>
+                          Sign in with Google for <strong>{formatCredits(signupCredits)} free</strong>.
+                          Need zero uploads? Switch to <strong>Manual (Free)</strong>.
+                        </p>
+                        <div className="studio-inline-actions">
+                          <a href={googleSignInHref} className="ai-signin-link" data-ai-google-signin="">
+                            Sign in with Google
+                          </a>
+                          <button
+                            type="button"
+                            className="quiet"
+                            onClick={() => {
+                              setShowAiSignIn(false);
+                              setActiveTab('manual');
+                            }}
+                          >
+                            Use Manual (Free)
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {showLowCreditBanner && (
+                      <div
+                        className="ai-signin-box ai-credits-warn-box"
+                        role="region"
+                        aria-label="Not enough credits"
+                        data-ai-insufficient-credits=""
+                      >
+                        <p>
+                          Needs {formatCredits(insufficientNotice?.required ?? selectedTierCost)}; you
+                          have {formatCredits(insufficientNotice?.balance ?? aiBalance)} left.
+                        </p>
+                        <div className="studio-inline-actions">
+                          <a
+                            href="/pricing/"
+                            className="ai-signin-link"
+                            onClick={() => trackEvent('upgrade_click', { source: 'low_credits_banner' })}
+                          >
+                            Get credit packs
+                          </a>
+                          {aiTier === 'pro_hd' && aiBalance >= standardCost && (
+                            <button
+                              type="button"
+                              className="quiet"
+                              onClick={() => {
+                                setAiTier('standard');
+                                setInsufficientNotice(null);
+                              }}
+                            >
+                              Use Standard ({formatCredits(standardCost)})
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    <p className="ai-privacy-note">
+                      Images are sent to cloud AI only when you click Remove or Upscale. Failed jobs
+                      refund credits automatically.
+                    </p>
+                  </div>
+                )}
+
+                {/* TAB 2: MANUAL (FREE) */}
+                {activeTab === 'manual' && (
+                  <div
+                    id="panel-manual-free"
+                    role="tabpanel"
+                    aria-labelledby="tab-manual-free"
+                    className="studio-panel-stack"
+                  >
+                    <div className="manual-free-pill">
+                      <span>Free · On-device · Unlimited</span>
+                    </div>
+
+                    <div className="manual-tools-grid" role="group" aria-label="Selection tools">
+                      <button
+                        type="button"
+                        className={`manual-tool-card ${tool === 'brush' ? 'is-active' : ''}`}
+                        aria-pressed={tool === 'brush'}
+                        disabled={isRunning}
+                        onClick={() => setTool('brush')}
+                        title="Brush tool (B)"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                          <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
+                          <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
+                        </svg>
+                        <span>Brush</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`manual-tool-card ${tool === 'eraser' ? 'is-active' : ''}`}
+                        aria-pressed={tool === 'eraser'}
+                        disabled={isRunning}
+                        onClick={() => setTool('eraser')}
+                        title="Eraser tool (E)"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                          <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
+                          <path d="M22 21H7" />
+                          <path d="m5 11 9 9" />
+                        </svg>
+                        <span>Eraser</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`manual-tool-card ${tool === 'rect' ? 'is-active' : ''}`}
+                        aria-pressed={tool === 'rect'}
+                        disabled={isRunning}
+                        onClick={() => setTool('rect')}
+                        title="Rectangle selection (R)"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                          <rect x="3" y="5" width="18" height="14" rx="2" strokeDasharray="4 2" />
+                        </svg>
+                        <span>Rectangle</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`manual-tool-card ${tool === 'pan' ? 'is-active' : ''}`}
+                        aria-pressed={tool === 'pan'}
+                        disabled={isRunning}
+                        onClick={() => setTool('pan')}
+                        title="Pan canvas (H or hold Space)"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                          <path d="M18 11V6a2 2 0 0 0-4 0" />
+                          <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+                          <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+                          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+                        </svg>
+                        <span>Pan</span>
+                      </button>
+                    </div>
+
+                    {(tool === 'brush' || tool === 'eraser') && (
+                      <div className="sidebar-slider-block">
+                        <div className="sidebar-slider-head">
+                          <label htmlFor="studio-brush-size">Brush size</label>
+                          <span className="control-value">{brushSize} px</span>
+                        </div>
+                        <input
+                          id="studio-brush-size"
+                          type="range"
+                          min={8}
+                          max={80}
+                          step={1}
+                          value={brushSize}
+                          disabled={isRunning}
+                          aria-label="Brush size in pixels"
+                          onChange={(e) => setBrushSize(Number(e.target.value))}
+                        />
+                      </div>
+                    )}
+
+                    <div className="manual-selection-row">
+                      <span className="manual-selection-count">
+                        {selectedPixels > 0
+                          ? `${selectedPixels.toLocaleString('en-US')} px selected`
+                          : 'Paint or box over a mark on the photo'}
+                      </span>
+                      <button
+                        type="button"
+                        className="studio-clear-btn"
+                        disabled={selectedPixels === 0 || isRunning}
+                        onClick={handleClearSelection}
+                      >
+                        Clear selection
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="primary-cta studio-full-btn"
+                      data-manual-repair=""
+                      disabled={selectedPixels === 0 || isRunning}
+                      onClick={() => void handleRepair()}
+                    >
+                      {isLocalRunning
+                        ? `Repairing… ${Math.round(progress * 100)}%`
+                        : 'Repair Selection'}
                     </button>
-                  ))}
+
+                    <p className="ai-privacy-note">
+                      Runs 100% locally in your browser with zero uploads. Scroll to zoom, hold Space
+                      to pan, and press ⌘/Ctrl+Z to undo.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Pinned Bottom Export Section */}
+              <div className="studio-export-footer" aria-label="Export options">
+                <div className="export-row-head">
+                  <span className="export-label">Export</span>
+                  <div className="format-segmented" role="group" aria-label="Export format">
+                    {(['png', 'jpeg', 'webp'] as const).map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        className={`format-pill ${exportFormat === fmt ? 'is-active' : ''}`}
+                        aria-pressed={exportFormat === fmt}
+                        disabled={isRunning}
+                        onClick={() => handleFormatChange(fmt)}
+                      >
+                        {fmt.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {exportFormat !== 'png' && (
-                  <label className="quality-control">
-                    <span className="control-label">Quality</span>
+                  <div className="sidebar-slider-block is-compact">
+                    <div className="sidebar-slider-head">
+                      <label htmlFor="studio-export-quality">Quality</label>
+                      <span className="control-value">{exportQuality}%</span>
+                    </div>
                     <input
+                      id="studio-export-quality"
                       type="range"
                       min={50}
                       max={100}
@@ -1490,36 +1744,40 @@ export default function Editor() {
                       aria-label={`${exportFormat.toUpperCase()} export quality`}
                       onChange={(e) => setExportQuality(Number(e.target.value))}
                     />
-                    <span className="control-value">{exportQuality}%</span>
-                  </label>
+                  </div>
                 )}
 
-                <span className="export-dims">{dimsText}</span>
+                <button
+                  type="button"
+                  className="primary-cta download-cta studio-full-btn"
+                  data-download-photo=""
+                  disabled={!repairedCanvas || isRunning}
+                  onClick={() => void handleDownload()}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
+                    <polyline points="7 10 12 15 17 10" strokeLinecap="round" strokeLinejoin="round" />
+                    <line x1="12" y1="15" x2="12" y2="3" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span>Download Photo ({exportFormat.toUpperCase()})</span>
+                </button>
+
+                <p role="status" className="studio-status-line">
+                  {message}
+                </p>
               </div>
+            </aside>
+          </div>
 
-              <button
-                type="button"
-                className="primary-cta download-cta"
-                disabled={isRunning}
-                onClick={() => void handleDownload()}
-              >
-                Download {exportFormat.toUpperCase()}
-              </button>
-            </div>
+          {activeSample?.attribution && (
+            <p className="credit studio-sample-credit">
+              Example photo:{' '}
+              <a href="https://commons.wikimedia.org/wiki/File:Coffee_cup.jpg">Coffee cup by Egien</a> ·{' '}
+              <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a> (resized with a
+              practice mark added).
+            </p>
           )}
-        </>
-      )}
-
-      <p role="status" className="editor-status">
-        {message}
-      </p>
-
-      {saved && (
-        <p>
-          Need one-click AI removal or HD upscaling for more photos?{' '}
-          <a href="/pricing/">Compare credit packs</a> or{' '}
-          <a href="#batch-workspace">review a local batch</a>.
-        </p>
+        </div>
       )}
     </section>
   );

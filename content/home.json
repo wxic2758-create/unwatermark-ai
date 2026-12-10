@@ -1,8 +1,8 @@
 {
-  "title": "RemoveImageWatermark: Free Photo Repair | unwatermark.ai",
-  "description": "Remove an image watermark for free. Repair the area you choose, compare the result and save a copy, with no upload.",
+  "title": "Remove Watermarks from Images Free | DeWatermarkNow",
+  "description": "Remove image watermarks in seconds with DeWatermarkNow. Use free unlimited on-device manual repair or one-click AI Auto Remove & HD Upscale.",
   "h1": "Remove Image Watermarks",
-  "heroText": "Remove an image watermark for free with unwatermark.ai. Work on one photo at a time with no upload and no account.",
+  "heroText": "Clean watermarks, logos, and date stamps from photos you own. Choose one-click AI Auto Remove or unlimited free on-device manual repair—no sign-up required to start.",
   "ctas": [
     {
       "label": "Open a photo",
@@ -124,7 +124,7 @@
     },
     {
       "question": "Who runs this tool?",
-      "answer": "unwatermark.ai is an independent site run by its owner. For a question about a repair that didn’t turn out as expected, [contact support](/contact/) with the file format and a description of where the mark sits."
+      "answer": "DeWatermarkNow is an independent site run by its owner. For a question about a repair that didn’t turn out as expected, [contact support](/contact/) with the file format and a description of where the mark sits."
     }
   ],
   "schema": {
@@ -132,9 +132,9 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "unwatermark.ai",
+        "name": "DeWatermarkNow",
         "applicationCategory": "MultimediaApplication",
-        "url": "https://site.example/",
+        "url": "https://dewatermarknow.com/",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -173,7 +173,7 @@
             "name": "Who runs this tool?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "unwatermark.ai is an independent site run by its owner. For a question about a repair that didn’t turn out as expected, contact support with the file format and a description of where the mark sits."
+              "text": "DeWatermarkNow is an independent site run by its owner. For a question about a repair that didn’t turn out as expected, contact support with the file format and a description of where the mark sits."
             }
           }
         ]

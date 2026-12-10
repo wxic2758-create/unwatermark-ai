@@ -1,8 +1,8 @@
 {
-  "title": "Privacy Policy — unwatermark.ai",
-  "description": "Privacy Policy for unwatermark.ai: data practices, commitments, and how to reach the operator.",
+  "title": "Privacy Policy | DeWatermarkNow",
+  "description": "Privacy Policy for DeWatermarkNow: data practices, commitments, and how to reach the operator.",
   "h1": "Privacy Policy",
-  "heroText": "This page states the privacy policy for unwatermark.ai. Practices change only after this page is updated.",
+  "heroText": "This page states the privacy policy for DeWatermarkNow. Practices change only after this page is updated.",
   "ctas": [],
   "sections": [
     {
@@ -28,7 +28,7 @@
     {
       "id": "your-files",
       "title": "Your Files",
-      "body": "Local manual repair runs entirely on your device and uploads no file. When you explicitly use optional AI Auto Remove, your resized image is sent securely to our cloud AI processing service to remove watermarks and returned to your browser."
+      "body": "Local manual repair runs entirely on your device and uploads no file. When you explicitly use optional AI Auto Remove or HD Upscale, your resized image is sent securely to our cloud AI processing service to process your request and returned to your browser."
     }
   ],
   "schema": {

@@ -42,6 +42,7 @@ const AI_JOBS_EXTRA_COLUMNS = [
 ];
 
 const ensuredAiDbs = new WeakSet();
+const ensuredEventsDbs = new WeakSet();
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -397,6 +398,18 @@ async function ensureAiTables(env) {
   }
 
   ensuredAiDbs.add(env.DB);
+}
+
+async function ensureEventsTable(env) {
+  if (!env?.DB) throw new Error("db_unavailable");
+  if (ensuredEventsDbs.has(env.DB)) return;
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS shipsite_events (id TEXT PRIMARY KEY, event TEXT NOT NULL, path TEXT NOT NULL, props TEXT NOT NULL DEFAULT '{}', referrer TEXT, created_at TEXT NOT NULL)",
+  ).run();
+  await env.DB.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_shipsite_events_event_created ON shipsite_events (event, created_at DESC)",
+  ).run();
+  ensuredEventsDbs.add(env.DB);
 }
 
 async function ensureUserWallet(env, userId, signupCredits) {
@@ -1575,6 +1588,58 @@ export async function api(request, env, url) {
       stage: jobStage,
       balance,
     });
+  }
+
+  // --- First-party funnel events ---
+  if (p === "/api/_site/events") {
+    if (request.method !== "POST") return err("method_not_allowed", 405);
+    if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
+      return err("unsupported_media_type", 415);
+    }
+    if (Number(request.headers.get("Content-Length")) > 8192) return err("body_too_large", 413);
+    const rawEventBody = await request.text();
+    if (encoder.encode(rawEventBody).length > 8192) return err("body_too_large", 413);
+    let payload;
+    try {
+      payload = JSON.parse(rawEventBody);
+    } catch {
+      return err("invalid_request", 400);
+    }
+    const eventName = typeof payload?.event === "string" ? payload.event.trim() : "";
+    if (!/^[a-z][a-z0-9_]{1,47}$/.test(eventName)) {
+      return err("invalid_event", 400);
+    }
+    const eventPath = typeof payload?.path === "string" && payload.path.trim()
+      ? payload.path.trim().slice(0, 256)
+      : "/";
+    const rawProps = payload?.props && typeof payload.props === "object" && !Array.isArray(payload.props)
+      ? payload.props
+      : {};
+    let serializedProps = "{}";
+    try {
+      serializedProps = JSON.stringify(rawProps);
+      if (serializedProps.length > 2048) serializedProps = "{}";
+    } catch {
+      serializedProps = "{}";
+    }
+    const referrer = typeof payload?.referrer === "string" ? payload.referrer.trim().slice(0, 512) : "";
+    if (!env?.DB) return err("storage_unavailable", 503);
+    try {
+      await ensureEventsTable(env);
+      await env.DB.prepare(
+        "INSERT INTO shipsite_events (id, event, path, props, referrer, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      ).bind(
+        crypto.randomUUID(),
+        eventName,
+        eventPath,
+        serializedProps,
+        referrer,
+        new Date().toISOString(),
+      ).run();
+      return reply({ ok: true });
+    } catch {
+      return err("storage_unavailable", 503);
+    }
   }
 
   // --- Contact form ---

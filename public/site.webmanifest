@@ -1,11 +1,11 @@
 {
-  "name": "unwatermark.ai",
-  "short_name": "unwatermark.ai",
-  "description": "Select and repair an area in a photo you can edit. Compare the original and save a PNG on your device, without uploading or signing in.",
+  "name": "DeWatermarkNow",
+  "short_name": "DeWatermarkNow",
+  "description": "Remove image watermarks with one-click AI Auto Remove or free unlimited on-device manual repair. Compare before and after and download in full resolution.",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#d0e9df",
-  "theme_color": "#d0e9df",
+  "background_color": "#f7f7f3",
+  "theme_color": "#0f5a4a",
   "icons": [
     {
       "src": "/favicon.svg",

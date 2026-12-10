@@ -1,5 +1,5 @@
 {
-  "title": "Contact unwatermark.ai Support",
+  "title": "Contact DeWatermarkNow Support",
   "description": "Send a message about a photo repair, a feature request, billing, or a privacy concern.",
   "h1": "Contact Support",
   "heroText": "Use the form on this page to send a message. Include an email address where you can receive a reply.",
@@ -38,6 +38,6 @@
     "@context": "https://schema.org",
     "@type": "Article",
     "headline": "Contact Support",
-    "url": "https://site.example/contact/"
+    "url": "https://dewatermarknow.com/contact/"
   }
 }

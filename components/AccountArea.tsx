@@ -20,6 +20,7 @@
 // for a session, 401 without one; POST /api/auth/logout ends it and clears both cookies.
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { trackEvent } from "../lib/analytics";
 
 export type AccountUser = { email: string; name: string | null; picture: string | null };
 export type Account =
@@ -204,7 +205,7 @@ export function AccountAreaView({ account, layout = "menu", labels, planName, pr
       <p style={look.meta}>{user.email}<br />{words.plan(shownPlan)}</p>
       {subscription
         ? <a href={portalHref} data-shipsite-billing-portal="true" style={look.item}>{words.manage}</a>
-        : plan === "free" ? <a href={pricingHref} style={look.item}>{words.upgrade}</a> : null}
+        : plan === "free" ? <a href={pricingHref} onClick={() => trackEvent("upgrade_click", { source: "account_menu" })} style={look.item}>{words.upgrade}</a> : null}
       <button type="button" data-shipsite-sign-out="true" onClick={leave} style={look.item}>{words.signOut}</button>
     </>
   );

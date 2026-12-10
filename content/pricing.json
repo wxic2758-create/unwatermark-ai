@@ -1,5 +1,5 @@
 {
-  "title": "Credit Packs & Pricing | unwatermark.ai",
+  "title": "Credit Packs & Pricing | DeWatermarkNow",
   "description": "Free unlimited local watermark removal plus pay-as-you-go AI credit packs that never expire. Start with 3 free AI credits when you sign in with Google.",
   "h1": "Pricing",
   "heroText": "Use Local Manual Mode free and unlimited on your device with zero uploads, or sign in with Google for 3 free AI credits. Need more? Top up with one-time credit packs that never expire.",
@@ -129,12 +129,12 @@
     "@graph": [
       {
         "@type": "Product",
-        "name": "unwatermark.ai AI Credit Packs",
+        "name": "DeWatermarkNow AI Credit Packs",
         "description": "Pay-as-you-go AI watermark removal and HD upscale credit packs that never expire, alongside free unlimited local watermark removal.",
         "url": "https://dewatermarknow.com/pricing/",
         "brand": {
           "@type": "Brand",
-          "name": "unwatermark.ai"
+          "name": "DeWatermarkNow"
         },
         "offers": [
           {

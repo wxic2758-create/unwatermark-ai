@@ -289,6 +289,8 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
   const ogImage = ogCard?.src ?? config.brandLogo ?? null;
   const fontLinks = config.fontLinks ?? [];
   const plausible = !preview ? config.analyticsTags?.plausible : null;
+  const ga4Id = !preview ? config.analyticsTags?.ga4?.trim() || null : null;
+  const clarityId = !preview ? config.analyticsTags?.clarity?.trim() || null : null;
   // The site's recipe as a cached file (scripts/emit-static-assets.mjs,
   // lib/static-assets.ts). Inlined, it rode every page three times: once in
   // <head> and twice more in the React data, the page's and the 404
@@ -410,6 +412,23 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
         {ogImage ? <meta name="twitter:image" content={absoluteSiteUrl(ogImage)} /> : null}
         {pageGraph ? <script type="application/ld+json">{JSON.stringify(pageGraph)}</script> : null}
         {plausible?.domain && plausible?.src ? <script defer data-domain={plausible.domain} src={plausible.src} /> : null}
+        {ga4Id ? (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`} />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(ga4Id)});`,
+              }}
+            />
+          </>
+        ) : null}
+        {clarityId ? (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script",${JSON.stringify(clarityId)});`,
+            }}
+          />
+        ) : null}
         {/* PageRenderer owns <head>, so Next never injects app/globals.css.
             The page's whole look is the site's own: its recipe below and the
             styles its engineer writes. */}

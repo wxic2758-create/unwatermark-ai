@@ -43,6 +43,7 @@ export const SANCTIONED_SCRIPT_URL_PREFIXES = Object.freeze([
 export const CSP_EXTRA_SCRIPT_HOSTS = Object.freeze([
   "https://*.google-analytics.com",
   "https://www.google-analytics.com",
+  "https://*.analytics.google.com",
   "https://*.googletagmanager.com",
   "https://*.googlesyndication.com",
   "https://*.doubleclick.net",
@@ -51,8 +52,39 @@ export const CSP_EXTRA_SCRIPT_HOSTS = Object.freeze([
   "https://*.adtrafficquality.google",
   "https://fundingchoicesmessages.google.com",
   "https://*.clarity.ms",
+  "https://c.bing.com",
   // Cloudflare Web Analytics' beacon (the owner's analyticsTags.cloudflare).
   "https://static.cloudflareinsights.com",
+]);
+
+export const CSP_CONNECT_SRC_HOSTS = Object.freeze([
+  "https://www.googletagmanager.com",
+  "https://www.google-analytics.com",
+  "https://*.google-analytics.com",
+  "https://*.analytics.google.com",
+  "https://stats.g.doubleclick.net",
+  "https://*.g.doubleclick.net",
+  "https://www.google.com",
+  "https://www.clarity.ms",
+  "https://*.clarity.ms",
+  "https://c.bing.com",
+  "https://*.bing.com",
+  "https://plausible.io",
+]);
+
+export const CSP_IMG_SRC_HOSTS = Object.freeze([
+  "https://lh3.googleusercontent.com",
+  "https://*.googleusercontent.com",
+  "https://www.googletagmanager.com",
+  "https://www.google-analytics.com",
+  "https://*.google-analytics.com",
+  "https://*.analytics.google.com",
+  "https://www.google.com",
+  "https://*.doubleclick.net",
+  "https://www.clarity.ms",
+  "https://*.clarity.ms",
+  "https://c.bing.com",
+  "https://*.bing.com",
 ]);
 
 /**
@@ -93,4 +125,28 @@ export function cspScriptSrcHosts(siteConfig) {
     }
   }
   return [...hosts].sort((left, right) => left.localeCompare(right, "en"));
+}
+
+/**
+ * Allowed connect-src hosts for analytics beacons (GA4, Clarity, Plausible).
+ */
+export function cspConnectSrcHosts(siteConfig) {
+  const hosts = new Set(CSP_CONNECT_SRC_HOSTS);
+  const plausibleSrc = siteConfig?.analyticsTags?.plausible?.src;
+  if (typeof plausibleSrc === "string" && plausibleSrc) {
+    try {
+      const origin = new URL(plausibleSrc).origin;
+      if (origin.startsWith("https://")) hosts.add(origin);
+    } catch {
+      // ignore invalid URL
+    }
+  }
+  return [...hosts].sort((left, right) => left.localeCompare(right, "en"));
+}
+
+/**
+ * Allowed img-src hosts for analytics pixels (GA4, Clarity/Bing) and OAuth avatars.
+ */
+export function cspImgSrcHosts() {
+  return [...CSP_IMG_SRC_HOSTS].sort((left, right) => left.localeCompare(right, "en"));
 }

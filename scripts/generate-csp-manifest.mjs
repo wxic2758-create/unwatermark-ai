@@ -85,7 +85,7 @@ async function collectHtmlFiles(directory, relativePath, out) {
   }
 }
 
-export async function buildCspManifest(distRoot, siteConfig, hostsFor) {
+export async function buildCspManifest(distRoot, siteConfig, hostsFor, extras = {}) {
   const htmlFiles = [];
   await collectHtmlFiles(distRoot, "", htmlFiles);
   htmlFiles.sort((left, right) => left.localeCompare(right, "en"));
@@ -102,7 +102,13 @@ export async function buildCspManifest(distRoot, siteConfig, hostsFor) {
   const sortedRoutes = Object.fromEntries(
     Object.entries(routes).sort(([left], [right]) => left.localeCompare(right, "en")),
   );
-  return { contract: CSP_MANIFEST_CONTRACT, hosts: hostsFor(siteConfig), routes: sortedRoutes };
+  return {
+    contract: CSP_MANIFEST_CONTRACT,
+    hosts: hostsFor(siteConfig),
+    ...(extras.connectHosts ? { connectHosts: extras.connectHosts(siteConfig) } : {}),
+    ...(extras.imgHosts ? { imgHosts: extras.imgHosts(siteConfig) } : {}),
+    routes: sortedRoutes,
+  };
 }
 
 async function main() {
@@ -112,14 +118,17 @@ async function main() {
   // allowlist here is the same one the engine QA gate sanctions. Dynamic
   // import keeps the pure functions above importable from the source repo,
   // where the sibling copy does not exist.
-  const { cspScriptSrcHosts } = await import(new URL("./csp-script-hosts.mjs", import.meta.url));
+  const { cspScriptSrcHosts, cspConnectSrcHosts, cspImgSrcHosts } = await import(new URL("./csp-script-hosts.mjs", import.meta.url));
   let siteConfig = null;
   try {
     siteConfig = JSON.parse(await readFile(join("lib", "site-config.json"), "utf8"));
   } catch {
     // No readable site config: the static allowlist still applies.
   }
-  const manifest = await buildCspManifest(distRoot, siteConfig, cspScriptSrcHosts);
+  const manifest = await buildCspManifest(distRoot, siteConfig, cspScriptSrcHosts, {
+    connectHosts: cspConnectSrcHosts,
+    imgHosts: cspImgSrcHosts,
+  });
   const outFile = join(distRoot, ...CSP_MANIFEST_DIST_PATH.split("/"));
   await mkdir(join(distRoot, "__shipsite"), { recursive: true });
   await writeFile(outFile, `${JSON.stringify(manifest, null, 2)}\n`);

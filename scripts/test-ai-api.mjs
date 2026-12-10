@@ -862,6 +862,47 @@ async function runTests() {
       assert.equal(g1.balance, 200);
       console.log('  [PASS] Payment credit packs (503 when disconnected + idempotent Stripe webhook crediting)');
     }
+
+    // 14. First-party funnel events endpoint persists into shipsite_events
+    {
+      const db = createMockD1();
+      const envEvents = { SESSION_SECRET: SECRET, DB: db };
+
+      const badMethod = await callApi('/api/_site/events', { method: 'GET', env: envEvents });
+      assert.equal(badMethod.status, 405);
+
+      const badEvent = await callApi('/api/_site/events', {
+        method: 'POST',
+        env: envEvents,
+        body: { event: 'INVALID EVENT!', path: '/' },
+      });
+      assert.equal(badEvent.status, 400);
+
+      for (const payload of [
+        { event: 'page_view', path: '/', props: { entrance: true, path: '/' } },
+        { event: 'task_start', path: '/', props: { mode: 'local' } },
+        { event: 'task_complete', path: '/', props: { mode: 'local', durationMs: 42 } },
+        { event: 'export', path: '/', props: { format: 'png', width: 1200, height: 646 } },
+        { event: 'upgrade_click', path: '/pricing/', props: { source: 'pricing_page', pack: 'value' } },
+      ]) {
+        const res = await callApi('/api/_site/events', {
+          method: 'POST',
+          env: envEvents,
+          body: payload,
+        });
+        assert.equal(res.status, 200);
+        const body = await res.json();
+        assert.equal(body.ok, true);
+      }
+
+      const rows = (await db.prepare('SELECT event, path, props FROM shipsite_events ORDER BY rowid ASC').all()).results;
+      assert.equal(rows.length, 5);
+      assert.equal(rows[0].event, 'page_view');
+      assert.equal(JSON.parse(rows[0].props).entrance, true);
+      assert.equal(rows[4].event, 'upgrade_click');
+      assert.equal(rows[4].path, '/pricing/');
+      console.log('  [PASS] First-party funnel events persist to shipsite_events and return 200');
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }
