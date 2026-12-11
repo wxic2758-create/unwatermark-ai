@@ -1,3 +1,4 @@
+import { cleanEvent } from "../lib/analytics-policy.mjs";
 import { Buffer } from "node:buffer";
 import { AI_STANDARD_WATERMARK_PROMPT, AI_PRO_WATERMARK_PROMPT } from "./prompt-policy.mjs";
 import { ensurePrivacyRetention, prepareMediaLifecycleRecord, prepareAnalyticsRetentionRecord, isMediaExpired } from "./privacy-retention.mjs";
@@ -2068,36 +2069,34 @@ export async function api(request, env, url) {
   // --- First-party funnel events ---
   if (p === "/api/_site/events") {
     if (request.method !== "POST") return err("method_not_allowed", 405);
-    if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
+    if (request.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
       return err("unsupported_media_type", 415);
     }
     if (Number(request.headers.get("Content-Length")) > 8192) return err("body_too_large", 413);
-    const rawEventBody = await request.text();
-    if (encoder.encode(rawEventBody).length > 8192) return err("body_too_large", 413);
+    if (!request.body) return err("invalid_request", 400);
+    const reader = request.body.getReader();
+    const chunks = [];
+    let size = 0;
     let payload;
     try {
-      payload = JSON.parse(rawEventBody);
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 8192) {
+          await reader.cancel();
+          return err("body_too_large", 413);
+        }
+        chunks.push(value);
+      }
+      payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     } catch {
       return err("invalid_request", 400);
+    } finally {
+      reader.releaseLock();
     }
-    const eventName = typeof payload?.event === "string" ? payload.event.trim() : "";
-    if (!/^[a-z][a-z0-9_]{1,47}$/.test(eventName)) {
-      return err("invalid_event", 400);
-    }
-    const eventPath = typeof payload?.path === "string" && payload.path.trim()
-      ? payload.path.trim().slice(0, 256)
-      : "/";
-    const rawProps = payload?.props && typeof payload.props === "object" && !Array.isArray(payload.props)
-      ? payload.props
-      : {};
-    let serializedProps = "{}";
-    try {
-      serializedProps = JSON.stringify(rawProps);
-      if (serializedProps.length > 2048) serializedProps = "{}";
-    } catch {
-      serializedProps = "{}";
-    }
-    const referrer = typeof payload?.referrer === "string" ? payload.referrer.trim().slice(0, 512) : "";
+    const clean = cleanEvent(payload);
+    if (!clean) return err("invalid_event", 400);
     if (!env?.DB) return err("storage_unavailable", 503);
     try {
       await ensureEventsTable(env);
@@ -2108,10 +2107,10 @@ export async function api(request, env, url) {
         "INSERT INTO shipsite_events (id, event, path, props, referrer, created_at) VALUES (?, ?, ?, ?, ?, ?)",
       ).bind(
         eventId,
-        eventName,
-        eventPath,
-        serializedProps,
-        referrer,
+        clean.event,
+        clean.path,
+        JSON.stringify(clean.props),
+        clean.referrer,
         createdAt,
       ), prepareAnalyticsRetentionRecord(env, eventId, createdAt)]);
       return reply({ ok: true });

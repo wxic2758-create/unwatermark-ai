@@ -12,6 +12,7 @@ import {
   countMaskPixels,
   createMask,
   decodePhoto,
+  decodePhotoWithFormat,
   exportCanvasBlob,
   imageToCanvas,
   imageToSizedCanvas,
@@ -24,6 +25,10 @@ import {
 type Phase = 'empty' | 'loading' | 'ready' | 'invalid' | 'running' | 'success';
 type AiTier = 'standard' | 'pro_hd';
 type StudioTab = 'ai' | 'manual';
+
+function editorMode(tab: StudioTab, tier: AiTier) {
+  return tab === 'manual' ? 'local' : tier === 'standard' ? 'ai_standard' : 'ai_pro_hd';
+}
 type RunMode = 'local' | 'ai_standard' | 'ai_pro_hd' | 'ai_upscale' | null;
 type ProHdStage = 'queued' | 'removing' | 'upscaling';
 type AiRunOptions = {
@@ -188,11 +193,6 @@ export default function Editor({
   const chosenMode = useRef<StudioTab | null>(null);
   const aiSessionSignedIn = useRef(false);
   const repairButtonRef = useRef<HTMLButtonElement>(null);
-  const chooseMode = useCallback((mode: StudioTab) => {
-    chosenMode.current = mode;
-    try { sessionStorage.setItem('dwn.editor.mode', mode); } catch { /* In-memory choice still applies. */ }
-    setActiveTab(mode);
-  }, []);
   const [lastCompletedMode, setLastCompletedMode] = useState<string>('local');
   // Provenance belongs to the current image, not just its most recent edit.
   // A local repair of AI-edited pixels must retain the AI disclosure.
@@ -446,6 +446,8 @@ export default function Editor({
 
   const stateRef = useRef({
     phase,
+    activeTab,
+    aiTier,
     image,
     repairedCanvas,
     repairCount,
@@ -457,6 +459,8 @@ export default function Editor({
   });
   stateRef.current = {
     phase,
+    activeTab,
+    aiTier,
     image,
     repairedCanvas,
     repairCount,
@@ -465,6 +469,18 @@ export default function Editor({
     selectedPixels,
     tool,
     brushSize,
+  };
+
+  const chooseMode = useCallback((mode: StudioTab) => {
+    const current = stateRef.current;
+    if (mode !== current.activeTab) trackEvent('mode_selected', { mode: editorMode(mode, current.aiTier) });
+    chosenMode.current = mode;
+    try { sessionStorage.setItem('dwn.editor.mode', mode); } catch { /* In-memory choice still applies. */ }
+    setActiveTab(mode);
+  }, []);
+  const chooseTier = (tier: AiTier) => {
+    if (activeTab === 'ai' && tier !== aiTier) trackEvent('mode_selected', { mode: editorMode(activeTab, tier) });
+    setAiTier(tier);
   };
 
   const commitHistory = useCallback((nextUndo: HistorySnapshot[], nextRedo: HistorySnapshot[]) => {
@@ -512,7 +528,7 @@ export default function Editor({
     showStageNotice(EMPTY_ERASE_MESSAGE);
   }, [showStageNotice]);
 
-  const loadPhoto = useCallback(async (file?: File, sample?: SamplePhoto) => {
+  const loadPhoto = useCallback(async (file?: File, sample?: SamplePhoto, source: 'picker' | 'drop' | 'paste' = 'picker') => {
     if (stateRef.current.phase === 'running' || abortRef.current || pendingAiJobRef.current) return;
     pendingUpscaleRef.current = null;
     if (upscaleDialogRef.current?.open) upscaleDialogRef.current.close();
@@ -561,10 +577,11 @@ export default function Editor({
         if (!r.ok) throw Error('Sample fetch failed');
         blob = await r.blob();
       }
-      const img = await decodePhoto(blob!);
+      const { image: img, format } = await decodePhotoWithFormat(blob!);
       if (id !== generation.current) return;
       maskRef.current = createMask(img.naturalWidth, img.naturalHeight);
       setMaskRevision((r) => r + 1);
+      let tab = stateRef.current.activeTab;
       if (!initializedMode.current) {
         try {
           const saved = sessionStorage.getItem('dwn.editor.mode');
@@ -573,13 +590,19 @@ export default function Editor({
         // Decide at decode, even when status requests are slow or unavailable.
         // A late sign-in response must not switch a photo already being edited.
         const signedIn = accountNow().status === 'signed-in' || aiSessionSignedIn.current;
-        setActiveTab(chosenMode.current ?? (signedIn ? 'ai' : 'manual'));
+        tab = chosenMode.current ?? (signedIn ? 'ai' : 'manual');
+        setActiveTab(tab);
         initializedMode.current = true;
       } else if (chosenMode.current) {
-        setActiveTab(chosenMode.current);
+        tab = chosenMode.current;
+        setActiveTab(tab);
       }
       setImage(img);
       setPhase('ready');
+      trackEvent('image_selected', {
+        source: sample ? 'sample' : source, workspace: 'single', format,
+        mode: editorMode(tab, stateRef.current.aiTier),
+      });
       say(
         sample
           ? sample.hint
@@ -599,7 +622,7 @@ export default function Editor({
       const f = event.clipboardData?.files[0];
       if (f) {
         event.preventDefault();
-        void loadPhoto(f);
+        void loadPhoto(f, undefined, 'paste');
       }
     };
     window.addEventListener('paste', paste);
@@ -773,7 +796,7 @@ export default function Editor({
     const previousUndo = undoStackRef.current;
     const previousRedo = redoStackRef.current;
 
-    trackEvent('task_start', { mode: 'local', selectedPixels });
+    trackEvent('task_start', { workspace: 'single', mode: 'local', selectedPixels });
     pushUndoSnapshot();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -821,6 +844,7 @@ export default function Editor({
       setLastCompletedMode('local');
       setPhase('success');
       trackEvent('task_complete', {
+        workspace: 'single',
         mode: 'local',
         durationMs: Date.now() - startedAt,
       });
@@ -834,6 +858,7 @@ export default function Editor({
       if (err instanceof DOMException && err.name === 'AbortError') {
         say('Repair cancelled.');
       } else {
+        trackEvent('repair_failed', { workspace: 'single', mode: 'local', reason: 'local' });
         say('Cannot repair this area. Leave surrounding unmasked pixels visible.');
       }
     }
@@ -905,10 +930,12 @@ export default function Editor({
       const startedAt = Date.now();
       const previousUndo = undoStackRef.current;
       const previousRedo = redoStackRef.current;
-      if (!existing) trackEvent('task_start', { mode: opts.mode, tier: opts.tier ?? 'upscale' });
+      if (!existing) trackEvent('task_start', { workspace: 'single', mode: opts.mode, tier: opts.tier ?? 'upscale' });
       pushUndoSnapshot();
       const controller = new AbortController();
       abortRef.current = controller;
+      let failureReason: 'local' | 'cloud' | 'expired' | 'moderation' = 'local';
+      let cancelled = false;
       let jobId = existing?.jobId ?? '';
       let submitted = Boolean(existing);
       cloudDispatchedRef.current = submitted;
@@ -943,6 +970,7 @@ export default function Editor({
           const payloadBody = opts.tier ? { imageDataUrl, tier: opts.tier, rightsConfirmed: aiRightsConfirmed } : { imageDataUrl, rightsConfirmed: aiRightsConfirmed };
           // The provider has no server-side cancellation contract. Once sent,
           // do not present a Cancel button that would only abandon the browser.
+          failureReason = 'cloud';
           submitted = true;
           cloudDispatchedRef.current = true;
           setCloudDispatched(true);
@@ -987,6 +1015,7 @@ export default function Editor({
               setAiStatus((prev) => (prev ? { ...prev, balance: submitData.balance! } : prev));
             }
             if (submitData.error === 'content_policy_violation') {
+              failureReason = 'moderation';
               void fetchAiStatus();
               throw new Error('This request could not pass our content safety checks. No AI result was released. See our Acceptable Use Policy.');
             }
@@ -1104,6 +1133,9 @@ export default function Editor({
           }
 
           if (status === 'FAILED' || status === 'CANCELLED') {
+            cancelled = status === 'CANCELLED';
+            failureReason = pollData.error === 'result_expired' ? 'expired' :
+              pollData.error === 'content_policy_violation' ? 'moderation' : 'cloud';
             setPendingJob(null);
             submitted = false;
             void fetchAiStatus();
@@ -1164,6 +1196,7 @@ export default function Editor({
         });
         if (!imgRes.ok) {
           if (imgRes.status === 410) {
+            failureReason = 'expired';
             setPendingJob(null);
             submitted = false;
             void fetchAiStatus();
@@ -1208,6 +1241,7 @@ export default function Editor({
         setPhase('success');
 
         trackEvent('task_complete', {
+          workspace: 'single',
           mode: opts.mode,
           tier: opts.tier ?? 'upscale',
           hdFallback,
@@ -1232,6 +1266,9 @@ export default function Editor({
         setCloudDispatched(false);
         commitHistory(previousUndo, previousRedo);
         setPhase(repairedCanvas ? 'success' : 'ready');
+        if (!submitted && !cancelled && !controller.signal.aborted) {
+          trackEvent('repair_failed', { workspace: 'single', mode: opts.mode, reason: failureReason });
+        }
         if (jobId && pendingAiJobRef.current?.jobId === jobId) {
           say(t.uxPendingDescription);
           void fetchAiStatus();
@@ -1326,6 +1363,7 @@ export default function Editor({
     const ext = exportFormat === 'jpeg' ? 'jpg' : exportFormat;
     const quality = exportFormat === 'png' ? 1 : exportQuality / 100;
     try {
+      trackEvent('export_requested', { workspace: 'single', mode: lastCompletedMode, format: exportFormat });
       const blob = await exportCanvasBlob(repairedCanvas, exportFormat, quality);
       if (id !== generation.current) return;
       const url = URL.createObjectURL(blob);
@@ -1450,7 +1488,7 @@ export default function Editor({
         e.preventDefault();
         setDragActive(false);
         const f = e.dataTransfer.files[0];
-        if (f) void loadPhoto(f);
+        if (f) void loadPhoto(f, undefined, 'drop');
       }}
     >
       {/* Visually hidden native file input — preserves keyboard a11y & automation hooks with zero raw browser chrome */}
@@ -1985,7 +2023,7 @@ export default function Editor({
                         disabled={isRunning}
                         className={`ai-tier-option ${aiTier === 'standard' ? 'is-selected' : ''}`}
                         onClick={() => {
-                          setAiTier('standard');
+                          chooseTier('standard');
                           setInsufficientNotice(null);
                         }}
                       >
@@ -2006,7 +2044,7 @@ export default function Editor({
                         disabled={isRunning}
                         className={`ai-tier-option ${aiTier === 'pro_hd' ? 'is-selected' : ''}`}
                         onClick={() => {
-                          setAiTier('pro_hd');
+                          chooseTier('pro_hd');
                           setInsufficientNotice(null);
                         }}
                       >
@@ -2174,7 +2212,7 @@ export default function Editor({
                               type="button"
                               className="quiet"
                               onClick={() => {
-                                setAiTier('standard');
+                                chooseTier('standard');
                                 setInsufficientNotice(null);
                               }}
                             >

@@ -9,8 +9,7 @@ export function AnalyticsTracker() {
   useEffect(() => {
     if (sent.current) return;
     sent.current = true;
-    const path = window.location.pathname || '/';
-    trackEvent('page_view', { entrance: true, path });
+    trackEvent('page_view', { entrance: true });
   }, []);
 
   return null;

@@ -28,8 +28,18 @@ const origin='http://127.0.0.1:'+server.address().port;
 let browser;
 try{
  browser=await chromium.launch({headless:true});
- async function fixture({signedIn=true,credits=3,viewport={width:1280,height:900},failure='none',openSample=true,statusGate,authGate,storage}={}){
+ async function fixture({signedIn=true,credits=3,viewport={width:1440,height:900},failure='none',openSample=true,analyticsFault,statusGate,authGate,storage}={}){
   const ctx=await browser.newContext({viewport,serviceWorkers:'block'});
+  if(analyticsFault) await ctx.addInitScript(fault => {
+    const original = window.fetch;
+    window.fetch = (...args) => {
+      if (args[0] === '/api/_site/events') {
+        if (fault === 'throw') throw Error('fixture failure');
+        return Promise.reject(Error('fixture failure'));
+      }
+      return original(...args);
+    };
+  }, analyticsFault);
   if(signedIn)await ctx.addCookies([{name:'shipsite_session_hint',value:'1',url:origin,sameSite:'Lax'}]);
   if(storage)await ctx.addInitScript(setting => {
     if(setting === 'blocked'){
@@ -51,7 +61,12 @@ try{
    if(u.pathname==='/api/auth/config'||u.pathname==='/api/auth/me')await authGate;
    if(u.pathname==='/api/auth/config')return route.fulfill({json:{sign_in_ready:true,provider:'google'}});
    if(u.pathname==='/api/auth/me')return route.fulfill({json:signedIn?{signedIn:true,user:{email:'fixture@example.invalid',name:'Fixture User',picture:null},plan:'free',subscription:false}:{signedIn:false}});
-   if(u.pathname==='/api/_site/events'){result.events.push(route.request().postDataJSON());return route.fulfill({json:{ok:true}});}
+   if(u.pathname==='/api/_site/events'){const req=route.request();
+     assert.equal(req.headers().referer,undefined);
+     assert.equal(req.headers().cookie,undefined);
+     const data=req.postDataJSON();
+     assert.ok(!JSON.stringify(data).includes('fixture'));
+     result.events.push(data);return route.fulfill({json:{ok:true}});}
    if(u.pathname==='/api/ai/upscale'||u.pathname==='/api/ai/remove-watermark'){
      result.posts++;
      assert.equal(route.request().method(),'POST');
@@ -86,7 +101,7 @@ try{
    if(u.pathname.startsWith('/api/'))return route.fulfill({json:{ok:true}});
    return route.continue();
   });
-  await page.goto(origin+'/');
+  await page.goto(origin+'/?utm_source=google&code=fixture#label');
   if(!openSample)return result;
   if(signedIn)await page.locator('[data-shipsite-account="signed-in"]').first().waitFor({state:'attached'});
   await page.locator('[data-sample-id="coffee"]').click();
@@ -129,6 +144,11 @@ try{
       }, {method:inputMethod,bytes:[...image]});
     }
     await expectMode(page, 'manual-free');
+    await page.locator('#tab-manual-free').click();
+    assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props),[{
+      workspace:'single', source:inputMethod, mode:'local', format:inputMethod==='sample'?'jpeg':'png',
+    }]);
+    assert.equal(f.events.filter(e=>e.event==='mode_selected').length,0);
     await page.locator('#tab-ai-auto').click();
     // Painting opens the manual controls for this image only.
     await page.locator('[data-selection-canvas]').click();
@@ -146,6 +166,8 @@ try{
     await page.locator('#tab-manual-free').click();
     await input.setInputFiles(photoFile);
     await expectMode(page,'manual-free');
+    assert.deepEqual(f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),['ai_standard','local']);
+    assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),['local','ai_standard','ai_standard','ai_standard','local']);
     assert.equal(f.posts,0);
    } finally {await ctx.close();}
   });
@@ -172,6 +194,8 @@ try{
      }
      await f.page.locator('[data-ai-credits-badge][href]').waitFor();
      await expectMode(f.page,expected);
+     assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),['local']);
+     assert.deepEqual(f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),choice==='ai-auto'?['ai_standard']:[]);
      assert.equal(f.posts,0);
     }finally{auth.resolve();ai.resolve();await f.ctx.close();}
    });
@@ -202,6 +226,8 @@ try{
     await f.page.locator('.studio-topup-link').waitFor();
     await expectMode(f.page,first==='neither'?'manual-free':'ai-auto');
     if(first==='neither')assert.ok(await f.page.locator('[data-manual-repair]').isEnabled());
+    assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),[first==='neither'?'local':'ai_standard']);
+    assert.equal(f.events.filter(e=>e.event==='mode_selected').length,0);
     assert.equal(f.posts,0);
    }finally{auth.resolve();ai.resolve();await f.ctx.close();}
   });
@@ -240,6 +266,7 @@ try{
      await approve.click();
      await batch.locator('.batch-status-line').filter({hasText:'2 approved'}).waitFor();
      assert.equal(await batch.getAttribute('data-state'),'success');
+     assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.workspace),['batch','batch']);
      assert.equal(f.posts,0);
    } finally {await f.ctx.close();}
  });
@@ -336,6 +363,9 @@ try{
       if(scenario==='image')assert.equal(f.imageGets,2);
       assert.equal(await remove.isDisabled(),false);
     }
+    assert.deepEqual(f.events.filter(e=>e.event==='task_start').map(e=>e.props.mode),['ai_standard']);
+    assert.deepEqual(f.events.filter(e=>e.event==='repair_failed').map(e=>e.props.reason),scenario.includes('terminal')?['moderation']:[]);
+    assert.equal(f.events.filter(e=>e.event==='task_complete').length,scenario.includes('terminal')?0:1);
     assert.deepEqual(f.errors,[]);
    }finally{await ctx.close();}
   });
@@ -351,6 +381,7 @@ try{
       await page.getByText(/24-hour access window has expired/).waitFor({timeout:15000});
       assert.equal(f.posts,1);
       assert.equal(f.gets,1);
+      assert.deepEqual(f.events.filter(e=>e.event==='repair_failed').map(e=>e.props.reason),['expired']);
       assert.equal(f.imageGets,failure==='expired-image'?1:0);
       assert.equal(await page.locator('[data-ai-task-recovery]').count(),0);
       assert.equal(await remove.isDisabled(),false);
@@ -367,13 +398,14 @@ try{
       await page.getByText("We couldn't confirm whether the AI request started. Check your credit balance before retrying.").waitFor({timeout:15000});
       assert.equal(f.posts,1);
       assert.equal(f.gets,0);
+      assert.equal(f.events.filter(e=>e.event==='repair_failed').length,0);
       assert.equal(await page.locator('[data-ai-task-recovery]').count(),0);
       assert.deepEqual(f.errors,[]);
     } finally { await ctx.close(); }
   });
  }
  await check('Sign-in and pricing new tabs preserve editor',async()=>{
-   const guest=await fixture({signedIn:false});
+   const guest=await fixture({signedIn:false,analyticsFault:'throw'});
    try{
      const link=guest.page.locator('[data-ai-google-signin][data-ai-credits-badge]');
      await link.waitFor();assert.equal(await link.getAttribute('target'),'_blank');
@@ -383,7 +415,7 @@ try{
      assert.equal(await guest.page.locator('[data-studio-workspace="active"]').count(),1);
      await newTab.close();assert.equal(guest.posts,0);
    }finally{await guest.ctx.close();}
-   const member=await fixture();
+   const member=await fixture({analyticsFault:'reject'});
    try{
      const link=member.page.locator('.studio-topup-link');
      assert.equal(await link.getAttribute('target'),'_blank');
@@ -425,7 +457,20 @@ try{
        await page.getByText(/Repair complete\. Toggle Split Compare/).first().waitFor({timeout:15000});
      }
      await localRepair();
-     assert.equal(await disclosure.innerText(),'AI-edited','Local repair must not erase AI provenance');
+     for(const format of ['png','jpeg','webp']){
+      await page.getByRole('button',{name:format.toUpperCase(),exact:true}).click();
+      await Promise.all([page.waitForEvent('download'),
+        page.waitForResponse(res=>res.url().endsWith('/api/_site/events') && res.request().postDataJSON()?.event==='export'),
+        page.locator('[data-download-photo]').click()]);
+    }
+    assert.deepEqual(f.events.filter(e=>e.event.startsWith('export')).map(e=>[e.event,e.props.format]),
+      ['png','jpeg','webp'].flatMap(format=>[['export_requested',format],['export',format]]));
+    await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=function(callback){callback(null);};});
+    await page.locator('[data-download-photo]').click();
+    await page.getByText(/Could not create the WEBP file/).first().waitFor();
+    assert.equal(f.events.filter(e=>e.event==='export_requested').length,4);
+    assert.equal(f.events.filter(e=>e.event==='export').length,3);
+    assert.equal(await disclosure.innerText(),'AI-edited','Local repair must not erase AI provenance');
      await undo.click();await disclosure.waitFor(); // undo local repair
      await undo.click();await disclosure.waitFor(); // undo mask stroke
      await undo.click();await disclosure.waitFor({state:'hidden'}); // undo AI edit
@@ -447,6 +492,49 @@ try{
      assert.equal(await disclosure.count(),0,'A new local-only photo must not be labeled AI-edited');
      assert.equal(f.posts,1,'Local editing and history must not issue AI requests');
      assert.deepEqual(f.errors,[]);
+   }finally{await ctx.close();}
+ });
+ await check('Explicit AI tier changes count once per new tier',async()=>{
+   const f=await fixture();
+   try{
+     const select=tier=>f.page.locator('[data-ai-tier="'+tier+'"]').click();
+     const change=tier=>Promise.all([f.page.waitForResponse(res=>res.url().endsWith('/api/_site/events') &&
+       res.request().postDataJSON().event==='mode_selected'),select(tier)]);
+     await select('standard');
+     await change('pro_hd');
+     await select('pro_hd');
+     await change('standard');
+     assert.deepEqual(f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),['ai_pro_hd','ai_standard']);
+   }finally{await f.ctx.close();}
+ });
+ await check('Local cancellation and terminal failure have separate outcomes',async()=>{
+   const f=await fixture({signedIn:false,openSample:false});const {page,ctx}=f;
+   try{
+     const tiny=await sharp({create:{width:8,height:8,channels:3,background:'#337799'}}).png().toBuffer();
+     await page.locator('#dewatermarknow-photo-input').setInputFiles({...photoFile,buffer:tiny});
+     await page.locator('[data-selection-canvas]').click();
+     // Observe the real Cancel button as soon as the running UI mounts.
+     await page.evaluate(()=>{
+       const observer=new MutationObserver(()=>{
+         const cancel=[...document.querySelectorAll('button')].find(b=>b.textContent==='Cancel'&&b.offsetWidth);
+         if(cancel){ observer.disconnect();cancel.click(); }
+       });
+       observer.observe(document.body,{childList:true,subtree:true});
+     });
+     const repair=page.locator('[data-manual-repair]');
+     await repair.click();
+     await page.getByText('Repair cancelled.',{exact:true}).first().waitFor();
+     assert.equal(f.events.filter(e=>e.event==='repair_failed').length,0);
+     // Deterministic local rendering failure after the real attempt starts.
+     await page.evaluate(()=>{
+       const prototype=CanvasRenderingContext2D.prototype;
+       const original=prototype.getImageData;
+       prototype.getImageData=function(){prototype.getImageData=original;throw Error('fixture readback unavailable');};
+     });
+     await repair.click();
+     await page.getByText(/Cannot repair this area/).first().waitFor();
+     assert.deepEqual(f.events.filter(e=>e.event==='repair_failed').map(e=>e.props.reason),['local']);
+     assert.equal(f.events.filter(e=>e.event==='task_complete').length,0);
    }finally{await ctx.close();}
  });
  await check('Mobile editing tools jump, result download and account header fit',async()=>{
