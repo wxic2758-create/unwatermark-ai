@@ -920,6 +920,10 @@ async function runTests() {
         assert.equal(fixture.calls.filter(c => c.stage === 'prompt').length, 0);
         assert.equal(fixture.calls.filter(c => c.stage === 'image').length, 1);
         assert.equal(env.DB._db.prepare('SELECT count(*) n FROM ai_jobs').get().n, 0);
+        if (verdict === 'unavailable') {
+          const row = env.DB._db.prepare("SELECT action, reason_code FROM ai_safety_checks WHERE stage='input'").get();
+          assert.deepEqual(row, { action: 'unavailable', reason_code: 'seeapi_http_503' });
+        }
       }
 
       // Both explicit Waffo decisions and missing Waffo response are non-allow.
@@ -938,6 +942,12 @@ async function runTests() {
         assert.equal((await (await callApi('/api/ai/status', { env, cookie: userACookie })).json()).balance, 3);
         assert.equal(fixture.calls.filter(c => c.stage === 'prompt').length, 1);
         assert.equal(env.DB._db.prepare('SELECT count(*) n FROM ai_jobs').get().n, 0);
+        if (outage || reasonCode === 'service_degraded') {
+          const row = env.DB._db.prepare("SELECT action, reason_code FROM ai_safety_checks WHERE stage='prompt'").get();
+          assert.deepEqual(row, {
+            action: 'unavailable', reason_code: outage ? 'waffo_sdk_response_error' : 'waffo_service_degraded',
+          });
+        }
       }
       // An operator-applied restriction stops AI before provider use or debit.
       const restrictedEnv = makeAiEnv();
