@@ -93,7 +93,7 @@ export function HeroBeforeAfter() {
 
       <div className="hero-showcase-caption">
         <span className="hero-caption-dot" aria-hidden="true" />
-        <span>Drag slider to compare · Preserves textures outside the removed mark</span>
+        <span>Drag the slider to compare the mark and the surrounding texture</span>
       </div>
     </div>
   );

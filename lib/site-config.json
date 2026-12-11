@@ -1,6 +1,6 @@
 {
-  "title": "Remove Watermarks from Images | DeWatermarkNow",
-  "description": "Remove image watermarks with one-click AI Auto Remove or free unlimited on-device manual repair. Compare before and after and save in PNG, JPEG, or WebP.",
+  "title": "Free Watermark Remover for Photos | DeWatermarkNow",
+  "description": "Remove watermarks from photos with free manual repair in your browser. No sign-up required. Save as PNG, JPEG or WebP, or try optional cloud AI.",
   "brandName": "DeWatermarkNow",
   "domain": "dewatermarknow.com",
   "language": "en",
@@ -9,8 +9,8 @@
     {
       "path": "/",
       "contentKey": "home",
-      "title": "Remove Watermarks from Images Free | DeWatermarkNow",
-      "description": "Remove image watermarks in seconds with DeWatermarkNow. Use free unlimited on-device manual repair or one-click AI Auto Remove & HD Upscale.",
+      "title": "Free Watermark Remover for Photos | DeWatermarkNow",
+      "description": "Remove watermarks from photos with free manual repair in your browser. No sign-up required. Save as PNG, JPEG or WebP, or try optional cloud AI.",
       "index": true,
       "canonical": "/",
       "navLabel": "Remove Watermarks",
@@ -48,7 +48,7 @@
       "path": "/pricing/",
       "contentKey": "pricing",
       "title": "Credit Packs & Pricing | DeWatermarkNow",
-      "description": "Free unlimited local watermark removal plus pay-as-you-go AI credit packs that never expire. Start with 3 free AI credits when you sign in with Google.",
+      "description": "Manual photo repair is free. Compare one-time AI credit packs and per-image costs for Standard, Pro HD and HD Upscale. No subscription or auto-renewal.",
       "index": true,
       "canonical": "/pricing/",
       "navLabel": "Pricing",

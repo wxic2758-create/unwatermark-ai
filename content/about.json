@@ -2,7 +2,7 @@
   "title": "About DeWatermarkNow",
   "description": "Learn how DeWatermarkNow repairs authorized photos locally or with cloud AI, its underlying AI models, and the limits of edited results.",
   "h1": "About DeWatermarkNow",
-  "heroText": "This site is for people who want to clean up a watermark on a photo they have permission to edit without retouching the rest of the frame.",
+  "heroText": "DeWatermarkNow helps you repair marks on photos you have permission to edit. Choose a local manual repair or request cloud AI processing.",
   "ctas": [],
   "sections": [
     {
@@ -12,7 +12,7 @@
       "items": [
         {
           "title": "Review and save",
-          "body": "Check the before and after image preview, then save the result as a PNG download."
+          "body": "Compare the repair with the original, then download a separate PNG, JPEG or WebP copy."
         },
         {
           "title": "Check fine details",
@@ -46,8 +46,8 @@
     },
     {
       "id": "owner",
-      "title": "Who runs it",
-      "body": "DeWatermarkNow is an independent site run by its owner. Use the [support form](/contact/) if you have a question about the service."
+      "title": "Contact DeWatermarkNow",
+      "body": "Use the [support form](/contact/) for editing, account or billing questions."
     }
   ],
   "schema": {

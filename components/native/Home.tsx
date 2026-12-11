@@ -10,7 +10,7 @@ const EXAMPLE_GALLERY = [
     width: 640,
     height: 480,
     label: 'Plain backdrop',
-    note: 'Date stamps on smooth paper or studio walls blend seamlessly.',
+    note: 'On smooth backdrops, check the patch for changes in brightness.',
   },
   {
     src: '/images/leather-seam.webp',
@@ -98,8 +98,7 @@ export default function Home({ content: c, route, config }: NativeRouteProps) {
           <div>
             <h2>Ready to clean your photo?</h2>
             <p>
-              Start free on your device with Local Manual Mode, or sign in with Google for 3 free AI
-              credits.
+              Open a photo and mark the area you want to repair.
             </p>
           </div>
           <a href="#tool" className="cta-btn">

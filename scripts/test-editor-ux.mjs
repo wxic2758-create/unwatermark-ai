@@ -28,7 +28,7 @@ const origin='http://127.0.0.1:'+server.address().port;
 let browser;
 try{
  browser=await chromium.launch({headless:true});
- async function fixture({signedIn=true,credits=3,viewport={width:1280,height:900},failure='none'}={}){
+ async function fixture({signedIn=true,credits=3,viewport={width:1280,height:900},failure='none',openSample=true,statusGate}={}){
   const ctx=await browser.newContext({viewport,serviceWorkers:'block'});
   if(signedIn)await ctx.addCookies([{name:'shipsite_session_hint',value:'1',url:origin,sameSite:'Lax'}]);
   const page=await ctx.newPage();
@@ -37,7 +37,7 @@ try{
   await ctx.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(u.origin!==origin){result.external++;return route.abort();}
-   if(u.pathname==='/api/ai/status')return route.fulfill({json:{configured:true,signedIn,balance:credits,signupCredits:3,globalLimited:false,tiers:{standard:{credits:1,model:'fal-ai/flux-2/turbo/edit'},pro_hd:{credits:3,model:'fal-ai/flux-pro/kontext',includesHd:true},upscale:{credits:1,model:'fal-ai/recraft/upscale/crisp'}}}});
+   if(u.pathname==='/api/ai/status'){await statusGate;return route.fulfill({json:{configured:true,signedIn,balance:credits,signupCredits:3,globalLimited:false,tiers:{standard:{credits:1,model:'fal-ai/flux-2/turbo/edit'},pro_hd:{credits:3,model:'fal-ai/flux-pro/kontext',includesHd:true},upscale:{credits:1,model:'fal-ai/recraft/upscale/crisp'}}}});}
    if(u.pathname==='/api/auth/config')return route.fulfill({json:{sign_in_ready:true,provider:'google'}});
    if(u.pathname==='/api/auth/me')return route.fulfill({json:signedIn?{signedIn:true,user:{email:'fixture@example.invalid',name:'Fixture User',picture:null},plan:'free',subscription:false}:{signedIn:false}});
    if(u.pathname==='/api/_site/events'){result.events.push(route.request().postDataJSON());return route.fulfill({json:{ok:true}});}
@@ -74,9 +74,10 @@ try{
    return route.continue();
   });
   await page.goto(origin+'/');
+  if(!openSample)return result;
   await page.locator('[data-sample-id="coffee"]').click();
   await page.locator('[data-studio-workspace="active"]').waitFor();
-  await page.locator('[data-ai-rights-confirmation]').waitFor();
+  await page.locator(signedIn?'[data-ai-rights-confirmation]':'[data-manual-repair]').waitFor();
   return result;
  }
 
@@ -85,6 +86,91 @@ try{
    try{await fn();console.log('PASS',testName)}
    catch(e){failures.push([testName,e.message]);console.error('FAIL',testName,e.message)}
  }
+ const expectMode = (page, mode) => page.locator(`#tab-${mode}[aria-selected="true"]`).waitFor();
+ const photoFile = {name:'fixture.png', mimeType:'image/png', buffer:image};
+ for (const inputMethod of ['picker', 'drop', 'paste', 'sample']) {
+  await check(`Anonymous ${inputMethod} defaults to Manual and keeps explicit choices`, async () => {
+   const f = await fixture({signedIn:false, openSample:false});
+   const {page,ctx} = f;
+   try {
+    await page.locator('[data-shipsite-google-login]').first().waitFor({state:'attached'});
+    const input = page.locator('#dewatermarknow-photo-input');
+    await input.setInputFiles({...photoFile, buffer:Buffer.from('invalid')});
+    await page.locator('.dropzone-error').waitFor();
+    if(inputMethod === 'picker'){
+      const chooser = page.waitForEvent('filechooser');
+      await page.locator('.dropzone-upload-btn').click();
+      await (await chooser).setFiles(photoFile);
+    }else if(inputMethod === 'sample'){
+      await page.locator('[data-sample-id="coffee"]').click();
+    }else{
+      await page.evaluate(({method, bytes}) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([new Uint8Array(bytes)],'fixture.png',{type:'image/png'}));
+        const target = document.querySelector('.studio-dropzone');
+        target.dispatchEvent(method === 'drop'
+          ? new DragEvent('drop',{bubbles:true,dataTransfer:transfer})
+          : new ClipboardEvent('paste',{bubbles:true,clipboardData:transfer}));
+      }, {method:inputMethod,bytes:[...image]});
+    }
+    await expectMode(page, 'manual-free');
+    await page.locator('#tab-ai-auto').click();
+    // Painting opens the manual controls for this image only.
+    await page.locator('[data-selection-canvas]').click();
+    await expectMode(page, 'manual-free');
+    const replace = page.waitForEvent('filechooser');
+    await page.getByRole('button',{name:'Replace',exact:true}).click();
+    await (await replace).setFiles(photoFile);
+    await expectMode(page, 'ai-auto');
+    await page.getByRole('button',{name:/New photo/}).click();
+    await page.locator('[data-sample-id="coffee"]').click();
+    await expectMode(page, 'ai-auto');
+    await page.reload();
+    await input.setInputFiles(photoFile);
+    await expectMode(page, 'ai-auto');
+    await page.locator('#tab-manual-free').click();
+    await input.setInputFiles(photoFile);
+    await expectMode(page,'manual-free');
+    assert.equal(f.posts,0);
+   } finally {await ctx.close();}
+  });
+ }
+ await check('Late anonymous status preserves the active image and mode',async()=>{
+   let release;
+   const statusGate = new Promise(resolve => {release = resolve;});
+   const f = await fixture({signedIn:false,openSample:false,statusGate});
+   try {
+     await f.page.locator('[data-sample-id="coffee"]').click();
+     await expectMode(f.page,'ai-auto');
+     const status = f.page.waitForResponse(response=>response.url().endsWith('/api/ai/status'));
+     release();
+     await (await status).finished();
+     await f.page.locator('[data-ai-credits-badge][href]').waitFor();
+     await expectMode(f.page,'ai-auto');
+     assert.equal(f.posts,0);
+   } finally {release();await f.ctx.close();}
+ });
+ await check('Local Batch reuses a selection and approves two photos',async()=>{
+   const f=await fixture({signedIn:false,openSample:false});
+   try {
+     const batch=f.page.locator('#batch-workspace');
+     await batch.locator('input[type=file]').setInputFiles([photoFile,{...photoFile,name:'second.png'}]);
+     const canvas=batch.locator('[data-batch-selection]');
+     await canvas.scrollIntoViewIfNeeded();
+     const box=await canvas.boundingBox();
+     await f.page.mouse.move(box.x+box.width*.3,box.y+box.height*.35);
+     await f.page.mouse.down();
+     await f.page.mouse.move(box.x+box.width*.45,box.y+box.height*.42);
+     await f.page.mouse.up();
+     await batch.getByRole('button',{name:'Apply selection'}).click();
+     const approve=batch.getByRole('button',{name:'Approve and continue'});
+     await approve.click();
+     await approve.click();
+     await batch.locator('.batch-status-line').filter({hasText:'2 approved'}).waitFor();
+     assert.equal(await batch.getAttribute('data-state'),'success');
+     assert.equal(f.posts,0);
+   } finally {await f.ctx.close();}
+ });
  await check('Space repeats prevent scrolling, drag pans canvas and focused controls retain native Space',async()=>{
    const f=await fixture();const {page,ctx}=f;
    try{

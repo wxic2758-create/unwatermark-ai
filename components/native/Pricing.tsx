@@ -254,20 +254,20 @@ export default function Pricing({ content: c, route, config }: NativeRouteProps)
                       <h3>Free</h3>
                       <span className="plan-badge">No account required</span>
                     </div>
-                    <p className="plan-fit">Unlimited local mode + 3 free AI credits</p>
+                    <p className="plan-fit">Manual photo repair</p>
                   </div>
 
                   <div className="plan-rate">
                     <strong className="charge">$0</strong>
                     <div className="pack-credits-row">
-                      <span className="pack-credits">Unlimited local + 3 AI</span>
+                      <span className="pack-credits">0 credits per repair</span>
                     </div>
-                    <div className="pack-unit">Forever free on your device</div>
+                    <div className="pack-unit">Runs in your browser</div>
                   </div>
 
                   <ul className="plan-features">
                     <li>Unlimited Local Manual Mode (0 credits, zero uploads)</li>
-                    <li>Sign in with Google to receive 3 free AI credits</li>
+                    <li>Eligible accounts receive 3 AI credits on first Google sign-in</li>
                     <li>Brush, eraser, rectangle, undo/redo &amp; before/after compare</li>
                     <li>Full-resolution PNG, JPEG &amp; WebP export</li>
                   </ul>
