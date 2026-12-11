@@ -208,6 +208,8 @@ export default function Editor({
   const account = useAccount();
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const [aiTier, setAiTier] = useState<AiTier>('standard');
+  const [aiRightsConfirmed, setAiRightsConfirmed] = useState(false);
+  const [lastAiJobId, setLastAiJobId] = useState<string | null>(null);
   const [showAiSignIn, setShowAiSignIn] = useState(false);
   const [insufficientNotice, setInsufficientNotice] = useState<{
     required: number;
@@ -440,6 +442,8 @@ export default function Editor({
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setShowAiSignIn(false);
+    setAiRightsConfirmed(false);
+    setLastAiJobId(null);
     setInsufficientNotice(null);
     setRunMode(null);
     setActiveSample(sample ?? null);
@@ -731,6 +735,11 @@ export default function Editor({
     }) => {
       if (!image || phase === 'running') return;
 
+      if (!aiRightsConfirmed) {
+        say('Confirm your rights to this photo and permission from the people shown before using cloud AI.');
+        return;
+      }
+
       if (!aiStatus?.configured) {
         say('Cloud AI is not enabled yet. Switch to Manual (Free) to repair on-device right now.');
         return;
@@ -771,6 +780,7 @@ export default function Editor({
       abortRef.current = controller;
 
       setShowAiSignIn(false);
+      setLastAiJobId(null);
       setInsufficientNotice(null);
       setPhase('running');
       setRunMode(opts.mode);
@@ -791,9 +801,9 @@ export default function Editor({
         if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
 
         setProgress(0.16);
-        setProgressLabel('Queued…');
+        setProgressLabel('Checking image safety…');
 
-        const payloadBody = opts.tier ? { imageDataUrl, tier: opts.tier } : { imageDataUrl };
+        const payloadBody = opts.tier ? { imageDataUrl, tier: opts.tier, rightsConfirmed: aiRightsConfirmed } : { imageDataUrl, rightsConfirmed: aiRightsConfirmed };
         const submitRes = await fetch(opts.endpoint, {
           method: 'POST',
           credentials: 'same-origin',
@@ -813,6 +823,28 @@ export default function Editor({
         };
 
         if (!submitRes.ok || !submitData.jobId) {
+          if (typeof submitData.jobId === 'string') setLastAiJobId(submitData.jobId);
+          if (typeof submitData.balance === 'number') {
+            setAiStatus((prev) => (prev ? { ...prev, balance: submitData.balance! } : prev));
+          }
+          if (submitData.error === 'content_policy_violation') {
+            void fetchAiStatus();
+            throw new Error('This request could not pass our content safety checks. No AI result was released. See our Acceptable Use Policy.');
+          }
+          if (submitData.error === 'ai_access_restricted') {
+            throw new Error('Cloud AI access is restricted for this account. Contact support if you believe this is a mistake.');
+          }
+          if (submitData.error === 'rights_confirmation_required') {
+            throw new Error('Please confirm that you have permission to edit this image.');
+          }
+          if (submitData.error === 'unsupported_safety_image') {
+            void fetchAiStatus();
+            throw new Error('This image format or size cannot be checked by cloud AI. Try an eligible photo or use local manual editing.');
+          }
+          if (submitData.error === 'safety_unavailable') {
+            void fetchAiStatus();
+            throw new Error('Image safety checks are temporarily unavailable. No unchecked image will be processed. Please retry later.');
+          }
           if (submitRes.status === 401) {
             setShowAiSignIn(true);
             void fetchAiStatus();
@@ -846,6 +878,7 @@ export default function Editor({
         }
 
         const jobId = submitData.jobId;
+        setLastAiJobId(jobId);
         let progressVal = 0.22;
         setProgress(progressVal);
         setProgressLabel('Queued…');
@@ -904,6 +937,12 @@ export default function Editor({
 
           if (status === 'FAILED' || status === 'CANCELLED') {
             void fetchAiStatus();
+            if (pollData.error === 'content_policy_violation') {
+              throw new Error('The AI result did not pass our content safety checks and was withheld. Check your credit balance.');
+            }
+            if (pollData.error === 'safety_unavailable' || pollData.error === 'unsupported_safety_image') {
+              throw new Error('The AI result could not be safety-checked and was withheld. Check your credit balance and try again later.');
+            }
             throw new Error(
               pollData.refunded
                 ? `${opts.actionLabel} did not complete, and the deducted credits were automatically restored to your balance.`
@@ -994,11 +1033,11 @@ export default function Editor({
         if (hdFallback) {
           say('Watermark removed. HD upscale was unavailable, so 1 credit was restored to your balance automatically.');
         } else if (opts.mode === 'ai_pro_hd') {
-          say(`Pro HD complete (${nextCanvas.width} × ${nextCanvas.height} px). Compare or download.`);
+          say(`AI-edited Pro HD result ready (${nextCanvas.width} × ${nextCanvas.height} px). Review or download.`);
         } else if (opts.mode === 'ai_upscale') {
-          say(`HD Upscale complete (${nextCanvas.width} × ${nextCanvas.height} px). Ready to download.`);
+          say(`AI-upscaled result ready (${nextCanvas.width} × ${nextCanvas.height} px). Review or download.`);
         } else {
-          say('AI Standard removal complete. Compare before and after or download.');
+          say('AI-edited result ready. Review before and after or download.');
         }
         void fetchAiStatus();
       } catch (err) {
@@ -1017,7 +1056,7 @@ export default function Editor({
         }
       }
     },
-    [image, phase, aiStatus, repairedCanvas, pushUndoSnapshot, commitHistory, fetchAiStatus],
+    [image, phase, aiStatus, aiRightsConfirmed, repairedCanvas, pushUndoSnapshot, commitHistory, fetchAiStatus],
   );
 
   const handleAiAutoRemove = useCallback(() => {
@@ -1170,7 +1209,7 @@ export default function Editor({
   const selectedTierCost = aiTier === 'pro_hd' ? proCost : standardCost;
   const aiGlobalLimited = Boolean(aiStatus?.globalLimited);
 
-  const aiControlsLocked = isRunning || !aiStatus || !aiConfigured || aiGlobalLimited;
+  const aiControlsLocked = isRunning || !aiStatus || !aiConfigured || aiGlobalLimited || !aiRightsConfirmed;
   const showLowCreditBanner =
     aiConfigured &&
     aiSignedIn &&
@@ -1381,6 +1420,9 @@ export default function Editor({
                 <span className="pill-badge">
                   {repairCount} {repairCount === 1 ? 'edit' : 'edits'}
                 </span>
+              )}
+              {repairCount > 0 && lastCompletedMode !== 'local' && (
+                <span className="pill-badge" data-ai-output-disclosure="">AI-edited</span>
               )}
               {selectedPixels > 0 && (
                 <span className="pill-badge pill-badge-mask">
@@ -1674,6 +1716,24 @@ export default function Editor({
                       </button>
                     </div>
 
+                    <div className="ai-rights-confirmation">
+                      <label className="ai-rights-label">
+                        <input
+                          type="checkbox"
+                          data-ai-rights-confirmation=""
+                          checked={aiRightsConfirmed}
+                          disabled={isRunning}
+                          onChange={(event) => setAiRightsConfirmed(event.target.checked)}
+                        />
+                        <span>I own this photo or have permission to edit it, and have permission from any other identifiable people shown.</span>
+                      </label>
+                      <p className="ai-privacy-note">
+                        Cloud AI requests and results undergo automated safety checks. Only permitted content may be processed.
+                        {' '}<a href="/terms/#acceptable-use" target="_blank" rel="noreferrer">Acceptable Use Policy</a>
+                        {' · '}<a href="/privacy/" target="_blank" rel="noreferrer">Privacy</a>
+                      </p>
+                    </div>
+
                     <div className="studio-cta-stack">
                       <button
                         type="button"
@@ -1813,9 +1873,15 @@ export default function Editor({
                     )}
 
                     <p className="ai-privacy-note">
-                      Images are sent to cloud AI only when you click Remove or Upscale. Failed AI jobs
-                      automatically restore the deducted credits to your balance.
+                      Images are sent to cloud AI and safety screening only when you click Remove or Upscale.
+                      AI-generated or AI-edited results may be inaccurate. Failed AI jobs automatically restore deducted credits.
                     </p>
+                    {lastAiJobId && (
+                      <p className="ai-privacy-note ai-job-reference" data-clarity-mask="true">
+                        Job reference: <code>{lastAiJobId}</code>
+                        {' · '}<a href="/contact/" target="_blank" rel="noreferrer">Report a result or request review</a>
+                      </p>
+                    )}
                   </div>
                 )}
 

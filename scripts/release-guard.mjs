@@ -79,6 +79,24 @@ function checkAccount() {
   console.log("PASS Wrangler access to approved production account");
 }
 
+function checkSafetySecrets() {
+  // Inspect names only. Publishing the new AIGC controls without these
+  // bindings would intentionally disable paid cloud AI (fail closed).
+  const result = spawnSync(process.execPath, [wrangler, "secret", "list", "--config", "wrangler.toml", "--env", "production"], {
+    env, encoding: "utf8", shell: false,
+  });
+  assert.equal(result.status, 0, "Could not confirm production safety credentials");
+  let secrets;
+  try { secrets = JSON.parse(result.stdout); }
+  catch { throw new Error("Production secret inventory returned invalid JSON"); }
+  assert.ok(Array.isArray(secrets), "Production secret inventory unavailable");
+  const names = new Set(secrets.map(secret => secret?.name));
+  for (const name of ["SEEAPI_API_KEY", "FAL_KEY", "WAFFO_MERCHANT_ID", "WAFFO_PRIVATE_KEY"]) {
+    assert.ok(names.has(name), "Missing production Worker secret: " + name);
+  }
+  console.log("PASS production content safety credential bindings exist (names only)");
+}
+
 function verify() { run(process.execPath, ["scripts/check-seo-export.mjs", "production"]); }
 function build() { run(npm, ["run", "build"]); }
 
@@ -97,8 +115,10 @@ if (mode === "deploy") {
   verify();
   checkConfig();
   checkAccount();
+  checkSafetySecrets();
   run(process.execPath, [wrangler, "deploy", "--config", "wrangler.toml", "--env", "production", "--dry-run"]);
   checkConfig();
   checkAccount();
+  checkSafetySecrets();
   run(process.execPath, [wrangler, "deploy", "--config", "wrangler.toml", "--env", "production"]);
 }

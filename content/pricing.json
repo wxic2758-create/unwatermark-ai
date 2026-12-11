@@ -92,9 +92,14 @@
       }
     },
     {
+      "id": "ai-models-disclosure",
+      "title": "AI models and responsible editing",
+      "body": "Standard AI removal uses FLUX.2 Turbo Edit, Pro HD uses FLUX.1 Kontext Pro followed by Recraft Crisp Upscale, and standalone HD Upscale uses Recraft Crisp Upscale by default. Cloud AI results are AI-edited images and may contain inaccurate reconstructed details. Use only images you have permission to edit and follow our [Acceptable Use Policy](/terms/#acceptable-use). Learn more about the [AI models](/about/#ai-models)."
+    },
+    {
       "id": "refunds-summary",
       "title": "Credit restoration & monetary refunds",
-      "body": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is automatically restored. A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. See our [refund policy](/refunds/) or [contact support](/contact/)."
+      "body": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD completes a safety-approved watermark removal but the HD upscale step fails for technical reasons, you receive the approved cleaned photo and 1 credit is automatically restored. If a required safety check blocks a result or cannot be completed, no unchecked result is delivered and the deducted credits are restored. A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. See our [refund policy](/refunds/) or [contact support](/contact/)."
     },
     {
       "id": "faq",
@@ -113,7 +118,7 @@
     },
     {
       "question": "What happens if an AI job fails?",
-      "answer": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is automatically restored. Credit restoration is separate from a monetary refund."
+      "answer": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD completes a safety-approved watermark removal but the HD upscale step fails for technical reasons, you receive the approved cleaned photo and 1 credit is automatically restored. If a required safety check blocks a result or cannot be completed, no unchecked result is delivered and the deducted credits are restored. Credit restoration is separate from a monetary refund."
     },
     {
       "question": "How do refunds work for credit packs?",
@@ -121,7 +126,7 @@
     },
     {
       "question": "Are my photos uploaded to a server?",
-      "answer": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are only sent to our cloud AI processing service when you explicitly click AI Auto Remove or HD Upscale. See the [privacy policy](/privacy/)."
+      "answer": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are sent to cloud processing and image safety providers only when you explicitly request AI Auto Remove or HD Upscale. See the [privacy policy](/privacy/)."
     }
   ],
   "schema": {
@@ -195,7 +200,7 @@
             "name": "What happens if an AI job fails?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is automatically restored. Credit restoration is separate from a monetary refund."
+              "text": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD completes a safety-approved watermark removal but the HD upscale step fails for technical reasons, you receive the approved cleaned photo and 1 credit is automatically restored. If a required safety check blocks a result or cannot be completed, no unchecked result is delivered and the deducted credits are restored. Credit restoration is separate from a monetary refund."
             }
           },
           {
@@ -211,7 +216,7 @@
             "name": "Are my photos uploaded to a server?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are only sent to our cloud AI processing service when you explicitly click AI Auto Remove or HD Upscale."
+              "text": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are sent to cloud processing and image safety providers only when you explicitly request AI Auto Remove or HD Upscale."
             }
           }
         ]

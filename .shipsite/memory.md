@@ -23,3 +23,4 @@ _(none yet)_
 
 ## Lessons
 _(none yet)_
+- 2026-12-11 · Cloud AI safety — never allow unscreened input/output, do not accept user prompts, review the fixed edit instructions with Waffo Prompt Sift and exact images with SeeAPI NSFW Filter 2.0; preserve local Manual Mode zero-upload. Block on missing keys/check errors, log job/stage/provider decision metadata, verify the approved output hash at delivery, and do not automatically ban users based on a classifier label. Keep Terms AUP, Privacy, model disclosure and support reporting in sync; see docs/aigc-compliance.md. — why: Waffo AIGC review requirements and owner has SeeAPI quota.

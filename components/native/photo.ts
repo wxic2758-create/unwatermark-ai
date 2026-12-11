@@ -55,8 +55,9 @@ function estimateDataUrlBytes(dataUrl: string): number {
 }
 
 /**
- * Scales oversized photos proportionally so the longest side is at most maxSide px
- * and encodes a compact Data URI well within the 6 MB server limit.
+ * Scales cloud-only photos proportionally to the inference limit and the
+ * SeeAPI minimum screenable dimensions. Never crop an image for screening.
+ * Local Manual Mode does not use this helper.
  */
 export function prepareAiImageDataUrl(
   src: PhotoSource,
@@ -65,9 +66,14 @@ export function prepareAiImageDataUrl(
 ): string {
   const { w, h } = sourceSize(src);
   const longest = Math.max(w, h);
-  const scale = longest > maxSide ? maxSide / longest : 1;
-  const tw = Math.max(1, Math.round(w * scale));
-  const th = Math.max(1, Math.round(h * scale));
+  const shortest = Math.min(w, h);
+  const minScreenableSide = 280;
+  const scale = Math.min(maxSide / longest, Math.max(1, minScreenableSide / shortest));
+  const tw = Math.round(w * scale);
+  const th = Math.round(h * scale);
+  if (!Number.isFinite(scale) || shortest <= 0 || tw < minScreenableSide || th < minScreenableSide) {
+    throw Error('This photo is too narrow for cloud image safety checks. Try a photo with a less extreme aspect ratio or use local manual editing.');
+  }
 
   const c = document.createElement('canvas');
   c.width = tw;

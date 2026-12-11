@@ -34,4 +34,5 @@ jobs:
       - run: node scripts/test-waffo-pay.mjs
       - run: npm run test:asset-history
       - run: npm run test:billing-copy -- dist
+      - run: npm run test:aigc-copy -- dist
       - run: node scripts/test-release-guard.mjs

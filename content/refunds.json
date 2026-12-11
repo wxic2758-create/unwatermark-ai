@@ -23,7 +23,7 @@
     {
       "id": "ai-credit-restoration",
       "title": "Service issues and automatic credit restoration",
-      "body": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is automatically restored. These restorations return credits to your balance and are not monetary refunds. If a fault on our side prevents a paid service from working, contact support to request a proportionate refund for the affected service."
+      "body": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD completes a safety-approved watermark removal but the HD upscale step fails for technical reasons, you receive the approved cleaned photo and 1 credit is automatically restored. If a required safety check blocks a result or cannot be completed, no unchecked result is delivered and the deducted credits are restored. These restorations return credits to your balance and are not monetary refunds. If a fault on our side prevents a paid service from working, contact support to request a proportionate refund for the affected service."
     },
     {
       "id": "consumer-rights",

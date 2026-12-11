@@ -1,8 +1,8 @@
 {
   "title": "Terms of Service | DeWatermarkNow",
-  "description": "Terms for editing authorized photos, free local repair, one-time AI credit packs, and refunds.",
+  "description": "Terms for authorized photo editing, acceptable use and content safety, one-time AI credit packs, and refunds.",
   "h1": "Terms of Service",
-  "heroText": "This page states the terms of service for DeWatermarkNow. Practices change only after this page is updated.",
+  "heroText": "These Terms of Service include our Acceptable Use Policy for local photo repair and cloud AI editing. Last updated December 11, 2026.",
   "ctas": [],
   "sections": [
     {
@@ -12,18 +12,69 @@
     },
     {
       "id": "acceptable-use",
-      "title": "Acceptable Use",
-      "body": "Use the site lawfully. Only process files and content you have the right to use, do not use it to infringe anyone else's copyright or other rights, do not try to disrupt, overload or get around how the site works, and do not scrape it at volume with automated tools. Use that breaks these rules may be blocked."
+      "title": "Acceptable Use Policy (AUP)",
+      "body": "Use DeWatermarkNow only to lawfully edit or upscale still photos you have permission to modify. This policy applies to uploaded images, editing requests, generated or edited results, and your use or distribution of them. Do not attempt to create, edit, restore, upscale, distribute, or otherwise process any of the following prohibited content:",
+      "items": [
+        {
+          "title": "1. Pornography and sexually explicit content (NSFW)",
+          "body": "No pornography, nudity created for sexual purposes, sexualized images, or other sexually explicit material. Adult content is not permitted."
+        },
+        {
+          "title": "2. Violence and gore",
+          "body": "No graphic injury, gore, depictions that encourage serious physical harm, or material promoting terrorism, violent extremism, or mass violence. Do not use the service to facilitate weapons of mass destruction."
+        },
+        {
+          "title": "3. Hate speech",
+          "body": "No imagery that dehumanizes, threatens, or incites hatred or violence against people on the basis of race, ethnicity, nationality, religion, disability, sex, gender identity, sexual orientation, or other protected characteristics, including material supporting genocide."
+        },
+        {
+          "title": "4. Child sexual abuse and child-unsafe content (CSAM)",
+          "body": "Any sexual exploitation or sexualization of minors, including simulated or AI-created material, is strictly forbidden. Do not upload, create, edit, or distribute such material."
+        },
+        {
+          "title": "5. Deepfakes and impersonation",
+          "body": "No deceptive depiction of real people or impersonation of others. Face swaps, replacing one real person with another, nudification, fabricated intimate scenes involving real people, and faked statements, events, or actions are prohibited even with consent. Do not use edited images as misleading evidence."
+        },
+        {
+          "title": "6. Copyright and trademark infringement",
+          "body": "Only remove a watermark, logo, or other mark if you have the necessary rights or permission. Do not process material in violation of intellectual property, publicity, or privacy rights, or use the service to misrepresent the origin or ownership of a work."
+        }
+      ]
+    },
+    {
+      "id": "real-person-uploads",
+      "title": "Permission to use photos of real people",
+      "body": "You must have the necessary rights to upload and edit any photo. For photos showing real people other than yourself, obtain explicit permission to upload and edit the image from every identifiable person shown. Uploading images of other people without their consent is prohibited. If a child appears in an otherwise permitted photo, obtain permission from their parent or legal guardian where required. Consent does not permit deepfakes, face swaps, nudification, intimate-scene compositing, impersonation, or fabricated actions or statements."
+    },
+    {
+      "id": "safe-conduct",
+      "title": "Other prohibited conduct",
+      "body": "Do not bypass or interfere with safety checks, attempt to supply unauthorized instructions to the AI models, disrupt the service, scrape it at volume, deceive others about AI-edited content, or use the site for fraud, harassment, or other unlawful activity."
+    },
+    {
+      "id": "content-moderation",
+      "title": "Content safety and moderation",
+      "body": "Cloud AI editing uses automated safety checks. DeWatermarkNow sends the fixed editing instructions to Waffo Prompt Sift before text-guided processing; we do not accept user-written generation prompts. Standalone HD Upscale does not use a text prompt. Before cloud processing and before results are released, SeeAPI checks the supplied or generated image for sexual content and potential child-safety risks. We also keep available fal model safety safeguards enabled. Requests or results that fail the checks, or cannot be cleared because a required check is unavailable, are withheld. A passed check does not guarantee that every prohibited category, including copyright infringement or impersonation, was detected. We retain limited moderation records linked to each cloud job, including check outcomes and provider request identifiers where available. See the [privacy policy](/privacy/) for how your information is handled."
+    },
+    {
+      "id": "content-reporting",
+      "title": "Report harmful content or appeal a decision",
+      "body": "If you encounter an unsafe result, unauthorized image of a real person, intellectual property violation, or other breach of this policy, use our [support form](/contact/) to report it. Include the approximate time, a job reference if available, and a brief description. Do not attach or reproduce harmful material or private photos in your report. We review reports using the information and relevant records available to us, prioritize serious safety concerns, and may ask for further non-sensitive details. If you believe a safety decision was mistaken, you can request a review through the same form."
+    },
+    {
+      "id": "content-enforcement",
+      "title": "Enforcement",
+      "body": "We may reject requests, withhold prohibited results, issue warnings, and restrict or suspend cloud AI access for account misuse. Serious or repeated violations may lead to account restrictions. We may report illegal activity to the appropriate authorities when required by law. Any credit restoration or monetary refund is handled under our [refund policy](/refunds/) and applicable consumer rights. Do not attempt to evade restrictions by creating another account."
     },
     {
       "id": "your-content",
       "title": "Your Content",
-      "body": "Files, text and settings you provide stay yours. The site uses them only to do the processing you asked for, and processing that runs in your browser does not send your content to the operator. You are responsible for the content you provide and for how you use the results."
+      "body": "Files and settings you provide remain yours. Local manual processing occurs in your browser. Optional cloud AI editing uses your images to perform the requested operation and run content safety checks, as described in our [privacy policy](/privacy/). AI-made edits may estimate or reconstruct details inaccurately. You are responsible for your inputs, reviewing results, and using them in accordance with this policy and applicable rights."
     },
     {
       "id": "intellectual-property",
       "title": "Intellectual Property",
-      "body": "The site's text, design, code and images belong to the operator of DeWatermarkNow or its licensors. You may use the results you create with the site's tools for personal or commercial purposes; you may not copy or resell the site itself without permission."
+      "body": "The site’s text, design, code and images belong to the operator of DeWatermarkNow or its licensors. Subject to applicable rights and this policy, you may use the results you create with our tools for personal or commercial purposes; you may not copy or resell the site itself without permission."
     },
     {
       "id": "no-warranty",
