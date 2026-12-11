@@ -16,7 +16,11 @@ The previous PR HEAD was `1d3d3e89e1a30014b6ad8f472c84e4662e0d74bf`. GitHub Acti
 
 ## CI and integration
 
-The `SEO export check` workflow runs production and preview matrices without Secrets or deploy steps. It runs the business tests, TypeScript, SEO export checks, and `scripts/test-release-guard.mjs`. The guard test uses a disposable directory and a stub Wrangler; its simulated `deploy` event never reaches Cloudflare. Configure `main` branch protection separately with both required check names:
+The `SEO export check` workflow runs production and preview matrices without Secrets or deploy steps. It runs the business tests, TypeScript, SEO export checks, and `scripts/test-release-guard.mjs`. The guard test uses a disposable directory and a stub Wrangler; its simulated `deploy` event never reaches Cloudflare.
+
+The first hardening commit, `309b75e666ca45b72ad972ca6e746bc6e88fb101`, passed both jobs in [Actions run 48756968788](https://github.com/wxic2758-create/unwatermark-ai/actions/runs/48756968788) on 2026-12-11. That result applies to that exact commit. Check the handoff report for the final HEAD and its separate CI result.
+
+Configure `main` branch protection separately with both required check names:
 
 - `export (production, https://dewatermarknow.com)`
 - `export (preview, https://preview.example.org)`
