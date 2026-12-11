@@ -497,7 +497,11 @@ export function recordProviderBlock(env, jobId, userId, stage) {
 
 export function recordSafetyFailure(env, jobId, userId, stage, reason) {
   // Only short built-in reason labels, not error strings or provider data.
-  const code = reason === "output_unavailable" ? reason : "moderation_unavailable";
+  const code = new Set([
+    "output_unavailable", "output_invalid_url", "output_fetch_timeout",
+    "output_fetch_failed", "output_http_failed", "output_unsupported_mime",
+    "output_size_limit", "output_read_failed", "output_empty", "output_invalid_signature",
+  ]).has(reason) ? reason : "moderation_unavailable";
   return recordVeto(env, jobId, userId, stage, "unavailable", code, "internal");
 }
 

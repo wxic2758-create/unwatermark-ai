@@ -684,8 +684,10 @@ async function runTests() {
         if (u.endsWith('/status')) return Response.json({ status: 'COMPLETED' });
         if (u.endsWith('/up-singular')) return Response.json({ image: { url: 'https://v3.fal.media/files/up-1.png' } });
         if (u.endsWith('/up-array')) return Response.json({ images: [{ url: 'https://v3.fal.media/files/up-2.png' }] });
+        if (u.endsWith('/up-bad')) return Response.json({ image: { url: 'https://v3.fal.media/files/up-invalid.png' } });
+        if (u.endsWith('/up-invalid.png')) return new Response('<html>Not an image</html>', { headers: { 'Content-Type': 'application/octet-stream' } });
         if (u.startsWith('https://v3.fal.media/files/up-')) {
-          return new Response(HD_PNG_BYTES, { status: 200, headers: { 'Content-Type': 'image/png' } });
+          return new Response(HD_PNG_BYTES, { status: 200, headers: { 'Content-Type': mode === 'array' ? 'application/octet-stream' : 'image/png' } });
         }
         throw new Error(`Unexpected URL: ${u}`);
       };
@@ -720,8 +722,27 @@ async function runTests() {
       const p2 = await (await callApi(`/api/ai/jobs/${j2.jobId}`, { env, cookie: userACookie })).json();
       assert.equal(p2.status, 'COMPLETED');
       assert.equal(p2.balance, 1);
+      const imageProxy = await callApi(`/api/ai/jobs/${j2.jobId}/image`, { env, cookie: userACookie });
+      assert.equal(imageProxy.status, 200);
+      assert.equal(imageProxy.headers.get('Content-Type'), 'image/png');
+      assert.deepEqual(new Uint8Array(await imageProxy.arrayBuffer()), new Uint8Array(HD_PNG_BYTES));
+
+      mode = 'bad';
+      const invalidJob = await (await callApi('/api/ai/upscale', {
+        method: 'POST', env, cookie: userACookie,
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
+      })).json();
+      const invalidResult = await (await callApi(`/api/ai/jobs/${invalidJob.jobId}`, { env, cookie: userACookie })).json();
+      assert.equal(invalidResult.status, 'FAILED');
+      assert.equal(invalidResult.error, 'safety_unavailable');
+      assert.equal(invalidResult.balance, 1);
+      assert.equal(invalidResult.imageUrl, undefined);
+      const diagnostic = env.DB._db.prepare("SELECT action,reason_code FROM ai_safety_checks WHERE job_id=? AND stage='output'").get(invalidJob.jobId);
+      assert.deepEqual({ ...diagnostic }, { action: 'unavailable', reason_code: 'output_invalid_signature' });
+      const blockedProxy = await callApi(`/api/ai/jobs/${invalidJob.jobId}/image`, { env, cookie: userACookie });
+      assert.notEqual(blockedProxy.status, 200);
       const promptRows = env.DB._db.prepare("SELECT action,reason_code,provider FROM ai_safety_checks WHERE stage='prompt'").all();
-      assert.equal(promptRows.length, 2);
+      assert.equal(promptRows.length, 3);
       assert.ok(promptRows.every(r => r.action === 'not_applicable' && r.reason_code === 'no_prompt' && r.provider === 'none'));
       assert.equal(safetyFixtures.get(env).calls.filter(c => c.stage === 'prompt').length, 0);
       console.log('  [PASS] Standalone HD Upscale (1 credit) with both image.url & images[0].url');
