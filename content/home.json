@@ -14,11 +14,11 @@
     {
       "id": "tool",
       "title": "Photo watermark remover",
-      "body": "Open a JPEG, PNG, or WebP photo in your browser. Only the pixels inside the repair area can change; the rest of the picture stays as it was.",
+      "body": "Open a JPEG, PNG, or WebP photo in your browser. In Local Manual Mode, only pixels inside the selected repair area can change. Cloud AI edits may alter other details.",
       "items": [
         {
           "title": "Photos you can edit",
-          "body": "Use photos you have permission to modify. On someone else’s photo, a visible credit can be copyright management information protected under [U.S. copyright law](https://www.law.cornell.edu/uscode/text/17/1202)."
+          "body": "Use images you have the right to modify and permission from the people depicted. On someone else’s photo, a visible credit can be copyright management information protected under [U.S. copyright law](https://www.law.cornell.edu/uscode/text/17/1202). See our [Acceptable Use Policy](/terms/#acceptable-use)."
         },
         {
           "title": "A separate copy",
@@ -26,7 +26,7 @@
         },
         {
           "title": "Local mode stays on your device",
-          "body": "In free local manual mode, your image, its file name, and the area you mark never leave your browser. Optional AI Auto Remove sends the photo to our cloud AI service only when you click it. See the [privacy policy](/privacy/)."
+          "body": "In free Local Manual Mode, image repair stays on your device; your photos are not sent for processing or moderation. Optional cloud AI editing sends your photo for processing and safety checks when requested. The output is AI-edited and may contain inaccurate reconstructed details. See our [privacy policy](/privacy/)."
         }
       ]
     },

@@ -1,6 +1,6 @@
 {
   "title": "Contact DeWatermarkNow Support",
-  "description": "Send a message about a photo repair, a feature request, billing, or a privacy concern.",
+  "description": "Contact DeWatermarkNow about photo repair, features, billing, privacy, unsafe AI content or acceptable use.",
   "h1": "Contact Support",
   "heroText": "Use the form on this page to send a message. Include an email address where you can receive a reply.",
   "ctas": [],
@@ -25,6 +25,10 @@
         {
           "title": "Privacy or deletion",
           "body": "Identify the information your request concerns. See the [privacy policy](/privacy/) for the difference between photo processing and information sent to the site."
+        },
+        {
+          "title": "Report unsafe content or appeal a safety decision",
+          "body": "Report violations of our [Acceptable Use Policy](/terms/#acceptable-use) using the form below. Include the approximate time, relevant job reference if available, and a description without reproducing harmful content. You may use the same form to request review of a safety decision. Do not submit private or harmful images, passwords, or card details."
         }
       ]
     },
@@ -38,6 +42,7 @@
     "@context": "https://schema.org",
     "@type": "Article",
     "headline": "Contact Support",
-    "url": "https://dewatermarknow.com/contact/"
+    "url": "https://dewatermarknow.com/contact/",
+    "dateModified": "2026-12-11"
   }
 }

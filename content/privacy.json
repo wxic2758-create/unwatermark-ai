@@ -1,8 +1,8 @@
 {
   "title": "Privacy Policy | DeWatermarkNow",
-  "description": "Privacy Policy for DeWatermarkNow: data practices, commitments, and how to reach the operator.",
+  "description": "How your photos, accounts, credit purchases, safety checks, support messages and site analytics are handled by DeWatermarkNow.",
   "h1": "Privacy Policy",
-  "heroText": "This page states the privacy policy for DeWatermarkNow. Practices change only after this page is updated.",
+  "heroText": "This policy explains the information used to operate DeWatermarkNow, including optional cloud AI processing, moderation, payments and analytics. Last updated December 11, 2026.",
   "ctas": [],
   "sections": [
     {
@@ -17,8 +17,8 @@
     },
     {
       "id": "cookies",
-      "title": "Cookies",
-      "body": "This site uses no non-essential cookies, so no consent banner is required. If analytics or advertising cookies are ever introduced, this policy will be updated first and consent collected as described. To learn which pages help visitors, the live site counts page views and clicks in aggregate. These counts use no cookies, no visitor or session identifier and no storage on your device; individual counts are not linked to each other or to you, and browsers that send Do Not Track or Global Privacy Control are not counted."
+      "title": "Cookies and site analytics",
+      "body": "We use account cookies to keep you signed in and manage authentication. On the live site, we also use Plausible Analytics, Google Analytics 4, and Microsoft Clarity to understand site use and improve the experience. Our own service records page views and product events, including page paths, referring pages, timestamps, and event details such as which editing mode is used. Analytics providers may use cookies or similar storage, device or session identifiers, and browser and interaction information. Microsoft Clarity may record page structure and interactions for session replay; these replays are not video screen recordings. Clarity uses masking for sensitive information, but you should not enter passwords or private information in non-required page fields. Browser privacy settings may affect analytics. This analytics activity is separate from photo processing."
     },
     {
       "id": "non-affiliation",
@@ -28,7 +28,12 @@
     {
       "id": "your-files",
       "title": "Your Files",
-      "body": "Local manual repair runs entirely on your device and uploads no file. When you explicitly use optional AI Auto Remove or HD Upscale, your resized image is sent securely to our cloud AI processing service to process your request and returned to your browser."
+      "body": "Local Manual Mode computes repairs on your device and does not send your photos for editing or moderation. Optional cloud AI processing sends a resized image to our cloud service when you request AI Auto Remove or HD Upscale. The image is processed through fal, and cloud image inputs and generated or edited results are sent to SeeAPI for automated image safety checks focused on sexual content and potential child-safety risks before processing or delivery. We do not provide a public gallery or publish your submitted photos as part of these operations. Service providers process the submitted data needed for their services under their own terms."
+    },
+    {
+      "id": "ai-safety-records",
+      "title": "AI content safety records",
+      "body": "For cloud AI editing, Waffo Prompt Sift receives our fixed text editing instructions for screening; there is no user text prompt field. Standalone HD Upscale has no text prompt. For each cloud job, we keep limited operational and moderation information, such as the job or account reference, model and stage, safety verdict or status, provider request identifiers where available, a hash of screened image bytes, and timestamps. The moderation records do not store the raw photograph or image output, or the full editing prompt. Processing providers may handle or retain images and request data during the requested operations and safety checks; see [SeeAPI's data handling information](https://www.seeapi.com/docs/data-handling/). We use safety records to make access decisions, investigate reports, and check the operation of safeguards."
     }
   ],
   "schema": {

@@ -1,6 +1,6 @@
 {
   "title": "About DeWatermarkNow",
-  "description": "See how DeWatermarkNow removes watermarks from photos, what to check in the result, and who runs the site.",
+  "description": "Learn how DeWatermarkNow repairs authorized photos locally or with cloud AI, its underlying AI models, and the limits of edited results.",
   "h1": "About DeWatermarkNow",
   "heroText": "This site is for people who want to clean up a watermark on a photo they have permission to edit without retouching the rest of the frame.",
   "ctas": [],
@@ -8,7 +8,7 @@
     {
       "id": "method",
       "title": "How repair works",
-      "body": "The supported file types are JPEG, PNG, and WebP. Your browser repairs the area you select on your device, leaving pixels outside that area unchanged.",
+      "body": "The supported file types are JPEG, PNG, and WebP. In Local Manual Mode, your browser estimates repairs in the area you select, on your device. Optional cloud AI editing and upscaling process your chosen photo with AI models.",
       "items": [
         {
           "title": "Review and save",
@@ -21,9 +21,28 @@
       ]
     },
     {
+      "id": "ai-models",
+      "title": "Cloud AI models and edited results",
+      "body": "DeWatermarkNow is an independent photo-editing service. Our current default cloud AI models, provided through fal, are listed below. AI-created or AI-edited details are estimates and may be inaccurate; results can change the appearance of fine details. Compare your result against the original and do not present an AI edit as proof of what was hidden beneath a watermark. Cloud AI content must comply with our [Acceptable Use Policy](/terms/#acceptable-use).",
+      "items": [
+        {
+          "title": "Standard AI removal — FLUX.2 Turbo Edit",
+          "body": "The default model for one-click watermark removal (fal-ai/flux-2/turbo/edit)."
+        },
+        {
+          "title": "Pro HD removal — FLUX.1 Kontext Pro",
+          "body": "The default model for the watermark-removal step in Pro HD (fal-ai/flux-pro/kontext), followed by the upscale step."
+        },
+        {
+          "title": "HD Upscale — Recraft Crisp Upscale",
+          "body": "The default model for standalone HD Upscale and the Pro HD upscale step (fal-ai/recraft/upscale/crisp)."
+        }
+      ]
+    },
+    {
       "id": "scope",
       "title": "What it leaves out",
-      "body": "The [photo repair tool](/) works on still photos, not video clips or documents."
+      "body": "The [photo repair tool](/) works on still photos, not video clips or documents. It does not offer face swapping, nudification, deepfake creation, or unrestricted prompt-based image generation."
     },
     {
       "id": "owner",
@@ -35,6 +54,7 @@
     "@context": "https://schema.org",
     "@type": "Article",
     "headline": "About DeWatermarkNow",
-    "url": "https://dewatermarknow.com/about/"
+    "url": "https://dewatermarknow.com/about/",
+    "dateModified": "2026-12-11"
   }
 }

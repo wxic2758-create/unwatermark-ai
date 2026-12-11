@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import sharp from 'sharp';
 import { api, CREDIT_PACKS } from '../backend/api.mjs';
 import { normalizeWaffoPrivateKey } from '../backend/waffo.mjs';
 
@@ -11,10 +12,10 @@ const FAKE_MERCHANT_ID = 'MER_1234567890abcdefghijkl';
 const FRIENDS_STORE_ID = 'STO_4umV4O2ODrdvWqwjItwK0H';
 const DWN_STORE_ID = 'STO_dwnTestStore0000000001';
 const DWN_PROD_STORE_ID = 'STO_dwnProdStore0000000001';
-const TINY_PNG_BYTES = Uint8Array.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-]);
+const FAKE_SEEAPI_KEY = 'seeapi_test_placeholder';
+const TINY_PNG_BYTES = Uint8Array.from(await sharp({
+  create: { width: 512, height: 512, channels: 3, background: '#c6dbd1' },
+}).png().toBuffer());
 const SAMPLE_DATA_URL = `data:image/png;base64,${Buffer.from(TINY_PNG_BYTES).toString('base64')}`;
 
 // Generate ephemeral RSA-2048 keypairs purely for unit test signing/verification
@@ -155,6 +156,15 @@ function createMockWaffoFetch({ mode = 'test', storeId = DWN_STORE_ID } = {}) {
 
     const path = new URL(urlStr).pathname;
     calls.push({ path, body: json });
+
+    if (path === '/v1/actions/verification/scan-prompt') {
+      assert.ok(json.prompt.includes('Remove all visible watermarks'));
+      assert.equal(json.locale, 'en');
+      assert.equal(json.semantic, 'enforce');
+      return Response.json({
+        data: { action: 'allow', reasonCode: 'allowed', matchedCategories: [], requestId: 'prompt-scan-paid', semanticStatus: 'scored' },
+      });
+    }
 
     if (path === '/v1/graphql') {
       const q = String(json.query || '');
@@ -398,6 +408,8 @@ async function runTests() {
         WAFFO_MODE: 'test',
         WAFFO_WEBHOOK_TEST_PUBLIC_KEY: webhookTestKeys.publicKey,
         FAL_KEY: 'fal_test_placeholder',
+        SEEAPI_API_KEY: FAKE_SEEAPI_KEY,
+        __safetySleep: async () => {},
         DB: db,
       };
 
@@ -672,7 +684,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'pro_hd' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'pro_hd' },
       });
       assert.equal(res402.status, 402);
       assert.deepEqual(await res402.json(), { error: 'insufficient_credits', balance: 0, required: 3 });
@@ -705,21 +717,54 @@ async function runTests() {
       assert.equal(whStarter.status, 200);
 
       // Now AI Pro HD call succeeds (balance 50 -> 47)
-      globalThis.fetch = async (url) => {
-        if (String(url).includes('queue.fal.run')) {
+      const safetyCalls = [];
+      globalThis.fetch = async (url, init = {}) => {
+        const u = String(url);
+        if (u === 'https://api.seeapi.com/v1/inferences') {
+          assert.equal(init.method, 'POST');
+          const headers = new Headers(init.headers);
+          assert.equal(headers.get('Authorization'), `Bearer ${FAKE_SEEAPI_KEY}`);
+          assert.ok(headers.get('Idempotency-Key'));
+          const sent = JSON.parse(init.body);
+          assert.equal(sent.model, 'nsfw-filter-2');
+          assert.equal(sent.endpoint, 'image-moderation');
+          assert.equal(sent.provider, 'seeapi');
+          assert.equal(sent.input.image_url, SAMPLE_DATA_URL);
+          assert.equal(sent.input.strict_special_care, true);
+          safetyCalls.push('submit');
+          return Response.json({
+            id: 'task_payment_test', object: 'inference', model: 'nsfw-filter-2',
+            endpoint: 'image-moderation', provider: 'seeapi', status: 'processing',
+            consumed_credits: 0, result: null, error: null,
+          }, { status: 202, headers: {'Retry-After': '2'} });
+        }
+        if (u === 'https://api.seeapi.com/v1/inferences/task_payment_test') {
+          assert.equal(init.method ?? 'GET', 'GET');
+          safetyCalls.push('allow');
+          return Response.json({
+            id: 'task_payment_test', object: 'inference', model: 'nsfw-filter-2',
+            endpoint: 'image-moderation', provider: 'seeapi', status: 'succeeded', error: null,
+            consumed_credits: 0.2,
+            result: {type:'json',data:{flagged:false,categories:{nsfw:[],special_care:[]}}},
+          });
+        }
+        if (u.includes('queue.fal.run')) {
+          assert.deepEqual(safetyCalls, ['submit','allow']);
+          assert.ok(mockWaffo.calls.some(x => x.path === '/v1/actions/verification/scan-prompt'));
+
           return Response.json({
             request_id: 'fal-after-pay-1',
             status_url: 'https://queue.fal.run/fal-ai/flux-pro/requests/fal-after-pay-1/status',
             response_url: 'https://queue.fal.run/fal-ai/flux-pro/requests/fal-after-pay-1',
           });
         }
-        return mockWaffo.handler(url);
+        return mockWaffo.handler(url, init);
       };
       const aiAfterPay = await callApi('/api/ai/remove-watermark', {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'pro_hd' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'pro_hd' },
       });
       assert.equal(aiAfterPay.status, 202);
       const aiAfterJson = await aiAfterPay.json();

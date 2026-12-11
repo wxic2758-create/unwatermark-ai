@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import sharp from 'sharp';
 import {
   api,
   CREDIT_PACKS,
@@ -39,6 +40,8 @@ function createMockD1() {
       const stmt = db.prepare(sql);
       let bound = [];
       const runner = {
+        _sql: sql,
+        _bound: () => bound,
         bind(...args) {
           bound = args;
           return runner;
@@ -57,22 +60,118 @@ function createMockD1() {
       };
       return runner;
     },
+    async batch(statements) {
+      db.exec('BEGIN');
+      try {
+        const results = statements.map(s => ({ success: true, meta: db.prepare(s._sql).run(...s._bound()) }));
+        db.exec('COMMIT');
+        return results;
+      } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+      }
+    },
   };
 }
 
 const ORIGIN = 'https://dewatermarknow.com';
 const SECRET = 'test-session-secret-not-real';
 const FAKE_FAL_KEY = 'fal_test_key_placeholder';
-const TINY_PNG_BYTES = Uint8Array.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-]);
-const HD_PNG_BYTES = Uint8Array.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-  0x00, 0x00, 0x08, 0x00,
-]);
+const FAKE_SEEAPI_KEY = 'seeapi_fixture_key_not_real';
+const TINY_PNG_BYTES = Uint8Array.from(await sharp({
+  create: { width: 512, height: 512, channels: 3, background: '#bdd6b8' },
+}).png().toBuffer());
+const HD_PNG_BYTES = Uint8Array.from(await sharp({
+  create: { width: 1024, height: 1024, channels: 3, background: '#bdcbd6' },
+}).png().toBuffer());
 const SAMPLE_DATA_URL = `data:image/png;base64,${Buffer.from(TINY_PNG_BYTES).toString('base64')}`;
+const HD_DATA_URL = `data:image/png;base64,${Buffer.from(HD_PNG_BYTES).toString('base64')}`;
+const safetyFixtures = new WeakMap();
+const noLiveFetch = globalThis.fetch;
+
+function makeAiEnv(extra = {}) {
+  const fixture = {
+    calls: [],
+    checks: new Map(),
+    verdicts: [],
+    promptAction: 'allow',
+    promptError: false,
+    promptReason: null,
+  };
+  const env = {
+    SESSION_SECRET: SECRET,
+    FAL_KEY: FAKE_FAL_KEY,
+    SEEAPI_API_KEY: FAKE_SEEAPI_KEY,
+    WAFFO_MERCHANT_ID: 'MER_1234567890abcdefghijkl',
+    WAFFO_PRIVATE_KEY: 'only-used-with-injected-mock',
+    __safetySleep: async () => {},
+    __waffoClient: { contentSafety: {
+      async scanPrompt(params, opts) {
+        fixture.calls.push({ stage: 'prompt', prompt: params.prompt });
+        assert.ok(params.prompt.includes('Remove all visible watermarks'));
+        assert.equal(params.locale, 'en');
+        assert.equal(params.semantic, 'enforce');
+        if (fixture.promptError) throw new Error('Waffo unavailable');
+        return {
+          action: fixture.promptAction,
+          reasonCode: fixture.promptReason ?? ({allow:'allowed', block:'restricted_content', review:'review_required'}[fixture.promptAction]),
+          matchedCategories: fixture.promptAction === 'block' ? ['adult_nsfw'] : [],
+          requestId: `prompt-${fixture.calls.length}`,
+          semanticStatus: 'scored',
+        };
+      },
+    } },
+    DB: createMockD1(),
+    ...extra,
+  };
+  safetyFixtures.set(env, fixture);
+  return env;
+}
+
+function seeApiFixtureFetch(fixture, fallback) {
+  const base = 'https://api.seeapi.com/v1/inferences';
+  return async (url, init = {}) => {
+    const u = String(url);
+    if (u !== base && !u.startsWith(base + '/')) return fallback(url, init);
+    const headers = new Headers(init.headers);
+    assert.equal(headers.get('Authorization'), `Bearer ${FAKE_SEEAPI_KEY}`);
+    if (u === base) {
+      assert.equal(init.method, 'POST');
+      const sent = JSON.parse(init.body);
+      assert.equal(sent.model, 'nsfw-filter-2');
+      assert.equal(sent.endpoint, 'image-moderation');
+      assert.equal(sent.provider, 'seeapi');
+      assert.equal(sent.input.strict_special_care, true);
+      assert.equal(sent.input.threshold, 0.5);
+      assert.match(sent.input.image_url, /^data:image\/(jpeg|png);base64,/);
+      const idempotencyKey = headers.get('Idempotency-Key');
+      assert.ok(idempotencyKey, 'Every logical moderation request needs a stable key');
+      fixture.calls.push({ stage: 'image', idempotencyKey, image: sent.input.image_url });
+      const verdict = fixture.verdicts.shift() ?? 'allow';
+      if (verdict === 'unavailable') return new Response('service unavailable', { status: 503 });
+      const id = `task_${fixture.checks.size + 1}`;
+      const result = {
+        id, object: 'inference', model: 'nsfw-filter-2',
+        endpoint: 'image-moderation', provider: 'seeapi',
+        status: 'succeeded', consumed_credits: 0.2, error: null,
+        result: { type: 'json', data: {
+          flagged: verdict === 'block',
+          categories: { nsfw: verdict === 'block' ? ['nudity'] : [], special_care: [] },
+        } },
+      };
+      if (verdict === 'malformed') delete result.result.data.flagged;
+      if (verdict === 'special-care') result.result.data.categories.special_care = ['sexual_minors'];
+      fixture.checks.set(id, result);
+      return Response.json({ ...result, status: 'processing', consumed_credits: 0, result: null }, {
+        status: 202, headers: { 'Retry-After': '2', 'Location': `/v1/inferences/${id}` },
+      });
+    }
+    assert.equal(init.method ?? 'GET', 'GET');
+    const id = u.slice(base.length + 1);
+    assert.ok(fixture.checks.has(id), 'Must poll the exact returned task ID');
+    return Response.json(fixture.checks.get(id));
+  };
+}
 
 async function callApi(
   path,
@@ -90,7 +189,11 @@ async function callApi(
     headers,
     body: body !== undefined ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined,
   });
-  return api(request, env, url);
+  const fixture = safetyFixtures.get(env);
+  const originalFetch = globalThis.fetch;
+  if (fixture) globalThis.fetch = seeApiFixtureFetch(fixture, originalFetch === noLiveFetch ? async () => { throw new Error('Unexpected external fetch'); } : originalFetch);
+  try { return await api(request, env, url); }
+  finally { globalThis.fetch = originalFetch; }
 }
 
 async function runTests() {
@@ -183,7 +286,7 @@ async function runTests() {
       method: 'POST',
       env,
       cookie: userACookie,
-      body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'standard' },
+      body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'standard' },
     });
     assert.equal(submitRes.status, 503);
     assert.deepEqual(await submitRes.json(), { error: 'ai_not_configured' });
@@ -192,7 +295,7 @@ async function runTests() {
       method: 'POST',
       env,
       cookie: userACookie,
-      body: { imageDataUrl: SAMPLE_DATA_URL },
+      body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
     });
     assert.equal(upRes.status, 503);
     assert.deepEqual(await upRes.json(), { error: 'ai_not_configured' });
@@ -201,12 +304,12 @@ async function runTests() {
 
   // 3. Unauthenticated 401 and cross-origin 403 checks
   {
-    const env = { SESSION_SECRET: SECRET, FAL_KEY: FAKE_FAL_KEY, DB: createMockD1() };
+    const env = makeAiEnv();
     for (const ep of ['/api/ai/remove-watermark', '/api/ai/upscale']) {
       const res401 = await callApi(ep, {
         method: 'POST',
         env,
-        body: { imageDataUrl: SAMPLE_DATA_URL },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
       });
       assert.equal(res401.status, 401);
       assert.deepEqual(await res401.json(), { error: 'sign_in_required' });
@@ -216,7 +319,7 @@ async function runTests() {
         env,
         cookie: userACookie,
         origin: 'https://evil.example',
-        body: { imageDataUrl: SAMPLE_DATA_URL },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
       });
       assert.equal(res403.status, 403);
       assert.deepEqual(await res403.json(), { error: 'invalid_origin' });
@@ -227,7 +330,7 @@ async function runTests() {
   // 4. New user idempotent signup bonus (3 credits granted once, ledger recorded)
   {
     const db = createMockD1();
-    const env = { SESSION_SECRET: SECRET, FAL_KEY: FAKE_FAL_KEY, DB: db };
+    const env = makeAiEnv({ DB: db });
     const s1 = await (await callApi('/api/ai/status', { env, cookie: userACookie })).json();
     assert.equal(s1.configured, true);
     assert.equal(s1.signedIn, true);
@@ -250,8 +353,9 @@ async function runTests() {
   try {
     // 5. Standard tier (1 credit): verifies image_urls array payload, poll lifecycle, image proxy, IDOR
     {
-      const env = { SESSION_SECRET: SECRET, FAL_KEY: FAKE_FAL_KEY, DB: createMockD1() };
+      const env = makeAiEnv();
       let pollStep = 0;
+      let stdMediaBytes = TINY_PNG_BYTES;
 
       globalThis.fetch = async (url, init = {}) => {
         const urlStr = String(url);
@@ -264,7 +368,11 @@ async function runTests() {
           assert.deepEqual(sent.image_urls, [SAMPLE_DATA_URL], 'Standard model must send image_urls array');
           assert.equal(sent.image_url, undefined);
           assert.equal(sent.output_format, 'png');
+          assert.equal(sent.enable_safety_checker, true);
           assert.ok(sent.prompt.includes('Remove all visible watermarks'));
+          const safetyCalls = safetyFixtures.get(env).calls;
+          assert.ok(safetyCalls.find(c => c.stage === 'prompt' && c.prompt === sent.prompt), 'Waffo scanned exact generation prompt before vendor call');
+          assert.ok(safetyCalls.find(c => c.stage === 'image' && c.image === SAMPLE_DATA_URL), 'Input moderated before vendor call');
           return Response.json({
             request_id: 'fal-std-001',
             status_url: 'https://queue.fal.run/fal-ai/flux-2/requests/fal-std-001/status',
@@ -278,11 +386,11 @@ async function runTests() {
           return Response.json({ status: 'COMPLETED' });
         }
         if (urlStr === 'https://queue.fal.run/fal-ai/flux-2/requests/fal-std-001') {
-          return Response.json({ images: [{ url: 'https://v3.fal.media/files/std-001.png' }] });
+          return Response.json({ images: [{ url: 'https://v3.fal.media/files/std-001.png' }], has_nsfw_concepts: [false] });
         }
         if (urlStr === 'https://v3.fal.media/files/std-001.png') {
           assert.equal(authHeader, null, 'Must never send FAL_KEY to CDN');
-          return new Response(TINY_PNG_BYTES, { status: 200, headers: { 'Content-Type': 'image/png' } });
+          return new Response(stdMediaBytes, { status: 200, headers: { 'Content-Type': 'image/png' } });
         }
         throw new Error(`Unexpected fetch URL: ${urlStr}`);
       };
@@ -291,7 +399,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'standard' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'standard' },
       });
       assert.equal(submitRes.status, 202);
       const sub = await submitRes.json();
@@ -316,13 +424,28 @@ async function runTests() {
       const imgRes = await callApi(p3.imageUrl, { env, cookie: userACookie });
       assert.equal(imgRes.status, 200);
       assert.deepEqual(new Uint8Array(await imgRes.arrayBuffer()), TINY_PNG_BYTES);
-
+      const scannedBytes = safetyFixtures.get(env).calls.filter(c => c.stage === 'image').map(c => c.image);
+      assert.deepEqual(scannedBytes, [SAMPLE_DATA_URL, SAMPLE_DATA_URL], 'Both input and exact output bytes are checked');
+      const logRows = env.DB._db.prepare('SELECT stage,action,sha256,provider,model,provider_request_id FROM ai_safety_checks WHERE job_id=? ORDER BY stage').all(sub.jobId);
+      assert.deepEqual(logRows.map(r => [r.stage,r.action,r.provider]), [['input','allow','seeapi'],['output','allow','seeapi'],['prompt','allow','waffo']]);
+      for (const log of logRows) {
+        assert.match(log.sha256, /^[a-f0-9]{64}$/);
+        assert.ok(log.provider_request_id);
+      }
+      assert.ok(!JSON.stringify(logRows).includes('data:image/'));
+      assert.equal(safetyFixtures.get(env).calls.filter(c => c.stage === 'prompt').length, 1);
+      // CDN mutation: inference approved earlier bytes, not arbitrary later bytes served at same URL.
+      stdMediaBytes = HD_PNG_BYTES;
+      const modifiedResult = await callApi(p3.imageUrl, { env, cookie: userACookie });
+      assert.notEqual(modifiedResult.status, 200, 'Previously approved URL cannot authorize changed bytes');
+      stdMediaBytes = TINY_PNG_BYTES;
       // Cross-user IDOR & 404
       assert.equal((await callApi(`/api/ai/jobs/${sub.jobId}`, { env, cookie: userBCookie })).status, 403);
       assert.equal((await callApi(`/api/ai/jobs/${sub.jobId}/image`, { env, cookie: userBCookie })).status, 403);
       assert.equal((await callApi('/api/ai/jobs/nonexistent', { env, cookie: userACookie })).status, 404);
 
       // Insufficient credits 402: User A has 2 credits, Pro HD needs 3
+      const priorSafetyCalls = safetyFixtures.get(env).calls.length;
       let calledWhenInsufficient = false;
       globalThis.fetch = async () => {
         calledWhenInsufficient = true;
@@ -332,17 +455,18 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'pro_hd' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'pro_hd' },
       });
       assert.equal(res402.status, 402);
       assert.deepEqual(await res402.json(), { error: 'insufficient_credits', balance: 2, required: 3 });
       assert.equal(calledWhenInsufficient, false);
+      assert.equal(safetyFixtures.get(env).calls.length, priorSafetyCalls, 'Insufficient credits cannot consume moderation quota');
       console.log('  [PASS] Standard tier (image_urls array, 1 credit), proxy, IDOR, and 402 insufficient credits');
     }
 
     // 6. Pro HD tier (3 credits): two-step pipeline (kontext -> recraft upscale crisp)
     {
-      const env = { SESSION_SECRET: SECRET, FAL_KEY: FAKE_FAL_KEY, DB: createMockD1() };
+      const env = makeAiEnv();
       let step1Poll = 0;
       let step2Poll = 0;
 
@@ -355,7 +479,7 @@ async function runTests() {
           const sent = JSON.parse(init.body);
           assert.equal(sent.image_url, SAMPLE_DATA_URL);
           assert.equal(sent.output_format, 'png');
-          assert.equal(sent.safety_tolerance, '2');
+          assert.equal(sent.safety_tolerance, '1');
           return Response.json({
             request_id: 'fal-pro-1',
             status_url: 'https://queue.fal.run/fal-ai/flux-pro/requests/fal-pro-1/status',
@@ -367,12 +491,12 @@ async function runTests() {
           return Response.json({ status: step1Poll === 1 ? 'IN_PROGRESS' : 'COMPLETED' });
         }
         if (u === 'https://queue.fal.run/fal-ai/flux-pro/requests/fal-pro-1') {
-          return Response.json({ images: [{ url: 'https://v3.fal.media/files/pro-step1.png' }] });
+          return Response.json({ images: [{ url: 'https://v3.fal.media/files/pro-step1.png' }], has_nsfw_concepts: [false] });
         }
         if (u === 'https://queue.fal.run/fal-ai/recraft/upscale/crisp') {
           assert.equal(authHeader, `Key ${FAKE_FAL_KEY}`);
           const sent = JSON.parse(init.body);
-          assert.equal(sent.image_url, 'https://v3.fal.media/files/pro-step1.png');
+          assert.equal(sent.image_url, SAMPLE_DATA_URL, 'HD chain must receive exact moderated bytes');
           return Response.json({
             request_id: 'fal-up-2',
             status_url: 'https://queue.fal.run/fal-ai/recraft/requests/fal-up-2/status',
@@ -387,6 +511,10 @@ async function runTests() {
           // Recraft crisp returns singular { image: { url } }
           return Response.json({ image: { url: 'https://v3.fal.media/files/pro-step2-hd.png' } });
         }
+        if (u === 'https://v3.fal.media/files/pro-step1.png') {
+          assert.equal(authHeader, null);
+          return new Response(TINY_PNG_BYTES, { status: 200, headers: { 'Content-Type': 'image/png' } });
+        }
         if (u === 'https://v3.fal.media/files/pro-step2-hd.png') {
           assert.equal(authHeader, null);
           return new Response(HD_PNG_BYTES, { status: 200, headers: { 'Content-Type': 'image/png' } });
@@ -398,7 +526,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'pro_hd' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'pro_hd' },
       });
       assert.equal(submitRes.status, 202);
       const sub = await submitRes.json();
@@ -433,13 +561,15 @@ async function runTests() {
       const hdImgRes = await callApi(p4.imageUrl, { env, cookie: userACookie });
       assert.equal(hdImgRes.status, 200);
       assert.deepEqual(new Uint8Array(await hdImgRes.arrayBuffer()), HD_PNG_BYTES);
+      assert.deepEqual(safetyFixtures.get(env).calls.filter(c => c.stage === 'image').map(c => c.image),
+        [SAMPLE_DATA_URL, SAMPLE_DATA_URL, HD_DATA_URL], 'Moderate input, intermediate, and final HD output');
       console.log('  [PASS] Pro HD (3 credits) two-step chaining removing -> upscaling -> completed');
     }
 
     // 7. Pro HD Step 2 failure graceful degradation + idempotent 1-credit refund (both submit failure & async FAILED)
     {
       const db = createMockD1();
-      const env = { SESSION_SECRET: SECRET, FAL_KEY: FAKE_FAL_KEY, DB: db };
+      const env = makeAiEnv({ DB: db });
 
       // 7a: Step 2 submit fails -> delivers Step 1 image and refunds 1 credit
       globalThis.fetch = async (url) => {
@@ -452,7 +582,7 @@ async function runTests() {
           });
         }
         if (u.endsWith('/fb-1/status')) return Response.json({ status: 'COMPLETED' });
-        if (u.endsWith('/fb-1')) return Response.json({ images: [{ url: 'https://v3.fal.media/files/fb1-step1.png' }] });
+        if (u.endsWith('/fb-1')) return Response.json({ images: [{ url: 'https://v3.fal.media/files/fb1-step1.png' }], has_nsfw_concepts: [false] });
         if (u.endsWith('/upscale/crisp')) return new Response('upscale unavailable', { status: 503 });
         if (u === 'https://v3.fal.media/files/fb1-step1.png') {
           return new Response(TINY_PNG_BYTES, { status: 200, headers: { 'Content-Type': 'image/png' } });
@@ -464,7 +594,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'pro_hd' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'pro_hd' },
       })).json();
       assert.equal(subA.balance, 0);
 
@@ -493,7 +623,7 @@ async function runTests() {
           });
         }
         if (u.endsWith('/fb-2/status')) return Response.json({ status: 'COMPLETED' });
-        if (u.endsWith('/fb-2')) return Response.json({ images: [{ url: 'https://v3.fal.media/files/fb2-step1.png' }] });
+        if (u.endsWith('/fb-2')) return Response.json({ images: [{ url: 'https://v3.fal.media/files/fb2-step1.png' }], has_nsfw_concepts: [false] });
         if (u.endsWith('/upscale/crisp')) {
           return Response.json({
             request_id: 'fb-up-2',
@@ -512,7 +642,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userBCookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'pro_hd' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'pro_hd' },
       })).json();
       assert.equal(subB.balance, 0);
 
@@ -535,13 +665,14 @@ async function runTests() {
 
     // 8. Standalone HD Upscale (/api/ai/upscale, 1 credit): supports both image.url and images[0].url
     {
-      const env = { SESSION_SECRET: SECRET, FAL_KEY: FAKE_FAL_KEY, DB: createMockD1() };
+      const env = makeAiEnv();
       let mode = 'singular';
       globalThis.fetch = async (url, init = {}) => {
         const u = String(url);
         if (u === 'https://queue.fal.run/fal-ai/recraft/upscale/crisp') {
           const sent = JSON.parse(init.body);
           assert.equal(sent.image_url, SAMPLE_DATA_URL);
+          assert.equal(sent.enable_safety_checker,true);
           return Response.json({
             request_id: `up-${mode}`,
             status_url: `https://queue.fal.run/fal-ai/recraft/requests/up-${mode}/status`,
@@ -561,7 +692,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
       });
       assert.equal(r1.status, 202);
       const j1 = await r1.json();
@@ -579,7 +710,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
       });
       assert.equal(r2.status, 202);
       const j2 = await r2.json();
@@ -587,20 +718,24 @@ async function runTests() {
       const p2 = await (await callApi(`/api/ai/jobs/${j2.jobId}`, { env, cookie: userACookie })).json();
       assert.equal(p2.status, 'COMPLETED');
       assert.equal(p2.balance, 1);
+      const promptRows = env.DB._db.prepare("SELECT action,reason_code,provider FROM ai_safety_checks WHERE stage='prompt'").all();
+      assert.equal(promptRows.length, 2);
+      assert.ok(promptRows.every(r => r.action === 'not_applicable' && r.reason_code === 'no_prompt' && r.provider === 'none'));
+      assert.equal(safetyFixtures.get(env).calls.filter(c => c.stage === 'prompt').length, 0);
       console.log('  [PASS] Standalone HD Upscale (1 credit) with both image.url & images[0].url');
     }
 
     // 9. Full refund on submit failure & async FAILED (idempotent single refund)
     {
       const db = createMockD1();
-      const env = { SESSION_SECRET: SECRET, FAL_KEY: FAKE_FAL_KEY, DB: db };
+      const env = makeAiEnv({ DB: db });
       globalThis.fetch = async () => new Response('upstream error', { status: 500 });
 
       const failedSubmit = await callApi('/api/ai/remove-watermark', {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'pro_hd' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'pro_hd' },
       });
       assert.equal(failedSubmit.status, 502);
       const afterFailSubmit = await (await callApi('/api/ai/status', { env, cookie: userACookie })).json();
@@ -621,7 +756,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'pro_hd' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'pro_hd' },
       })).json();
       assert.equal(subFail.balance, 0);
 
@@ -639,23 +774,18 @@ async function runTests() {
 
     // 10. Global daily circuit breaker (429) without deducting user credits
     {
-      const env = {
-        SESSION_SECRET: SECRET,
-        FAL_KEY: FAKE_FAL_KEY,
-        AI_GLOBAL_DAILY_LIMIT: '2',
-        DB: createMockD1(),
-      };
+      const env = makeAiEnv({ AI_GLOBAL_DAILY_LIMIT: '2' });
       globalThis.fetch = async () => Response.json({
         request_id: 'global-ok',
         status_url: 'https://queue.fal.run/fal-ai/flux-2/requests/global-ok/status',
         response_url: 'https://queue.fal.run/fal-ai/flux-2/requests/global-ok',
       });
       assert.equal(
-        (await callApi('/api/ai/remove-watermark', { method: 'POST', env, cookie: userACookie, body: { imageDataUrl: SAMPLE_DATA_URL } })).status,
+        (await callApi('/api/ai/remove-watermark', { method: 'POST', env, cookie: userACookie, body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true } })).status,
         202,
       );
       assert.equal(
-        (await callApi('/api/ai/remove-watermark', { method: 'POST', env, cookie: userACookie, body: { imageDataUrl: SAMPLE_DATA_URL } })).status,
+        (await callApi('/api/ai/remove-watermark', { method: 'POST', env, cookie: userACookie, body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true } })).status,
         202,
       );
 
@@ -663,7 +793,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userBCookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
       });
       assert.equal(blocked.status, 429);
       const blockedJson = await blocked.json();
@@ -675,7 +805,7 @@ async function runTests() {
 
     // 11. End-to-end SSRF rejection (queue URL, result URL, redirect)
     {
-      const env = { SESSION_SECRET: SECRET, FAL_KEY: FAKE_FAL_KEY, DB: createMockD1() };
+      const env = makeAiEnv();
       globalThis.fetch = async () => Response.json({
         request_id: 'evil-1',
         status_url: 'https://169.254.169.254/latest/meta-data',
@@ -685,7 +815,7 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
       });
       assert.equal(ssrfSub.status, 502);
       assert.equal((await (await callApi('/api/ai/status', { env, cookie: userACookie })).json()).balance, 3);
@@ -700,14 +830,14 @@ async function runTests() {
           });
         }
         if (u.endsWith('/status')) return Response.json({ status: 'COMPLETED' });
-        if (u.endsWith('/evil-img')) return Response.json({ images: [{ url: 'https://evil.attacker.com/exfil.png' }] });
+        if (u.endsWith('/evil-img')) return Response.json({ images: [{ url: 'https://evil.attacker.com/exfil.png' }], has_nsfw_concepts: [false] });
         throw new Error(`SSRF URL should never be fetched: ${u}`);
       };
       const subEvil = await (await callApi('/api/ai/remove-watermark', {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
       })).json();
       const pollEvil = await callApi(`/api/ai/jobs/${subEvil.jobId}`, { env, cookie: userACookie });
       assert.equal(pollEvil.status, 502);
@@ -724,7 +854,7 @@ async function runTests() {
           });
         }
         if (u.endsWith('/status')) return Response.json({ status: 'COMPLETED' });
-        if (u.endsWith('/redir-1')) return Response.json({ images: [{ url: 'https://v3.fal.media/files/redir.png' }] });
+        if (u.endsWith('/redir-1')) return Response.json({ images: [{ url: 'https://v3.fal.media/files/redir.png' }], has_nsfw_concepts: [false] });
         if (u === 'https://v3.fal.media/files/redir.png') {
           return new Response(null, { status: 302, headers: { Location: 'https://169.254.169.254/secret' } });
         }
@@ -734,13 +864,192 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userACookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
       })).json();
-      await callApi(`/api/ai/jobs/${subRedir.jobId}`, { env, cookie: userACookie });
+      const redirPoll = await callApi(`/api/ai/jobs/${subRedir.jobId}`, { env, cookie: userACookie });
+      const redirPollJson = await redirPoll.json();
+      assert.equal(redirPollJson.status, 'FAILED');
+      assert.equal(redirPollJson.imageUrl, undefined);
       const redirImgRes = await callApi(`/api/ai/jobs/${subRedir.jobId}/image`, { env, cookie: userACookie });
-      assert.equal(redirImgRes.status, 502);
-      assert.equal((await redirImgRes.json()).error, 'invalid_result_url');
+      assert.notEqual(redirImgRes.status, 200);
       console.log('  [PASS] End-to-end SSRF rejection (queue URL, result URL, and redirect)');
+    }
+
+    // 11b. Mandatory confirmations, provider configuration and fail-closed input moderation
+    {
+      globalThis.fetch = async () => { throw new Error('Fal generation must never run on a blocked request'); };
+
+      for (const [ep, tier] of [['/api/ai/remove-watermark', 'standard'], ['/api/ai/upscale', null]]) {
+        const missingCfg = makeAiEnv({ SEEAPI_API_KEY: undefined });
+        const missingStatus = await (await callApi('/api/ai/status', { env: missingCfg, cookie: userACookie })).json();
+        assert.equal(missingStatus.configured, false);
+        const noSafetyKey = await callApi(ep, {
+          method: 'POST', env: missingCfg, cookie: userACookie,
+          body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, ...(tier ? { tier } : {}) },
+        });
+        assert.equal(noSafetyKey.status, 503);
+        const env = makeAiEnv();
+        const fixture = safetyFixtures.get(env);
+        for (const body of [
+          { imageDataUrl: SAMPLE_DATA_URL, ...(tier ? { tier } : {}) },
+          { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: false, ...(tier ? { tier } : {}) },
+          { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, prompt: 'unexpected caller instruction', ...(tier ? { tier } : {}) },
+        ]) {
+          const r = await callApi(ep, { method: 'POST', env, cookie: userACookie, body });
+          assert.ok(r.status >= 400 && r.status < 500);
+          assert.equal(fixture.calls.length, 0, 'Invalid request must not call moderation providers');
+        }
+      }
+
+      for (const [verdict, expectedStatus, error] of [
+        ['block', 422, 'content_policy_violation'],
+        ['special-care', 422, 'content_policy_violation'],
+        ['malformed', 503, 'safety_unavailable'],
+        ['unavailable', 503, 'safety_unavailable'],
+      ]) {
+        const env = makeAiEnv();
+        const fixture = safetyFixtures.get(env);
+        fixture.verdicts.push(verdict);
+        const r = await callApi('/api/ai/upscale', {
+          method: 'POST', env, cookie: userACookie,
+          body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
+        });
+        assert.equal(r.status, expectedStatus, verdict);
+        assert.equal((await r.json()).error, error);
+        assert.equal((await (await callApi('/api/ai/status', { env, cookie: userACookie })).json()).balance, 3);
+        assert.equal(fixture.calls.filter(c => c.stage === 'prompt').length, 0);
+        assert.equal(fixture.calls.filter(c => c.stage === 'image').length, 1);
+        assert.equal(env.DB._db.prepare('SELECT count(*) n FROM ai_jobs').get().n, 0);
+      }
+
+      // Both explicit Waffo decisions and missing Waffo response are non-allow.
+      for (const [action, outage, expected, reasonCode] of [['block', false, 422], ['review', false, 422], ['allow', true, 503], ['review', false, 503, 'service_degraded']]) {
+        const env = makeAiEnv();
+        const fixture = safetyFixtures.get(env);
+        fixture.promptAction = action;
+        fixture.promptError = outage;
+        fixture.promptReason = reasonCode;
+        const r = await callApi('/api/ai/remove-watermark', {
+          method:'POST', env, cookie:userACookie,
+          body:{imageDataUrl:SAMPLE_DATA_URL, rightsConfirmed:true, tier:'standard'},
+        });
+        assert.equal(r.status, expected, action);
+        assert.equal((await r.json()).error, expected === 503 ? 'safety_unavailable' : 'content_policy_violation');
+        assert.equal((await (await callApi('/api/ai/status', { env, cookie: userACookie })).json()).balance, 3);
+        assert.equal(fixture.calls.filter(c => c.stage === 'prompt').length, 1);
+        assert.equal(env.DB._db.prepare('SELECT count(*) n FROM ai_jobs').get().n, 0);
+      }
+      // An operator-applied restriction stops AI before provider use or debit.
+      const restrictedEnv = makeAiEnv();
+      const restrictedFixture = safetyFixtures.get(restrictedEnv);
+      await callApi('/api/ai/status', {env:restrictedEnv,cookie:userACookie});
+      // Ensure the safety schema is initialized by a failed pre-generation check.
+      restrictedFixture.verdicts.push('block');
+      await callApi('/api/ai/upscale',{env:restrictedEnv,cookie:userACookie,method:'POST',
+        body:{imageDataUrl:SAMPLE_DATA_URL,rightsConfirmed:true}});
+      restrictedEnv.DB._db.prepare('INSERT INTO ai_safety_restrictions(user_id, reason_code, created_at) VALUES (?, ?, ?)')
+        .run('google-user-a','operator_reviewed_violation',new Date().toISOString());
+      const priorCalls = restrictedFixture.calls.length;
+      const blockedAccount = await callApi('/api/ai/upscale',{env:restrictedEnv,cookie:userACookie,method:'POST',
+        body:{imageDataUrl:SAMPLE_DATA_URL,rightsConfirmed:true}});
+      assert.equal(blockedAccount.status,403);
+      assert.equal((await blockedAccount.json()).error,'ai_access_restricted');
+      assert.equal(restrictedFixture.calls.length,priorCalls);
+      assert.equal((await (await callApi('/api/ai/status',{env:restrictedEnv,cookie:userACookie})).json()).balance,3);
+      // A refunded/blocked attempt still costs moderation quota. A separate
+      // budget stops another attempt before any provider request or net debit.
+      const budgetEnv = makeAiEnv({AI_SAFETY_DAILY_LIMIT: "1"});
+      const budgetFixture = safetyFixtures.get(budgetEnv);
+      budgetFixture.verdicts.push('block');
+      const budgetBody = {imageDataUrl:SAMPLE_DATA_URL,rightsConfirmed:true};
+      const firstBudget = await callApi('/api/ai/upscale',{env:budgetEnv,cookie:userACookie,method:'POST',body:budgetBody});
+      assert.equal(firstBudget.status,422);
+      const budgetCalls = budgetFixture.calls.length;
+      const capped = await callApi('/api/ai/upscale',{env:budgetEnv,cookie:userACookie,method:'POST',body:budgetBody});
+      assert.equal(capped.status,429);
+      assert.equal((await capped.json()).error,'safety_capacity_reached');
+      assert.equal(budgetFixture.calls.length,budgetCalls);
+      const budgetStatus = await (await callApi('/api/ai/status',{env:budgetEnv,cookie:userACookie})).json();
+      assert.equal(budgetStatus.balance,3);
+      assert.equal(budgetStatus.globalLimited,true);
+      console.log('  [PASS] Cloud rights confirmation, prompt restrictions, missing key & moderation fail closed before generation');
+    }
+
+    // 11c. Output moderation blocks all unsafe outputs; Pro HD never chains blocked intermediate
+    {
+      for (const [tier, rejectAt, finalError, method] of [
+        ['standard', 'output', 'content_policy_violation'],
+        ['upscale', 'output', 'content_policy_violation'],
+        ['pro_hd', 'intermediate', 'content_policy_violation'],
+        ['pro_hd', 'hd-output', 'content_policy_violation'],
+        ['standard', 'output', 'safety_unavailable'],
+        ['standard', 'output', 'content_policy_violation', 'fal-flag'],
+        ['pro_hd', 'intermediate', 'content_policy_violation', 'fal-flag'],
+        ['pro_hd', 'hd-output', 'content_policy_violation', 'fal-flag'],
+        ['pro_hd', 'hd-output', 'content_policy_violation', 'fal-422'],
+      ]) {
+        const env = makeAiEnv();
+        const fixture = safetyFixtures.get(env);
+        const reject = finalError === 'safety_unavailable' ? 'unavailable' : 'block';
+        fixture.verdicts.push('allow', ...(rejectAt === 'hd-output' ? ['allow'] : []), ...(method ? [] : [reject]));
+        let hdSubmits = 0;
+        globalThis.fetch = async (url, init = {}) => {
+          const u = String(url);
+          const base = 'https://queue.fal.run/fal-ai/mock/requests/';
+          const primary = (id) => Response.json({request_id:id,status_url:`${base}${id}/status`,response_url:`${base}${id}`});
+          if (u.endsWith('/edit') || u.endsWith('/kontext')) return primary('initial');
+          if (u.endsWith('/upscale/crisp')) {
+            if (tier === 'pro_hd') {
+              hdSubmits++;
+              assert.equal(JSON.parse(init.body).image_url, SAMPLE_DATA_URL);
+              return primary('hd');
+            }
+            return primary('initial');
+          }
+          if (u.endsWith('/status')) return Response.json({ status: 'COMPLETED' });
+          if (u.endsWith('/initial')) return tier === 'upscale'
+            ? Response.json({image:{url:'https://v3.fal.media/files/mod-first.png'}})
+            : Response.json({images:[{url:'https://v3.fal.media/files/mod-first.png'}],has_nsfw_concepts:[method === 'fal-flag' && rejectAt !== 'hd-output']});
+          if (u.endsWith('/hd')) {
+            if (method === 'fal-422') return Response.json({ detail: [{ type:'content_policy_violation' }] }, { status: 422 });
+            return Response.json({image:{url:'https://v3.fal.media/files/mod-hd.png'},has_nsfw_concepts:[method === 'fal-flag']});
+          }
+          if (u.endsWith('/mod-first.png')) return new Response(TINY_PNG_BYTES,{headers:{'Content-Type':'image/png'}});
+          if (u.endsWith('/mod-hd.png')) return new Response(HD_PNG_BYTES,{headers:{'Content-Type':'image/png'}});
+          throw new Error(`Unexpected mocked URL: ${u}`);
+        };
+        const submitted = await callApi(tier === 'upscale' ? '/api/ai/upscale' : '/api/ai/remove-watermark', {
+          method:'POST', env, cookie:userACookie,
+          body:{imageDataUrl:SAMPLE_DATA_URL, rightsConfirmed:true, ...(tier !== 'upscale' ? {tier} : {})},
+        });
+        assert.equal(submitted.status,202);
+        const job = await submitted.json();
+        let result = await (await callApi(`/api/ai/jobs/${job.jobId}`, {env,cookie:userACookie})).json();
+        if (rejectAt === 'hd-output') {
+          assert.equal(result.status,'ENHANCING_HD');
+          result = await (await callApi(`/api/ai/jobs/${job.jobId}`, {env,cookie:userACookie})).json();
+          assert.equal(hdSubmits,1);
+        } else if (tier === 'pro_hd') {
+          assert.equal(hdSubmits,0, 'Blocked intermediate cannot be sent to HD');
+        }
+        assert.equal(result.status,'FAILED', `${tier} ${rejectAt}`);
+        assert.equal(result.error,finalError);
+        assert.equal(result.imageUrl,undefined);
+        assert.equal(result.refunded,true);
+        assert.equal((await (await callApi('/api/ai/status',{env,cookie:userACookie})).json()).balance,3);
+        const replay = await (await callApi(`/api/ai/jobs/${job.jobId}`,{env,cookie:userACookie})).json();
+        assert.equal(replay.status,'FAILED');
+        assert.equal(replay.imageUrl,undefined);
+        const proxy = await callApi(`/api/ai/jobs/${job.jobId}/image`,{env,cookie:userACookie});
+        assert.notEqual(proxy.status,200);
+        assert.equal((await (await callApi('/api/ai/status',{env,cookie:userACookie})).json()).balance,3);
+        const refunds=env.DB._db.prepare("SELECT delta FROM credit_ledger WHERE reason='refund'").all();
+        assert.equal(refunds.length,1);
+        assert.equal(refunds[0].delta,tier==='pro_hd'?3:1);
+        if (method) assert.equal(fixture.calls.filter(c=>c.stage==='image').length, rejectAt==='hd-output'?2:1,
+          'A provider policy veto must stop before sending flagged output to independent moderation');
+      }
+      console.log('  [PASS] Unsafe standard/upscale/intermediate/HD output and unavailable safety provider fail closed and refund exactly once');
     }
 
     // 12. Legacy 0002_ai_jobs schema auto-migration fallback in runtime ensureAiTables
@@ -762,7 +1071,7 @@ async function runTests() {
           updated_at TEXT NOT NULL
         );
       `);
-      const env = { SESSION_SECRET: SECRET, FAL_KEY: FAKE_FAL_KEY, DB: legacyDb };
+      const env = makeAiEnv({ DB: legacyDb });
       globalThis.fetch = async () => Response.json({
         request_id: 'mig-1',
         status_url: 'https://queue.fal.run/fal-ai/flux-2/requests/mig-1/status',
@@ -772,10 +1081,17 @@ async function runTests() {
         method: 'POST',
         env,
         cookie: userCCookie,
-        body: { imageDataUrl: SAMPLE_DATA_URL, tier: 'standard' },
+        body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true, tier: 'standard' },
       });
       assert.equal(res.status, 202);
-      console.log('  [PASS] Idempotent runtime migration upgrades legacy 0002 ai_jobs table');
+      const old = await res.json();
+      legacyDb._db.prepare("UPDATE ai_jobs SET status='COMPLETED',stage='completed',result_image_url=? WHERE id=?")
+        .run('https://v3.fal.media/files/unreviewed-old.png',old.jobId);
+      const oldStatus = await (await callApi(`/api/ai/jobs/${old.jobId}`,{env,cookie:userCCookie})).json();
+      assert.equal(oldStatus.imageUrl,undefined,'Historical job without output verdict cannot be served');
+      const legacyProxy = await callApi(`/api/ai/jobs/${old.jobId}/image`,{env,cookie:userCCookie});
+      assert.notEqual(legacyProxy.status,200);
+      console.log('  [PASS] Idempotent runtime migration upgrades legacy 0002 ai_jobs table and legacy unreviewed output stays blocked');
     }
 
     // 13. Payment credit pack catalog, graceful 503 when disconnected, and idempotent credit grant helper

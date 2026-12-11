@@ -103,6 +103,13 @@ if (args[0] === "whoami") {
   const second = before.split("whoami").length > 1;
   const wrong = process.env.FAIL_STEP === "wrong-account" || (second && process.env.FAIL_STEP === "second-whoami");
   console.log(JSON.stringify({ loggedIn: true, accounts: [{ id: wrong ? "00000000000000000000000000000000" : "${accountId}" }] }));
+} else if (args[0] === "secret" && args[1] === "list") {
+  if (!args.includes("--env") || !args.includes("production")) process.exit(44);
+  appendFileSync(log, "secret-list\\n");
+  if (process.env.FAIL_STEP === "secret-list") process.exit(28);
+  const names = ["FAL_KEY","WAFFO_MERCHANT_ID","WAFFO_PRIVATE_KEY"];
+  if (process.env.FAIL_STEP !== "missing-seeapi-key") names.push("SEEAPI_API_KEY");
+  console.log(JSON.stringify(names.map(name => ({name, type:"secret_text"}))));
 } else if (args[0] === "deploy") {
   if (!args.includes("--config") || !args.includes("wrangler.toml") || !args.includes("--env") || !args.includes("production")) process.exit(44);
   const dryRun = args.includes("--dry-run");
@@ -137,9 +144,11 @@ if (args[0] === "whoami") {
   deployCase("build subprocess failure", { FAIL_STEP: "build" }, ["build"]);
   deployCase("verify subprocess failure", { FAIL_STEP: "verify" }, ["build", "verify"]);
   deployCase("whoami subprocess failure", { FAIL_STEP: "whoami" }, ["build", "verify", "whoami"]);
-  deployCase("dry-run subprocess failure", { FAIL_STEP: "dry-run" }, ["build", "verify", "whoami", "dry-run"]);
-  deployCase("second account check failure", { FAIL_STEP: "second-whoami" }, ["build", "verify", "whoami", "dry-run", "whoami"]);
-  deployCase("stubbed release sequence", {}, ["build", "verify", "whoami", "dry-run", "whoami", "deploy"], true);
+  deployCase("missing SeeAPI key blocks deployment", { FAIL_STEP: "missing-seeapi-key" }, ["build", "verify", "whoami", "secret-list"]);
+  deployCase("secret list failure", { FAIL_STEP: "secret-list" }, ["build", "verify", "whoami", "secret-list"]);
+  deployCase("dry-run subprocess failure", { FAIL_STEP: "dry-run" }, ["build", "verify", "whoami", "secret-list", "dry-run"]);
+  deployCase("second account check failure", { FAIL_STEP: "second-whoami" }, ["build", "verify", "whoami", "secret-list", "dry-run", "whoami"]);
+  deployCase("stubbed release sequence", {}, ["build", "verify", "whoami", "secret-list", "dry-run", "whoami", "secret-list", "deploy"], true);
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

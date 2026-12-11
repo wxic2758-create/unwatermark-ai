@@ -1385,6 +1385,36 @@
   color: #556c65;
 }
 
+.repair-site .ai-rights-confirmation {
+  display: grid;
+  gap: 7px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-alt, #f4f8f6);
+}
+
+.repair-site .ai-rights-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.repair-site .ai-rights-label input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.repair-site .ai-job-reference {
+  overflow-wrap: anywhere;
+}
+
 /* Manual (Free) Tab Controls */
 .repair-site .manual-free-pill {
   display: inline-flex;
