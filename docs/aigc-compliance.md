@@ -15,7 +15,8 @@ References: [Waffo AIGC compliance](https://docs.waffo.ai/mor/account-reviews/ai
   other undocumented generation parameters. There is no user-text prompt
   entry point, public gallery, video editing or face-swapping functionality.
 - Standard and Pro HD use two fixed, server-controlled editing instructions.
-  Waffo Prompt Sift checks the exact instruction before generation; an
+  The versioned allowlist and blocked-intent rules in `backend/prompt-policy.mjs`
+  must approve the exact instruction; Waffo Prompt Sift then checks it before generation; an
   unavailable check or any verdict other than a verified allow prevents
   generation. Standalone HD Upscale is a no-text operation and logs that fact.
   Using an allowlist of fixed instructions is stricter than a free-text
@@ -41,6 +42,25 @@ References: [Waffo AIGC compliance](https://docs.waffo.ai/mor/account-reviews/ai
   moderation table. Delivery re-fetches the allowed provider image and checks
   its SHA-256 against the approved decision, with no-store HTTP caching.
   Historical results without approval evidence are not delivered by this API.
+  A persistent provenance flag in the editor indicates AI-edited pixels even
+  after a subsequent local repair, and follows undo, redo, reset and new-photo
+  operations. Downloaded image files remain user-controlled.
+- New jobs have a 24-hour result-access window from job creation. The
+  authenticated proxy returns HTTP 410 at expiry; a still-running expired job
+  is failed with an idempotent credit restoration on a user's status check.
+  Hourly scheduled retention clears expired terminal URL references and
+  deletes expired **new** nonessential analytics rows; existing rows, moderation
+  evidence, wallet/ledger, payment and support records are not purged. Pending
+  references remain until the job is resolved. The marker and source row are
+  written in one D1 batch. Expiration does not delete the user's downloaded
+  files or guarantee physical deletion in backups or providers.
+- The fal submission includes `X-Fal-Store-IO: 0` and requests a 24-hour
+  media lifecycle via `X-Fal-Object-Lifecycle-Preference`. See
+  [fal media expiration](https://fal.ai/docs/documentation/model-apis/media-expiration).
+  SeeAPI's published policy separately describes 60-day moderation request
+  and response logs and no scheduled automatic expiry for some stored files,
+  task data and moderation results. Third-party retention is not controlled
+  by the site cleanup and the public Privacy Policy discloses this limitation.
 - Rejected/unavailable checks restore deducted credits; an ordinary technical
   HD failure may deliver only the previously approved intermediate result and
   restore one credit. A content-policy veto or unavailable mandatory review
@@ -75,6 +95,11 @@ Run the existing test suite, including the mocked AI and Waffo test cases:
 ```
 node scripts/test-ai-api.mjs
 node scripts/test-waffo-pay.mjs
+node --test scripts/test-privacy-retention.mjs
+node scripts/test-hd-upscale-localization.mjs
+# After a local build, use installed Playwright (or set PLAYWRIGHT_MODULE).
+node scripts/test-contact-ui.mjs
+node scripts/test-editor-ux.mjs
 npm run test:billing-copy
 npm run test:aigc-copy
 npm run test:asset-history
@@ -100,24 +125,52 @@ reference, but no raw content should accompany a report. Both Terms and
 Privacy truthfully disclose the automated checks and providers. About and
 Pricing identify the actual generative models and their role.
 
-Review contact reports regularly in the existing support inbox/D1 messages.
-Look up the referenced decision with a restricted administrator account in
-the Cloudflare D1 console. The relevant table is `ai_safety_checks`; search by
-job_id and review stage, action, provider_request_id, reason_code, category
-codes, and timestamps. Do not paste private identifiers or untrusted image
-URLs into public channels. Investigate possible false positives or abuse
-without redistributing the underlying harmful material.
+Monitor the confirmed support inbox `hello@dewatermarknow.com` and the
+D1 queue daily; prioritize urgent safety reports, and record follow-ups and
+appeal outcomes. The web form shows a case reference for report/appeal and
+does not accept raw image attachments. General support messages are stored
+in `shipsite_contact_messages`; there is no automatic email notification
+configured for this D1 queue. Use the existing authorized Cloudflare account
+and the operator-only CLI. Do not share private support messages or provider
+URLs in chat, tickets, screenshots or public logs.
 
-If a human review establishes a serious or repeated violation, authorized
-operators can restrict that account's cloud AI access by inserting a row in
-`ai_safety_restrictions` for its account/user ID, a short reason code and time;
-record the review and respond to appeals through support. Remove a restriction
-if the review determines it was unwarranted. A classifier label alone never
-automatically bans a user. Follow applicable reporting obligations/direct
-provider safety channels for unlawful content. Review moderation errors,
-provider documentation, allowed fixed instructions and AUP restrictions on
-an ongoing basis, especially before model changes; version policy updates
-alongside code and tests.
+Initialize the review schema after the authorized release/migration if
+needed (the runtime creates the same schema idempotently). The following
+examples show commands for an authorized operator, **not automatic actions**:
+
+```sh
+node scripts/safety-review.mjs list --env production --remote
+node scripts/safety-review.mjs show --case CASE_UUID --env production --remote
+# Private operator terminal only; shows submitted support text and reply email.
+node scripts/safety-review.mjs show --case CASE_UUID --include-message --env production --remote
+# Record reports or appeals received via the support inbox.
+node scripts/safety-review.mjs open --kind safety_report --env production --remote --apply
+# Apply only after independently verifying the job and finding a violation.
+node scripts/safety-review.mjs decide --case CASE_UUID --job VERIFIED_JOB_REF --action hold_output --reason confirmed_policy_violation --operator STAFF_REF --env production --remote --apply
+```
+
+Use `node scripts/safety-review.mjs --help` for the supported actions/reasons.
+Public reports cannot directly restrict accounts or withhold outputs. The
+operator checks the relevant `ai_safety_checks` by verified job ID and stage,
+including verdict, request reference, reason/category codes and timestamps;
+if needed, request further information without soliciting raw prohibited
+content. Confirm the appropriate action and log it via the CLI: request
+information, escalate, hold output, restrict account, release an erroneous
+hold, restore an account, or close the case. Database triggers apply the
+decision and append its evidence in one statement. Releasing a hold can never
+overrule an automated veto, grant unreviewed bytes, or extend the 24-hour
+access window. If the evidence is insufficient, do not impose restrictions.
+Follow applicable reporting obligations and provider safety channels.
+
+Review the versioned prompt policy, provider changes and moderation errors
+at least monthly, and before changing any model or editing instruction.
+`PROMPT_POLICY_REVISION` and `PROMPT_POLICY_REVIEWED_AT` identify the initial
+review; update rules, exact allowlist, version, review date, AUP and tests
+together when policy changes. Confirm any updated blocked terms/categories
+cover the current Waffo AIGC requirements. No user-submitted prompt text is
+currently supported, so no free-text vocabulary is accepted. Document the
+date of each policy review and the operator's decision; do not claim review
+has occurred until it actually has.
 
 ## Provider verification evidence
 
@@ -128,3 +181,14 @@ was HTTP 202 followed by a succeeded task, `flagged: false`, empty category
 arrays, and `consumed_credits: 0.01` for that run. The live account and
 credential values are not included here. End-to-end Waffo fixed-prompt and
 AI generation verification is separate from this SeeAPI smoke test.
+
+The previous authorized end-to-end production test also completed a harmless
+Standard removal with successful moderation and approved proxy delivery.
+Pro HD was rejected by the upstream policy checker for that fixture; the
+standalone HD checks encountered a SeeAPI timeout or unsupported output MIME.
+Credits were restored for those unsuccessful runs. This change improves
+recognition of verified PNG/JPEG MIME aliases (strict byte signatures,
+structural checks and SHA-256 still required) and adds reason codes that do
+not expose provider URLs or payloads. Mocked successful and rejected jobs
+pass across all cloud modes; a fresh real HD success is **not yet verified**.
+Do not disable moderation in order to obtain an HD result.

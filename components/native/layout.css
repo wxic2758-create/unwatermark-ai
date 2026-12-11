@@ -2022,6 +2022,7 @@
 }
 
 .repair-site form input,
+.repair-site form select,
 .repair-site form textarea {
   width: 100%;
   padding: 11px 13px;
@@ -2044,6 +2045,13 @@
 
 .repair-site form button:hover:not(:disabled) {
   background: var(--accent-hover);
+}
+
+.repair-site form .contact-form-hint {
+  margin: -4px 0 0;
+  color: var(--text-muted);
+  font-size: .83rem;
+  line-height: 1.45;
 }
 
 .repair-site form output {

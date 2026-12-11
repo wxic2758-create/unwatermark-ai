@@ -57,6 +57,7 @@ try{
    }
    if(u.pathname==='/api/ai/jobs/test-hd'){
       assert.equal(route.request().method(),'GET');result.gets++;
+      if(failure==='expired-poll')return route.fulfill({json:{jobId:'test-hd',tier:'upscale',stage:'failed',status:'FAILED',error:'result_expired',refunded:false,balance:credits}});
       if(failure==='poll'&&result.gets<=4)return route.fulfill({status:502,json:{error:'ai_upstream_error'}});
       if(failure==='terminal'||(failure==='poll-terminal'&&result.gets>4)){
        if(failure==='poll-terminal'&&result.gets<=4)return route.fulfill({status:502,json:{error:'ai_upstream_error'}});
@@ -67,6 +68,7 @@ try{
    }
    if(u.pathname==='/api/ai/jobs/test-hd/image'){
      result.imageGets++;
+     if(failure==='expired-image')return route.fulfill({status:410,json:{error:'result_expired'}});
      if(failure==='image'&&result.imageGets===1)return route.fulfill({status:502,body:'mock failure'});
      return route.fulfill({status:200,contentType:'image/png',body:image});
    }
@@ -82,6 +84,7 @@ try{
 
  const failures=[];
  async function check(testName, fn){
+   if(process.env.EDITOR_UX_TEST_FILTER && !testName.includes(process.env.EDITOR_UX_TEST_FILTER)) return;
    try{await fn();console.log('PASS',testName)}
    catch(e){failures.push([testName,e.message]);console.error('FAIL',testName,e.message)}
  }
@@ -182,6 +185,24 @@ try{
    }finally{await ctx.close();}
   });
  }
+ for (const failure of ['expired-poll','expired-image']) {
+  await check('24-hour expiry '+failure+' unlocks editor without resubmitting',async()=>{
+    const f=await fixture({failure});const{page,ctx}=f;
+    try{
+      await page.getByText(/Cloud results can be retrieved for 24 hours/).waitFor();
+      await page.locator('[data-ai-rights-confirmation]').check();
+      const remove=page.locator('[data-ai-auto-remove]');
+      await remove.click();
+      await page.getByText(/24-hour access window has expired/).waitFor({timeout:15000});
+      assert.equal(f.posts,1);
+      assert.equal(f.gets,1);
+      assert.equal(f.imageGets,failure==='expired-image'?1:0);
+      assert.equal(await page.locator('[data-ai-task-recovery]').count(),0);
+      assert.equal(await remove.isDisabled(),false);
+      assert.deepEqual(f.errors,[]);
+    }finally{await ctx.close();}
+  });
+ }
  for (const scenario of ['submit-network','submit-html','submit-json']) {
   await check('Ambiguous submission '+scenario+' warns before retry',async()=>{
     const f=await fixture({failure:scenario}); const {page,ctx}=f;
@@ -217,6 +238,61 @@ try{
      assert.equal(await member.page.locator('[data-studio-workspace="active"]').count(),1);
      await newTab.close();assert.equal(member.posts,0);
    }finally{await member.ctx.close();}
+ });
+ await check('AI provenance survives local edits and follows history, reset and replacement',async()=>{
+   const f=await fixture();const {page,ctx}=f;
+   try{
+     const file=page.locator('#dewatermarknow-photo-input');
+     const disclosure=page.locator('[data-ai-output-disclosure]');
+     const undo=page.getByRole('button',{name:'Undo',exact:true});
+     const redo=page.getByRole('button',{name:'Redo',exact:true});
+     const reset=page.getByRole('button',{name:'Reset',exact:true});
+     // Use a small, fully synthetic photo; all provider routes are loopback mocks.
+     await file.setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:image});
+     await page.locator('.studio-dims-chip').filter({hasText:'512 × 512 px'}).waitFor();
+     assert.equal(await disclosure.count(),0);
+     await page.locator('[data-ai-rights-confirmation]').check();
+     await page.locator('[data-ai-auto-remove]').click();
+     await disclosure.waitFor();
+     assert.equal(await disclosure.innerText(),'AI-edited');
+     await page.locator('#tab-manual-free').click();
+     const brush=page.getByRole('button',{name:'Brush',exact:true});
+     const canvas=page.locator('canvas[data-selection-canvas]');
+     const repair=page.locator('[data-manual-repair]');
+     async function localRepair(){
+       await brush.click();
+       await canvas.scrollIntoViewIfNeeded();
+       const rect=await canvas.boundingBox();
+       const x=rect.x+rect.width*.35,y=rect.y+rect.height*.42;
+       await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+35,y+15,{steps:5});await page.mouse.up();
+       await page.locator('.pill-badge-mask').waitFor();
+       await repair.click();
+       await page.getByText(/Repair complete\. Toggle Split Compare/).first().waitFor({timeout:15000});
+     }
+     await localRepair();
+     assert.equal(await disclosure.innerText(),'AI-edited','Local repair must not erase AI provenance');
+     await undo.click();await disclosure.waitFor(); // undo local repair
+     await undo.click();await disclosure.waitFor(); // undo mask stroke
+     await undo.click();await disclosure.waitFor({state:'hidden'}); // undo AI edit
+     await redo.click();await disclosure.waitFor(); // redo AI edit
+     await redo.click();await disclosure.waitFor(); // redo mask stroke
+     await redo.click();await disclosure.waitFor(); // redo local repair
+     await reset.click();await disclosure.waitFor({state:'hidden'});
+     await undo.click();await disclosure.waitFor(); // undo reset restores the AI-derived result
+     await redo.click();await disclosure.waitFor({state:'hidden'});
+     await undo.click();await disclosure.waitFor();
+     // Replacing the photo clears provenance and the prior edit history.
+     const replacement=await sharp({create:{width:480,height:480,channels:3,background:'#586581'}}).png().toBuffer();
+     await file.setInputFiles({name:'replacement.png',mimeType:'image/png',buffer:replacement});
+     await page.locator('.studio-dims-chip').filter({hasText:'480 × 480 px'}).waitFor();
+     assert.equal(await disclosure.count(),0);
+     assert.equal(await undo.isDisabled(),true);
+     assert.equal(await redo.isDisabled(),true);
+     await localRepair();
+     assert.equal(await disclosure.count(),0,'A new local-only photo must not be labeled AI-edited');
+     assert.equal(f.posts,1,'Local editing and history must not issue AI requests');
+     assert.deepEqual(f.errors,[]);
+   }finally{await ctx.close();}
  });
  await check('Mobile editing tools jump, result download and account header fit',async()=>{
    const f=await fixture({viewport:{width:390,height:844}});const {page,ctx}=f;
