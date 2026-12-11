@@ -14,13 +14,14 @@ for (const route of config.routes) {
   const path = route.path.replace(/^\/+|\/+$/g, "");
   const html = read(join(path, "index.html"));
   const robots = tags(html, "meta").filter(t => attr(t, "name")?.toLowerCase() === "robots");
-  assert.ok(robots.length, route.path + ": missing robots");
+  assert.equal(robots.length, 1, route.path + ": expected exactly one robots meta");
   for (const tag of robots) {
     const directives = (attr(tag, "content") || "").toLowerCase().split(/[\s,]+/);
     const index = mode === "production" && route.index !== false;
     assert.ok(directives.includes(index ? "index" : "noindex"), route.path + ": wrong index policy");
     assert.ok(!directives.includes(index ? "noindex" : "index"), route.path + ": conflicting index policy");
     assert.ok(directives.includes(mode === "preview" ? "nofollow" : "follow"), route.path + ": wrong follow policy");
+    assert.ok(!directives.includes(mode === "preview" ? "follow" : "nofollow"), route.path + ": conflicting follow policy");
   }
   const canon = tags(html, "link").filter(t => attr(t, "rel") === "canonical");
   assert.equal(canon.length, 1, route.path + ": canonical count");

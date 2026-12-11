@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+.open-next/
+.wrangler/
+.cache/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.DS_Store
+npm-debug.log*

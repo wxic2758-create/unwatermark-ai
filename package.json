@@ -13,9 +13,12 @@
     "postbuild": "node scripts/flatten-rsc-payloads.mjs && node scripts/generate-csp-manifest.mjs && node scripts/check-billing-copy.mjs dist && node scripts/retain-static-assets.mjs",
     "test:billing-copy": "node scripts/check-billing-copy.mjs",
     "test:asset-history": "node --test scripts/test-retain-static-assets.mjs",
-    "deploy": "opennextjs-cloudflare build && wrangler deploy",
+    "deploy": "node scripts/release-guard.mjs reject",
     "cf-build": "opennextjs-cloudflare build",
-    "cf-preview": "opennextjs-cloudflare preview"
+    "cf-preview": "opennextjs-cloudflare preview",
+    "build:prod": "node scripts/release-guard.mjs build",
+    "verify:seo:prod": "node scripts/release-guard.mjs verify",
+    "deploy:prod": "node scripts/release-guard.mjs deploy"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.20.16",
@@ -33,6 +36,7 @@
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
     "sharp": "0.35.5",
+    "smol-toml": "1.9.1",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3",
     "wrangler": "4.148.0"
