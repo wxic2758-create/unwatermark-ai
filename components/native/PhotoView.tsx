@@ -218,8 +218,11 @@ type EditorCanvasProps = {
   compare: number;
   holdingOriginal: boolean;
   locked: boolean;
+  selectionLocked: boolean;
   progress: number;
   progressLabel: string;
+  canCancel: boolean;
+  cloudWaitMessage: string;
   stageNotice?: string | null;
   topControls?: ReactNode;
   onCancelRepair: () => void;
@@ -244,8 +247,11 @@ export function EditorCanvas({
   compare,
   holdingOriginal,
   locked,
+  selectionLocked,
   progress,
   progressLabel,
+  canCancel,
+  cloudWaitMessage,
   stageNotice,
   topControls,
   onCancelRepair,
@@ -267,6 +273,9 @@ export function EditorCanvas({
   const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 800, h: 480 });
   const [topInset, setTopInset] = useState<number>(topControls ? 62 : 16);
   const [spacePressed, setSpacePressed] = useState(false);
+  const spacePanRef = useRef(false);
+  const pointerOverStageRef = useRef(false);
+  const pointerFocusedControlRef = useRef<Element | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [draftRect, setDraftRect] = useState<Box | null>(null);
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number; visible: boolean }>({
@@ -335,40 +344,57 @@ export function EditorCanvas({
     return () => window.removeEventListener('resize', update);
   }, [Boolean(topControls), Boolean(repairedCanvas)]);
 
-  // Spacebar temporary Hand/Pan shortcut
+  // Spacebar temporary Hand/Pan shortcut. Every repeat must be cancelled,
+  // otherwise holding Space triggers the browser's native page scrolling.
   useEffect(() => {
-    const isEditable = (target: EventTarget | null) => {
-      if (!(target instanceof HTMLElement)) return false;
-      const tag = target.tagName;
-      return (
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        tag === 'BUTTON' ||
-        target.isContentEditable
-      );
+    const release = () => { spacePanRef.current = false; setSpacePressed(false); };
+    const controlFor = (target: EventTarget | null) =>
+      target instanceof Element ? target.closest('button,a,[role="button"],[role="tab"]') : null;
+    const onPointerDown = (e: PointerEvent) => {
+      pointerFocusedControlRef.current = controlFor(e.target);
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      if (e.target !== pointerFocusedControlRef.current) pointerFocusedControlRef.current = null;
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !e.repeat && !isEditable(e.target)) {
+      if (e.code === 'Tab') pointerFocusedControlRef.current = null;
+      if (e.code !== 'Space') return;
+      if (spacePanRef.current) {
         e.preventDefault();
-        setSpacePressed(true);
+        return;
       }
+      if (locked || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      const textInput = target?.closest('input,textarea,select,[contenteditable="true"]');
+      const control = controlFor(target);
+      // Preserve native keyboard activation. Chromium switches :focus-visible
+      // on the first Space keydown, so use actual pointer focus origin instead.
+      if (textInput || (control && (!pointerOverStageRef.current || pointerFocusedControlRef.current !== control))) return;
+      if (target !== canvasRef.current && !pointerOverStageRef.current) return;
+      e.preventDefault();
+      spacePanRef.current = true;
+      setSpacePressed(true);
     };
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        setSpacePressed(false);
+      if (e.code === 'Space' && spacePanRef.current) {
+        e.preventDefault();
+        release();
       }
     };
-    const onBlur = () => setSpacePressed(false);
+    if (locked) release();
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('focusin', onFocusIn, true);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', onBlur);
+    window.addEventListener('blur', release);
     return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('focusin', onFocusIn, true);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('blur', release);
     };
-  }, []);
+  }, [locked]);
 
   const padSide = 16;
   const padBottom = 16;
@@ -464,6 +490,7 @@ export function EditorCanvas({
     if (repairedCanvas && !holdingOriginal) {
       const splitPx = (W * compare) / 100;
       if (compare >= 100) {
+        g.clearRect(0, 0, W, H);
         g.drawImage(repairedCanvas, 0, 0, W, H);
       } else if (compare > 0) {
         g.save();
@@ -497,12 +524,11 @@ export function EditorCanvas({
 
   useEffect(() => {
     rebuildMaskLayer();
-    renderCanvas();
-  }, [rebuildMaskLayer, renderCanvas, maskRevision]);
+  }, [rebuildMaskLayer, maskRevision]);
 
   useEffect(() => {
     renderCanvas();
-  }, [renderCanvas]);
+  }, [renderCanvas, maskRevision]);
 
   // Attach non-passive wheel listener to stage:
   // - Trackpad pinch (ctrlKey) or Cmd/Ctrl + wheel -> preventDefault & smooth cursor-centered zoom (50%-400%)
@@ -671,7 +697,7 @@ export function EditorCanvas({
     if (!e.isPrimary) return;
 
     // Middle mouse button or Spacebar -> pan canvas
-    if (e.button === 1 || effectiveTool === 'pan') {
+    if (e.button === 1 || spacePanRef.current || effectiveTool === 'pan') {
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       panStart.current = {
@@ -684,8 +710,9 @@ export function EditorCanvas({
       return;
     }
 
-    // Only start painting/rect if pointer lands on the canvas
-    if (e.target !== canvasRef.current) return;
+    // A pending paid job owns the current photo until recovered/dismissed.
+    // Viewing, split comparison and pan remain available, but no new marks.
+    if (selectionLocked || e.target !== canvasRef.current) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
     // If user attempts to erase when no mask exists yet, show helpful hint and avoid no-op history
@@ -866,6 +893,7 @@ export function EditorCanvas({
 
   const showBrushRing =
     !locked &&
+    !selectionLocked &&
     cursorPos.visible &&
     (effectiveTool === 'brush' || effectiveTool === 'eraser') &&
     !isPanning;
@@ -876,9 +904,11 @@ export function EditorCanvas({
       ? isPanning
         ? 'grabbing'
         : 'grab'
-      : effectiveTool === 'rect'
-        ? 'crosshair'
-        : 'none';
+      : selectionLocked
+        ? 'default'
+        : effectiveTool === 'rect'
+          ? 'crosshair'
+          : 'none';
 
   const showSplitOverlay = Boolean(repairedCanvas) && !holdingOriginal && compare < 100 && compare > 0;
 
@@ -895,10 +925,17 @@ export function EditorCanvas({
         paddingLeft: `${padSide}px`,
       }}
       onPointerDown={handleStagePointerDown}
-      onPointerMove={handleStagePointerMove}
+      onPointerEnter={(e) => { pointerOverStageRef.current = !(e.target instanceof Element && e.target.closest('[data-canvas-controls]')); }}
+      onPointerMove={(e) => {
+        pointerOverStageRef.current = !(e.target instanceof Element && e.target.closest('[data-canvas-controls]'));
+        handleStagePointerMove(e);
+      }}
       onPointerUp={finishInteraction}
       onPointerCancel={finishInteraction}
-      onPointerLeave={() => setCursorPos((prev) => ({ ...prev, visible: false }))}
+      onPointerLeave={() => {
+        pointerOverStageRef.current = false;
+        setCursorPos((prev) => ({ ...prev, visible: false }));
+      }}
     >
       {topControls && (
         <div
@@ -908,6 +945,7 @@ export function EditorCanvas({
           onPointerDown={(e) => e.stopPropagation()}
           onPointerMove={(e) => {
             e.stopPropagation();
+            pointerOverStageRef.current = false;
             setCursorPos((prev) => (prev.visible ? { ...prev, visible: false } : prev));
           }}
           onPointerUp={(e) => e.stopPropagation()}
@@ -1001,9 +1039,11 @@ export function EditorCanvas({
                 style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }}
               />
             </div>
-            <button type="button" className="quiet" onClick={onCancelRepair}>
-              Cancel
-            </button>
+            {canCancel ? (
+              <button type="button" className="quiet" onClick={onCancelRepair}>Cancel</button>
+            ) : (
+              <p className="editor-cloud-wait">{cloudWaitMessage}</p>
+            )}
           </div>
         </div>
       )}

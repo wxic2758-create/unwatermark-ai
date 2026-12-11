@@ -2,6 +2,7 @@ import type { NativeRouteProps } from './registry';
 import { Layout, Section, Questions } from './Layout';
 import Editor from './Editor';
 import Batch from './Batch';
+import { uiStringsFor } from '../../lib/ui-strings';
 
 const EXAMPLE_GALLERY = [
   {
@@ -34,10 +35,10 @@ const EXAMPLE_GALLERY = [
   },
 ];
 
-export default function Home({ content: c, route }: NativeRouteProps) {
+export default function Home({ content: c, route, config }: NativeRouteProps) {
   return (
     <Layout c={c} currentPath={route.path} hidePageHeader wide>
-      <Editor heroTitle={c.h1} heroText={c.heroText} />
+      <Editor heroTitle={c.h1} heroText={c.heroText} t={uiStringsFor(config.language)} language={config.language} />
 
       <div className="home-editorial-sections">
         {c.sections
