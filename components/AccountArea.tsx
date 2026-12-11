@@ -132,6 +132,8 @@ export type AccountAreaProps = {
   planName?: (planId: string) => string;
   pricingHref?: string;
   portalHref?: string;
+  /** Credit-pack sites do not sell subscriptions or link to a subscription portal. */
+  billingModel?: "subscription" | "credits";
   className?: string;
 };
 
@@ -170,7 +172,7 @@ export function AccountArea(props: AccountAreaProps) {
 }
 
 /** The account area for a given account (what AccountArea renders; a page that already holds the account may use it). */
-export function AccountAreaView({ account, layout = "menu", labels, planName, pricingHref = "/pricing/", portalHref = "/api/pay/portal", className }: AccountAreaProps & { account: Account }) {
+export function AccountAreaView({ account, layout = "menu", labels, planName, pricingHref = "/pricing/", portalHref = "/api/pay/portal", billingModel = "subscription", className }: AccountAreaProps & { account: Account }) {
   const words = { ...ENGLISH, ...labels };
   const [open, setOpen] = useState(false);
   const [here, setHere] = useState("/");
@@ -202,8 +204,10 @@ export function AccountAreaView({ account, layout = "menu", labels, planName, pr
   const shownPlan = planName?.(plan) ?? (plan === "free" ? "Free" : plan.charAt(0).toUpperCase() + plan.slice(1));
   const items = (
     <>
-      <p style={look.meta}>{user.email}<br />{words.plan(shownPlan)}</p>
-      {subscription
+      <p style={look.meta}>{user.email}<br />{billingModel === "credits" ? "Pay-as-you-go credits" : words.plan(shownPlan)}</p>
+      {billingModel === "credits"
+        ? <a href={pricingHref} onClick={() => trackEvent("upgrade_click", { source: "account_menu" })} style={look.item}>{labels?.upgrade ?? "Get credit packs"}</a>
+        : subscription
         ? <a href={portalHref} data-shipsite-billing-portal="true" style={look.item}>{words.manage}</a>
         : plan === "free" ? <a href={pricingHref} onClick={() => trackEvent("upgrade_click", { source: "account_menu" })} style={look.item}>{words.upgrade}</a> : null}
       <button type="button" data-shipsite-sign-out="true" onClick={leave} style={look.item}>{words.signOut}</button>

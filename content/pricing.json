@@ -93,8 +93,8 @@
     },
     {
       "id": "refunds-summary",
-      "title": "Fair refunds & automatic protection",
-      "body": "If an AI job fails or times out on our side, its credits are refunded automatically to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is refunded automatically. Unused paid credit packs are eligible for a full refund within 7 days — see our [refund policy](/refunds/) or [contact support](/contact/)."
+      "title": "Credit restoration & monetary refunds",
+      "body": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is automatically restored. A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. See our [refund policy](/refunds/) or [contact support](/contact/)."
     },
     {
       "id": "faq",
@@ -113,11 +113,11 @@
     },
     {
       "question": "What happens if an AI job fails?",
-      "answer": "If an AI watermark removal or HD upscale job fails or is cancelled upstream, all deducted credits are refunded automatically. If Pro HD's second-step upscale falls back, we deliver your watermark-free image and automatically refund 1 credit."
+      "answer": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is automatically restored. Credit restoration is separate from a monetary refund."
     },
     {
       "question": "How do refunds work for credit packs?",
-      "answer": "Unused credit packs can be refunded in full within 7 days of purchase. See the [refund policy](/refunds/) for details or [contact support](/contact/)."
+      "answer": "A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. See the [refund policy](/refunds/) for details, including additional refund rights, or [contact support](/contact/)."
     },
     {
       "question": "Are my photos uploaded to a server?",
@@ -195,7 +195,7 @@
             "name": "What happens if an AI job fails?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "If an AI watermark removal or HD upscale job fails or is cancelled upstream, all deducted credits are refunded automatically. If Pro HD's second-step upscale falls back, we deliver your watermark-free image and automatically refund 1 credit."
+              "text": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is automatically restored. Credit restoration is separate from a monetary refund."
             }
           },
           {
@@ -203,7 +203,7 @@
             "name": "How do refunds work for credit packs?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Unused credit packs can be refunded in full within 7 days of purchase. See the refund policy for details or contact support."
+              "text": "A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. See the refund policy for details, including additional refund rights, or contact support."
             }
           },
           {

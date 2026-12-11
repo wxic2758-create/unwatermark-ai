@@ -1,0 +1,2 @@
+# Recovered browser assets must retain their exact published bytes (including line endings).
+retained-assets/files/** binary

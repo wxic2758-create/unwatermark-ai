@@ -8,7 +8,7 @@
     {
       "id": "data-categories",
       "title": "Data Categories",
-      "body": "This site does not actively collect personal data; browsing requires no account and no identifying information."
+      "body": "You can browse and use Local Manual Mode without an account. If you sign in with Google, we receive your account identifier, email address, and any display name or profile picture supplied by Google. To provide AI credits and process one-time credit pack purchases, we keep credit balances and usage records, order references, purchased pack, payment amount and payment status. Waffo hosts the payment checkout; DeWatermarkNow does not receive or store your full card details. When you contact support, we retain the information you provide to respond to your request."
     },
     {
       "id": "rights-contact",
@@ -35,6 +35,6 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": "Privacy Policy",
-    "dateModified": "2026-12-04"
+    "dateModified": "2026-12-11"
   }
 }

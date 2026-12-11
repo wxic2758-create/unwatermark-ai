@@ -108,6 +108,9 @@ export function permanentRedirectStatus(status) {
 //   a year, on a 304 too, since a revalidation answer replaces the cached
 //   headers.
 export function cacheControlFor(pathname, status) {
+  // This index is read from production by every release build. Unlike the
+  // immutable files it describes, it must always reflect the live release.
+  if (pathname === "/__shipsite/asset-history.json") return "no-store, max-age=0";
   return (status === 200 || status === 304) && (pathname.startsWith("/_next/static/") || pathname.startsWith("/__shipsite/static/")) ? "public, max-age=31536000, immutable" : null;
 }
 

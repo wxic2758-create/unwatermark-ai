@@ -1,6 +1,6 @@
 {
   "title": "Terms of Service | DeWatermarkNow",
-  "description": "Terms of Service for DeWatermarkNow: data practices, commitments, and how to reach the operator.",
+  "description": "Terms for editing authorized photos, free local repair, one-time AI credit packs, and refunds.",
   "h1": "Terms of Service",
   "heroText": "This page states the terms of service for DeWatermarkNow. Practices change only after this page is updated.",
   "ctas": [],
@@ -8,7 +8,7 @@
     {
       "id": "terms",
       "title": "Terms",
-      "body": "By using DeWatermarkNow you agree to these terms. If you do not agree, please stop using the site. Local Manual Mode is free to use; cloud AI features use credits with an account, and pricing and refunds for credit packs are stated on the pricing page and in the refund policy."
+      "body": "By using DeWatermarkNow you agree to these terms. If you do not agree, please stop using the site. Local Manual Mode is free to use. Optional cloud AI features require an account and use credits. Paid AI credit packs are one-time purchases; credits never expire, and there are no subscriptions, recurring charges, or automatic renewals. A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. See our [pricing page](/pricing/) and [refund policy](/refunds/) for prices, credit usage and additional refund rights."
     },
     {
       "id": "acceptable-use",
@@ -50,6 +50,6 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": "Terms of Service",
-    "dateModified": "2026-12-04"
+    "dateModified": "2026-12-11"
   }
 }

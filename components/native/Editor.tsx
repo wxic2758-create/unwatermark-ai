@@ -889,7 +889,7 @@ export default function Editor({
               continue;
             }
             void fetchAiStatus();
-            throw new Error('AI processing failed. Unused credits are refunded automatically.');
+            throw new Error('Could not check AI processing status. Check your credit balance or try again later.');
           }
           transientErrors = 0;
 
@@ -906,7 +906,7 @@ export default function Editor({
             void fetchAiStatus();
             throw new Error(
               pollData.refunded
-                ? `${opts.actionLabel} did not complete, and your credits were automatically refunded.`
+                ? `${opts.actionLabel} did not complete, and the deducted credits were automatically restored to your balance.`
                 : `${opts.actionLabel} did not complete. Please retry or use Manual (Free).`,
             );
           }
@@ -992,7 +992,7 @@ export default function Editor({
         });
 
         if (hdFallback) {
-          say('Watermark removed. HD upscale was unavailable, so 1 credit was refunded automatically.');
+          say('Watermark removed. HD upscale was unavailable, so 1 credit was restored to your balance automatically.');
         } else if (opts.mode === 'ai_pro_hd') {
           say(`Pro HD complete (${nextCanvas.width} × ${nextCanvas.height} px). Compare or download.`);
         } else if (opts.mode === 'ai_upscale') {
@@ -1813,8 +1813,8 @@ export default function Editor({
                     )}
 
                     <p className="ai-privacy-note">
-                      Images are sent to cloud AI only when you click Remove or Upscale. Failed jobs
-                      refund credits automatically.
+                      Images are sent to cloud AI only when you click Remove or Upscale. Failed AI jobs
+                      automatically restore the deducted credits to your balance.
                     </p>
                   </div>
                 )}

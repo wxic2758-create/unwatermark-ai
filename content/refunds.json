@@ -1,14 +1,34 @@
 {
   "title": "Refund Policy | DeWatermarkNow",
-  "description": "Refund Policy for DeWatermarkNow: data practices, commitments, and how to reach the operator.",
+  "description": "Refund eligibility for one-time AI credit packs, how to request a full refund for a fully unused pack, and how failed AI jobs restore credits.",
   "h1": "Refund Policy",
-  "heroText": "This page states the refund policy for DeWatermarkNow. Practices change only after this page is updated.",
+  "heroText": "DeWatermarkNow sells one-time AI credit packs, not subscriptions. This policy explains monetary refunds for paid credit packs and automatic credit restoration for failed AI jobs.",
   "ctas": [],
   "sections": [
     {
-      "id": "refund",
-      "title": "Refund",
-      "body": "Payments are taken by a hosted payment provider; this site never sees or stores your card details. Prices and any tax that applies are shown at checkout. A subscription is billed in advance for the period you choose and renews until you cancel. You can cancel at any time from your account: no further charge is made, and what you paid for stays available until the end of the period already paid. Refunds: within 14 days of a charge, if you have not used the paid allowance that charge covers, ask through the site's contact options for a full refund. A period or allowance already used is not refunded, except where the law requires it. If a fault of ours keeps a paid feature from working, ask for a refund in proportion. Nothing here limits the rights you have under the consumer law of where you live."
+      "id": "one-time-purchases",
+      "title": "One-time purchases",
+      "body": "All paid AI credit packs are one-time purchases. Credits never expire. There are no subscriptions, recurring charges, or automatic renewals. Payments are processed through hosted Waffo checkout; DeWatermarkNow does not receive or store your full card details. Prices and applicable taxes are shown at checkout. See our [pricing page](/pricing/) for the available packs."
+    },
+    {
+      "id": "refund-review",
+      "title": "Refunds for paid credit packs",
+      "body": "A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. This means none of the credits in that purchased pack have been used. Partially or fully used packs and requests made more than 7 days after purchase are not eligible under this voluntary refund policy, except for service failures described below or where additional refund rights apply. Free promotional credits have no monetary refund value."
+    },
+    {
+      "id": "request-a-refund",
+      "title": "How to request a refund",
+      "body": "Please [contact support](/contact/) within the applicable refund period with your billing or account email, purchase date, and order reference if available. We review payment and credit usage records and coordinate eligible monetary refunds through our payment provider. Do not include full card numbers or passwords."
+    },
+    {
+      "id": "ai-credit-restoration",
+      "title": "Service issues and automatic credit restoration",
+      "body": "If an AI job fails, is cancelled by our processing provider, or times out on our side, the credits deducted for that job are automatically restored to your balance. If Pro HD finishes watermark removal but the HD upscale step cannot complete, you receive the cleaned photo and 1 credit is automatically restored. These restorations return credits to your balance and are not monetary refunds. If a fault on our side prevents a paid service from working, contact support to request a proportionate refund for the affected service."
+    },
+    {
+      "id": "consumer-rights",
+      "title": "Your refund rights",
+      "body": "Nothing in this policy limits additional refund or cancellation rights under applicable consumer law or the payment provider’s applicable buyer terms. This update does not reduce any refund rights that applied to purchases made before it."
     },
     {
       "id": "non-affiliation",
@@ -20,6 +40,6 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": "Refund Policy",
-    "dateModified": "2026-12-04"
+    "dateModified": "2026-12-11"
   }
 }

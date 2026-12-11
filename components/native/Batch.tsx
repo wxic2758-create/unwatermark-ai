@@ -98,7 +98,7 @@ export default function Batch() {
     setShots(next);
     const i = next.findIndex((p) => !p.approved);
     if (i !== -1) void render(next, i);
-    else say('All photos reviewed. ZIP export is coming soon with paid plans.');
+    else say('All photos reviewed. Batch ZIP export is not available yet.');
   }
 
   return (
@@ -224,7 +224,7 @@ export default function Batch() {
       )}
       {approved > 0 && (
         <p className="batch-status-line">
-          ZIP export requires a verified paid plan and remaining allowance. Coming soon.
+          Batch ZIP export is not available yet.
         </p>
       )}
     </section>
