@@ -100,7 +100,7 @@ export function Layout({
                 );
               })}
             </nav>
-            <AccountArea />
+            <AccountArea billingModel="credits" />
           </div>
         </div>
       </header>

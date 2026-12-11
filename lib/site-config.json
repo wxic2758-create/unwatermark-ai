@@ -42,7 +42,7 @@
       "copyContractRef": "copy:68aa02ef5f50f3f42a449e64f6caaa4615f5ebcee4437220578dda685dad37ec",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-04"
+      "lastModified": "2026-12-11"
     },
     {
       "path": "/pricing/",
@@ -71,7 +71,7 @@
       "copyContractRef": "copy:289997845f12f9b838cbe388261f3c953c6f30dcfaf076361719fd62f226006f",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-10"
+      "lastModified": "2026-12-11"
     },
     {
       "path": "/about/",
@@ -127,13 +127,13 @@
       "copyContractRef": "copy:42efef7152e0d64c3966b1c5f4fbea75a9b4e68a8af1c9e1547965bac1c0b658",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-04"
+      "lastModified": "2026-12-11"
     },
     {
       "path": "/privacy/",
       "contentKey": "privacy",
       "title": "Privacy Policy | DeWatermarkNow",
-      "description": "Learn what stays on your device during photo repair and what information is used for batch access, billing, and support.",
+      "description": "Learn what stays on your device during photo repair, and how account, credit purchase, and support information is handled.",
       "index": false,
       "canonical": "/privacy/",
       "navLabel": "Privacy Policy",
@@ -155,13 +155,13 @@
       "copyContractRef": "copy:e52eb94c3de72dba113aaf453ac95d4fd54edb01e23e926a71a37e0f9a10a7f1",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-04"
+      "lastModified": "2026-12-11"
     },
     {
       "path": "/terms/",
       "contentKey": "terms",
       "title": "Terms of Service | DeWatermarkNow",
-      "description": "Read the terms for editing authorized photos, reviewing repairs, and using paid batch export.",
+      "description": "Terms for editing authorized photos, free local repair, one-time AI credit packs, and refunds.",
       "index": false,
       "canonical": "/terms/",
       "navLabel": "Terms of Use",
@@ -183,13 +183,13 @@
       "copyContractRef": "copy:436d14c6c6a74fb9e62054cdd4ddbcb44418ddf79ea8533b99fe90b0adb82d4f",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-04"
+      "lastModified": "2026-12-11"
     },
     {
       "path": "/refunds/",
       "contentKey": "refunds",
-      "title": "Refunds and Cancellation | DeWatermarkNow",
-      "description": "Find out how to get help stopping a renewal or requesting a review of a payment.",
+      "title": "Refund Policy | DeWatermarkNow",
+      "description": "Refund eligibility for one-time AI credit packs and how to request a refund.",
       "index": false,
       "canonical": "/refunds/",
       "navLabel": "Refunds",
@@ -211,7 +211,7 @@
       "copyContractRef": "copy:ab7950f38991afd4f083c9367bdd1d6552fb40d936d6a96af2312675fdce3f59",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-04"
+      "lastModified": "2026-12-11"
     }
   ],
   "nav": [
@@ -509,7 +509,7 @@
           },
           {
             "type": "prose",
-            "source": "cancel-renewal"
+            "source": "one-time-purchases"
           },
           {
             "type": "prose",
@@ -601,7 +601,7 @@
     {
       "id": "review-batch",
       "title": "Review a batch",
-      "jtbd": "Reuse an editable selection across authorized photos, review each local repair, and export the approved batch as one ZIP after the server verifies plan and quota.",
+      "jtbd": "Reuse an editable selection across authorized photos and review each local repair. Batch ZIP export is not currently available.",
       "inputs": [
         {
           "id": "photos",
@@ -617,7 +617,7 @@
       ],
       "output": {
         "label": "Approved photos",
-        "description": "ZIP contains only approved PNGs. Test with an active server-verified test subscription and quota for two images."
+        "description": "Review and approve each local repair. Batch ZIP export is not currently available."
       },
       "acceptance": [
         {
@@ -670,7 +670,7 @@
       ],
       "execution": "client",
       "privacy": "in-browser",
-      "privacyNote": "Only plan authorization, batch count and transaction ID reach the quota service."
+      "privacyNote": "Photos, masks and names remain on your device during local batch review."
     }
   ],
   "runtimeRequirements": {
@@ -678,7 +678,7 @@
     "requiredCapabilityOperations": [],
     "toolPromises": [
       "Open a JPEG, PNG, or WebP photo locally, repair a user-selected watermark area without changing pixels outside it, compare with the original, and download a PNG.",
-      "Reuse an editable selection across authorized photos, review each local repair, and export the approved batch as one ZIP after the server verifies plan and quota."
+      "Reuse an editable selection across authorized photos and review each local repair. Batch ZIP export is not currently available."
     ],
     "requiresAuth": true,
     "requiresBilling": false

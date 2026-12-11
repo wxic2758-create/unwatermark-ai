@@ -328,7 +328,7 @@ export default function Pricing({ content: c, route }: NativeRouteProps) {
                         </li>
                         <li>Up to {pack.proHdCount} Pro HD (remove + true HD upscale) runs</li>
                         <li>Credits never expire · no recurring subscription</li>
-                        <li>Automatic credit refund if an AI job fails</li>
+                        <li>Credits automatically restored if an AI job fails on our side</li>
                       </ul>
 
                       {checkoutReady ? (
@@ -364,12 +364,12 @@ export default function Pricing({ content: c, route }: NativeRouteProps) {
                 })}
               </div>
 
-              <div className="pricing-trust-strip" role="note" aria-label="Purchase guarantee">
+              <div className="pricing-trust-strip" role="note" aria-label="Purchase and refund information">
                 <span>Credits never expire</span>
                 <span className="trust-sep" aria-hidden="true">·</span>
-                <span>Auto-refund on failed AI runs</span>
+                <span>Credits restored on failed AI runs</span>
                 <span className="trust-sep" aria-hidden="true">·</span>
-                <span>Unused credits refundable within 7 days</span>
+                <a href="/refunds/">Fully unused paid packs refundable within 7 days</a>
               </div>
 
               {checkoutReady && payMode === 'test' && (
