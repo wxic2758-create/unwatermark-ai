@@ -8,11 +8,11 @@
     {
       "id": "method",
       "title": "How repair works",
-      "body": "The supported file types are JPEG, PNG, and WebP. In Local Manual Mode, your browser estimates repairs in the area you select, on your device. Optional cloud AI editing and upscaling process your chosen photo with AI models.",
+      "body": "Open a JPEG, PNG or WebP photo. Manual repair runs in your browser and estimates the pixels in the area you select. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. See our [privacy policy](/privacy/).",
       "items": [
         {
           "title": "Review and save",
-          "body": "Check the before and after image preview, then save the result as a PNG download."
+          "body": "Compare the repair with the original, then download a separate PNG, JPEG or WebP copy."
         },
         {
           "title": "Check fine details",

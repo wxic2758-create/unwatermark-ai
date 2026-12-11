@@ -1,8 +1,8 @@
 {
   "title": "Credit Packs & Pricing | DeWatermarkNow",
-  "description": "Free unlimited local watermark removal plus pay-as-you-go AI credit packs that never expire. Start with 3 free AI credits when you sign in with Google.",
+  "description": "Manual photo repair is free. Compare one-time AI credit packs and per-image costs for Standard, Pro HD and HD Upscale. No subscription or auto-renewal.",
   "h1": "Pricing",
-  "heroText": "Use Local Manual Mode free and unlimited on your device with zero uploads, or sign in with Google for 3 free AI credits. Need more? Top up with one-time credit packs that never expire.",
+  "heroText": "Manual repair runs in your browser for 0 credits. Eligible accounts receive 3 AI credits on first Google sign-in. Additional credits are a one-time purchase.",
   "ctas": [
     {
       "label": "Open the editor",
@@ -18,7 +18,7 @@
       "items": [
         {
           "title": "Free",
-          "body": "$0. Unlimited Local Manual Mode on your device (0 credits) plus 3 free AI credits when you sign in with Google."
+          "body": "Manual repair costs 0 credits and needs no account. Eligible accounts receive 3 AI credits on first Google sign-in."
         },
         {
           "title": "Starter",
@@ -51,8 +51,8 @@
             "cells": [
               "Local Manual Mode",
               "0 credits (Free & unlimited)",
-              "Original dimensions (on-device)",
-              "Fast zero-upload edits, brush & rectangle repairs, touch-ups"
+              "Original dimensions for manual-only edits of the original photo",
+              "Brush and rectangle repairs in your browser"
             ],
             "recordKey": "mode-local-manual",
             "observedAt": "2026-12-10T00:00:00.000Z"
@@ -114,7 +114,7 @@
     },
     {
       "question": "How many free credits do I get?",
-      "answer": "Local Manual Mode is completely free and unlimited without signing in (0 credits). When you sign in with Google, your account receives 3 free AI credits to try Standard, Pro HD, or HD Upscale."
+      "answer": "Manual repair costs 0 credits and needs no account. Eligible accounts receive 3 AI credits on first Google sign-in."
     },
     {
       "question": "What happens if an AI job fails?",
@@ -126,7 +126,7 @@
     },
     {
       "question": "Are my photos uploaded to a server?",
-      "answer": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are sent to cloud processing and image safety providers only when you explicitly request AI Auto Remove or HD Upscale. See the [privacy policy](/privacy/)."
+      "answer": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. See the [privacy policy](/privacy/)."
     }
   ],
   "schema": {
@@ -144,7 +144,7 @@
         "offers": [
           {
             "@type": "Offer",
-            "name": "Free (Unlimited Local + 3 Free AI Credits)",
+            "name": "Free local manual repair",
             "price": "0",
             "priceCurrency": "USD",
             "availability": "https://schema.org/InStock",
@@ -192,7 +192,7 @@
             "name": "How many free credits do I get?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Local Manual Mode is completely free and unlimited without signing in (0 credits). When you sign in with Google, your account receives 3 free AI credits to try Standard, Pro HD, or HD Upscale."
+              "text": "Manual repair costs 0 credits and needs no account. Eligible accounts receive 3 AI credits on first Google sign-in."
             }
           },
           {
@@ -216,7 +216,7 @@
             "name": "Are my photos uploaded to a server?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are sent to cloud processing and image safety providers only when you explicitly request AI Auto Remove or HD Upscale."
+              "text": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. See the privacy policy."
             }
           }
         ]

@@ -116,7 +116,7 @@ function synchronizeFaqJsonLd(schema: unknown, entries: PageContent["faq"]) {
   let hasFaq = false;
   const mainEntity = (entries ?? []).map((entry) => ({
     "@type": "Question", name: entry.question,
-    acceptedAnswer: { "@type": "Answer", text: entry.answer },
+    acceptedAnswer: { "@type": "Answer", text: entry.answer.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") },
   }));
   const visit = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(visit);
@@ -306,7 +306,7 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
     mainEntity: content.faq.map((entry) => ({
       "@type": "Question",
       name: entry.question,
-      acceptedAnswer: { "@type": "Answer", text: entry.answer },
+      acceptedAnswer: { "@type": "Answer", text: entry.answer.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") },
     })),
   } : null;
   // Answer engines resolve who publishes a page and how it sits in the site

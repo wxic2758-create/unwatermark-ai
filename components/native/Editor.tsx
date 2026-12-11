@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { refreshAccount, useAccount } from '../AccountArea';
+import { accountNow, refreshAccount, useAccount } from '../AccountArea';
 import { trackEvent } from '../../lib/analytics';
 import { formatMessage, formatNumber, uiStringsFor, type UiStrings } from '../../lib/ui-strings';
 import { HeroBeforeAfter } from './HeroBeforeAfter';
@@ -83,7 +83,7 @@ const SAMPLE_PHOTOS: SamplePhoto[] = [
     tag: 'Corner mark',
     src: '/images/coffee-example.jpg',
     thumb: '/images/sample-coffee-thumb.webp',
-    hint: 'Click Remove Watermark in AI Auto, or switch to Manual (Free) to brush the diamond mark in the upper left.',
+    hint: 'Brush the diamond mark in the upper left, or box it with Rectangle.',
     attribution: true,
   },
   {
@@ -92,7 +92,7 @@ const SAMPLE_PHOTOS: SamplePhoto[] = [
     tag: 'Text stamp',
     src: '/images/sample-bag.webp',
     thumb: '/images/sample-bag-thumb.webp',
-    hint: 'Use AI Auto to clear the sample stamp automatically, or brush it in Manual (Free) mode.',
+    hint: 'In Manual, brush or box the sample stamp.',
   },
   {
     id: 'pottery',
@@ -100,7 +100,7 @@ const SAMPLE_PHOTOS: SamplePhoto[] = [
     tag: 'Date stamp',
     src: '/images/sample-pottery.webp',
     thumb: '/images/sample-pottery-thumb.webp',
-    hint: 'Try AI Auto Remove or Manual (Free) brush to remove the orange date stamp in the bottom right.',
+    hint: 'In Manual, box the orange date stamp in the bottom right.',
   },
 ];
 
@@ -163,8 +163,8 @@ function formatCredits(n: number): string {
 }
 
 export default function Editor({
-  heroTitle = 'Remove Image Watermarks',
-  heroText = 'Clean watermarks, logos, and date stamps from photos you own. Use one-click AI Auto Remove or unlimited free on-device manual repair.',
+  heroTitle = 'Remove Watermarks from Photos',
+  heroText = 'Remove unwanted marks with free, private photo repair directly in your browser.',
   t = uiStringsFor('en'),
   language = 'en',
 }: {
@@ -181,8 +181,18 @@ export default function Editor({
   const [activeSample, setActiveSample] = useState<SamplePhoto | null>(null);
   const [dragActive, setDragActive] = useState(false);
 
-  // Studio tab state (AI Auto default vs Manual Free)
+  // Apply the default once, at successful decode. A mask-driven tab change
+  // only applies to that image; an explicit choice follows the editor tab.
   const [activeTab, setActiveTab] = useState<StudioTab>('ai');
+  const initializedMode = useRef(false);
+  const chosenMode = useRef<StudioTab | null>(null);
+  const aiSessionSignedIn = useRef(false);
+  const repairButtonRef = useRef<HTMLButtonElement>(null);
+  const chooseMode = useCallback((mode: StudioTab) => {
+    chosenMode.current = mode;
+    try { sessionStorage.setItem('dwn.editor.mode', mode); } catch { /* In-memory choice still applies. */ }
+    setActiveTab(mode);
+  }, []);
   const [lastCompletedMode, setLastCompletedMode] = useState<string>('local');
   // Provenance belongs to the current image, not just its most recent edit.
   // A local repair of AI-edited pixels must retain the AI disclosure.
@@ -283,6 +293,7 @@ export default function Editor({
         packs: Array.isArray(data.packs) && data.packs.length > 0 ? data.packs : DEFAULT_PACKS,
         globalLimited: Boolean(data.globalLimited),
       };
+      aiSessionSignedIn.current = data.signedIn === true;
       setAiStatus(nextStatus);
       setAiStatusFailed(false);
       if (data.signedIn) {
@@ -291,6 +302,7 @@ export default function Editor({
       setInsufficientNotice((prev) => (prev && balance >= prev.required ? null : prev));
       return nextStatus;
     } catch {
+      aiSessionSignedIn.current = false;
       setAiStatusFailed(true);
       setAiStatus((prev) =>
         prev ?? {
@@ -484,7 +496,7 @@ export default function Editor({
     (nextTool: EditorTool, switchToManual = false) => {
       setTool(nextTool);
       if (switchToManual) {
-        setActiveTab('manual');
+        chooseMode('manual');
       }
       if (nextTool === 'eraser' && stateRef.current.selectedPixels === 0) {
         say(EMPTY_ERASE_MESSAGE);
@@ -492,7 +504,7 @@ export default function Editor({
         clearStageNotice();
       }
     },
-    [clearStageNotice],
+    [chooseMode, clearStageNotice],
   );
 
   const handleEmptyEraseAttempt = useCallback(() => {
@@ -553,12 +565,25 @@ export default function Editor({
       if (id !== generation.current) return;
       maskRef.current = createMask(img.naturalWidth, img.naturalHeight);
       setMaskRevision((r) => r + 1);
+      if (!initializedMode.current) {
+        try {
+          const saved = sessionStorage.getItem('dwn.editor.mode');
+          if (saved === 'manual' || saved === 'ai') chosenMode.current = saved;
+        } catch { /* Storage may be unavailable. */ }
+        // Decide at decode, even when status requests are slow or unavailable.
+        // A late sign-in response must not switch a photo already being edited.
+        const signedIn = accountNow().status === 'signed-in' || aiSessionSignedIn.current;
+        setActiveTab(chosenMode.current ?? (signedIn ? 'ai' : 'manual'));
+        initializedMode.current = true;
+      } else if (chosenMode.current) {
+        setActiveTab(chosenMode.current);
+      }
       setImage(img);
       setPhase('ready');
       say(
         sample
           ? sample.hint
-          : 'Choose AI Auto for one-click removal, or Manual (Free) to brush watermarks on your device.',
+          : 'Brush or box the mark for free manual repair, or choose Cloud AI for a credit-based edit.',
       );
     } catch {
       if (id === generation.current) {
@@ -839,7 +864,7 @@ export default function Editor({
         if (!aiStatus.signedIn) {
           setShowAiSignIn(true);
           say(
-            `Sign in with Google to get ${formatCredits(aiStatus.signupCredits)} free, or switch to Manual (Free).`,
+            `Sign in for Cloud AI, or switch to Manual (Free).`,
           );
           return;
         }
@@ -1318,7 +1343,7 @@ export default function Editor({
         mode: lastCompletedMode,
       });
       say(
-        `Saved dewatermarknow-repaired.${ext} (${repairedCanvas.width} × ${repairedCanvas.height} px).`,
+        `Download started for dewatermarknow-repaired.${ext} (${repairedCanvas.width} × ${repairedCanvas.height} px).`,
       );
     } catch {
       say(`Could not create the ${exportFormat.toUpperCase()} file. Please retry.`);
@@ -1520,7 +1545,7 @@ export default function Editor({
           <div className="studio-hero-left">
             <div className="hero-eyebrow">
               <span className="hero-eyebrow-dot" aria-hidden="true" />
-              <span>AI Auto Remove · Free On-Device Manual Mode</span>
+              <span>Free local manual repair · Optional Cloud AI</span>
             </div>
 
             <h1 className="hero-title">{heroTitle}</h1>
@@ -1552,6 +1577,7 @@ export default function Editor({
               <p className="dropzone-hint">
                 Drop an image here, or press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>V</kbd> to paste
               </p>
+              <p className="dropzone-hint">Free manual repair. No account or credits needed.</p>
               <div className="dropzone-formats" aria-label="Supported formats">
                 <span>JPEG</span>
                 <span>PNG</span>
@@ -1669,7 +1695,7 @@ export default function Editor({
                   data-ai-google-signin=""
                   data-ai-credits-badge=""
                 >
-                  Sign in · {signupCredits} free credits
+                  Sign in for Cloud AI
                 </a>
               ) : (
                 <div className="studio-balance-wrap">
@@ -1879,6 +1905,14 @@ export default function Editor({
                 onZoomChange={handleZoomChange}
                 onPanChange={setPan}
               />
+              {activeTab === 'manual' && selectedPixels > 0 && !isRunning && !pendingAiJob && (
+                <div className="studio-mobile-actions">
+                  <button type="button" className="studio-secondary-btn" onClick={() => {
+                    repairButtonRef.current?.scrollIntoView({ block: 'center' });
+                    repairButtonRef.current?.focus({ preventScroll: true });
+                  }}>Go to Repair Selection</button>
+                </div>
+              )}
             </div>
 
             {/* RIGHT: Fixed 340px Control Sidebar */}
@@ -1892,9 +1926,9 @@ export default function Editor({
                   aria-selected={activeTab === 'ai'}
                   aria-controls="panel-ai-auto"
                   className={`studio-tab ${activeTab === 'ai' ? 'is-active' : ''}`}
-                  onClick={() => setActiveTab('ai')}
+                  onClick={() => chooseMode('ai')}
                 >
-                  <span>AI Auto</span>
+                  <span>Cloud AI</span>
                 </button>
                 <button
                   type="button"
@@ -1903,7 +1937,7 @@ export default function Editor({
                   aria-selected={activeTab === 'manual'}
                   aria-controls="panel-manual-free"
                   className={`studio-tab ${activeTab === 'manual' ? 'is-active' : ''}`}
-                  onClick={() => setActiveTab('manual')}
+                  onClick={() => chooseMode('manual')}
                 >
                   <span>Manual</span>
                   <span className="tab-free-tag">Free</span>
@@ -2093,8 +2127,8 @@ export default function Editor({
                     {showAiSignIn && aiConfigured && !aiSignedIn && (
                       <div className="ai-signin-box" role="region" aria-label="Sign in for AI credits">
                         <p>
-                          Sign in with Google for <strong>{formatCredits(signupCredits)} free</strong>.
-                          Need zero uploads? Switch to <strong>Manual (Free)</strong>.
+                          Eligible accounts receive <strong>{formatCredits(signupCredits)}</strong> on first Google sign-in.
+                          For browser-based repair, choose <strong>Manual (Free)</strong>.
                         </p>
                         <div className="studio-inline-actions">
                           <a href={googleSignInHref} target="_blank" rel="noopener noreferrer" className="ai-signin-link" data-ai-google-signin="">
@@ -2105,7 +2139,7 @@ export default function Editor({
                             className="quiet"
                             onClick={() => {
                               setShowAiSignIn(false);
-                              setActiveTab('manual');
+                              chooseMode('manual');
                             }}
                           >
                             Use Manual (Free)
@@ -2152,7 +2186,7 @@ export default function Editor({
                     )}
 
                     <p className="ai-privacy-note">
-                      Images are sent to cloud AI and safety screening only when you click Remove or Upscale.
+                      Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks.
                       AI-generated or AI-edited results may be inaccurate. Failed AI jobs automatically restore deducted credits.
                       {' '}{t.uxResultWindow}
                     </p>
@@ -2271,6 +2305,7 @@ export default function Editor({
                     <button
                       type="button"
                       className="primary-cta studio-full-btn"
+                      ref={repairButtonRef}
                       data-manual-repair=""
                       disabled={selectedPixels === 0 || isRunning || Boolean(pendingAiJob)}
                       onClick={() => void handleRepair()}
@@ -2281,7 +2316,7 @@ export default function Editor({
                     </button>
 
                     <p className="ai-privacy-note">
-                      Runs 100% locally in your browser with zero uploads. Pinch or ⌘/Ctrl+scroll to
+                      Manual repair runs in your browser. Pinch or ⌘/Ctrl+scroll to
                       zoom, two-finger scroll or hold Space to pan when zoomed, and ⌘/Ctrl+Z to undo.
                     </p>
                   </div>

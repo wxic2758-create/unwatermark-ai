@@ -28,16 +28,27 @@ const origin='http://127.0.0.1:'+server.address().port;
 let browser;
 try{
  browser=await chromium.launch({headless:true});
- async function fixture({signedIn=true,credits=3,viewport={width:1280,height:900},failure='none'}={}){
+ async function fixture({signedIn=true,credits=3,viewport={width:1280,height:900},failure='none',openSample=true,statusGate,authGate,storage}={}){
   const ctx=await browser.newContext({viewport,serviceWorkers:'block'});
   if(signedIn)await ctx.addCookies([{name:'shipsite_session_hint',value:'1',url:origin,sameSite:'Lax'}]);
+  if(storage)await ctx.addInitScript(setting => {
+    if(setting === 'blocked'){
+      Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('Unavailable','SecurityError')}});
+    }else{
+      sessionStorage.setItem('dwn.editor.mode',setting);
+    }
+  },storage);
   const page=await ctx.newPage();
   const result={page,ctx,posts:0,gets:0,imageGets:0,events:[],external:0,errors:[],payloads:[]};
   page.on('pageerror',e=>result.errors.push(e.message));
   await ctx.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(u.origin!==origin){result.external++;return route.abort();}
-   if(u.pathname==='/api/ai/status')return route.fulfill({json:{configured:true,signedIn,balance:credits,signupCredits:3,globalLimited:false,tiers:{standard:{credits:1,model:'fal-ai/flux-2/turbo/edit'},pro_hd:{credits:3,model:'fal-ai/flux-pro/kontext',includesHd:true},upscale:{credits:1,model:'fal-ai/recraft/upscale/crisp'}}}});
+   if(u.pathname==='/api/ai/status'){
+     await statusGate;
+     if(failure==='status')return route.fulfill({status:503,json:{error:'unavailable'}});
+     return route.fulfill({json:{configured:true,signedIn,balance:credits,signupCredits:3,globalLimited:false,tiers:{standard:{credits:1,model:'fal-ai/flux-2/turbo/edit'},pro_hd:{credits:3,model:'fal-ai/flux-pro/kontext',includesHd:true},upscale:{credits:1,model:'fal-ai/recraft/upscale/crisp'}}}});}
+   if(u.pathname==='/api/auth/config'||u.pathname==='/api/auth/me')await authGate;
    if(u.pathname==='/api/auth/config')return route.fulfill({json:{sign_in_ready:true,provider:'google'}});
    if(u.pathname==='/api/auth/me')return route.fulfill({json:signedIn?{signedIn:true,user:{email:'fixture@example.invalid',name:'Fixture User',picture:null},plan:'free',subscription:false}:{signedIn:false}});
    if(u.pathname==='/api/_site/events'){result.events.push(route.request().postDataJSON());return route.fulfill({json:{ok:true}});}
@@ -76,9 +87,11 @@ try{
    return route.continue();
   });
   await page.goto(origin+'/');
+  if(!openSample)return result;
+  if(signedIn)await page.locator('[data-shipsite-account="signed-in"]').first().waitFor({state:'attached'});
   await page.locator('[data-sample-id="coffee"]').click();
   await page.locator('[data-studio-workspace="active"]').waitFor();
-  await page.locator('[data-ai-rights-confirmation]').waitFor();
+  await page.locator(signedIn?'[data-ai-rights-confirmation]':'[data-manual-repair]').waitFor();
   return result;
  }
 
@@ -88,6 +101,148 @@ try{
    try{await fn();console.log('PASS',testName)}
    catch(e){failures.push([testName,e.message]);console.error('FAIL',testName,e.message)}
  }
+ const expectMode = (page, mode) => page.locator(`#tab-${mode}[aria-selected="true"]`).waitFor();
+ const photoFile = {name:'fixture.png', mimeType:'image/png', buffer:image};
+ for (const inputMethod of ['picker', 'drop', 'paste', 'sample']) {
+  await check(`Anonymous ${inputMethod} defaults to Manual and keeps explicit choices`, async () => {
+   const f = await fixture({signedIn:false, openSample:false});
+   const {page,ctx} = f;
+   try {
+    await page.locator('[data-shipsite-google-login]').first().waitFor({state:'attached'});
+    const input = page.locator('#dewatermarknow-photo-input');
+    await input.setInputFiles({...photoFile, buffer:Buffer.from('invalid')});
+    await page.locator('.dropzone-error').waitFor();
+    if(inputMethod === 'picker'){
+      const chooser = page.waitForEvent('filechooser');
+      await page.locator('.dropzone-upload-btn').click();
+      await (await chooser).setFiles(photoFile);
+    }else if(inputMethod === 'sample'){
+      await page.locator('[data-sample-id="coffee"]').click();
+    }else{
+      await page.evaluate(({method, bytes}) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([new Uint8Array(bytes)],'fixture.png',{type:'image/png'}));
+        const target = document.querySelector('.studio-dropzone');
+        target.dispatchEvent(method === 'drop'
+          ? new DragEvent('drop',{bubbles:true,dataTransfer:transfer})
+          : new ClipboardEvent('paste',{bubbles:true,clipboardData:transfer}));
+      }, {method:inputMethod,bytes:[...image]});
+    }
+    await expectMode(page, 'manual-free');
+    await page.locator('#tab-ai-auto').click();
+    // Painting opens the manual controls for this image only.
+    await page.locator('[data-selection-canvas]').click();
+    await expectMode(page, 'manual-free');
+    const replace = page.waitForEvent('filechooser');
+    await page.getByRole('button',{name:'Replace',exact:true}).click();
+    await (await replace).setFiles(photoFile);
+    await expectMode(page, 'ai-auto');
+    await page.getByRole('button',{name:/New photo/}).click();
+    await page.locator('[data-sample-id="coffee"]').click();
+    await expectMode(page, 'ai-auto');
+    await page.reload();
+    await input.setInputFiles(photoFile);
+    await expectMode(page, 'ai-auto');
+    await page.locator('#tab-manual-free').click();
+    await input.setInputFiles(photoFile);
+    await expectMode(page,'manual-free');
+    assert.equal(f.posts,0);
+   } finally {await ctx.close();}
+  });
+ }
+ // Hold each independent status source until after image decode. Responses
+ // are explicitly released so the checks do not depend on network timing.
+ for(const first of ['auth','ai']){
+  for(const choice of [null,'ai-auto','manual-free']){
+   await check(`Fast guest decode, ${first} responds first, choice ${choice ?? 'default'}`,async()=>{
+    const auth = Promise.withResolvers();
+    const ai = Promise.withResolvers();
+    const f=await fixture({signedIn:false,openSample:false,authGate:auth.promise,statusGate:ai.promise});
+    try {
+     await f.page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+     await expectMode(f.page,'manual-free');
+     if(choice)await f.page.locator('#tab-'+choice).click();
+     const expected=choice ?? 'manual-free';
+     for(const source of [first,first==='auth'?'ai':'auth']){
+      const endpoint=source==='auth'?'/api/auth/config':'/api/ai/status';
+      const response=f.page.waitForResponse(res=>res.url().endsWith(endpoint));
+      (source==='auth'?auth:ai).resolve();
+      await (await response).finished();
+      await expectMode(f.page,expected);
+     }
+     await f.page.locator('[data-ai-credits-badge][href]').waitFor();
+     await expectMode(f.page,expected);
+     assert.equal(f.posts,0);
+    }finally{auth.resolve();ai.resolve();await f.ctx.close();}
+   });
+  }
+ }
+ for(const first of ['auth','ai','neither']){
+  await check(`Member decode with ${first} status already available`,async()=>{
+   const auth=Promise.withResolvers();
+   const ai=Promise.withResolvers();
+   const f=await fixture({signedIn:true,openSample:false,authGate:auth.promise,statusGate:ai.promise});
+   try{
+    if(first==='auth'){
+     auth.resolve();
+     await f.page.locator('[data-shipsite-account="signed-in"]').first().waitFor({state:'attached'});
+    }else if(first==='ai'){
+     const response=f.page.waitForResponse(res=>res.url().endsWith('/api/ai/status'));
+     ai.resolve();
+     await (await response).finished();
+    }
+    await f.page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+    await expectMode(f.page,first==='neither'?'manual-free':'ai-auto');
+    if(first==='neither'){
+     await f.page.locator('[data-selection-canvas]').click();
+     await f.page.locator('[data-manual-repair]:enabled').waitFor();
+    }
+    auth.resolve();ai.resolve();
+    await f.page.locator('[data-shipsite-account="signed-in"]').first().waitFor({state:'attached'});
+    await f.page.locator('.studio-topup-link').waitFor();
+    await expectMode(f.page,first==='neither'?'manual-free':'ai-auto');
+    if(first==='neither')assert.ok(await f.page.locator('[data-manual-repair]').isEnabled());
+    assert.equal(f.posts,0);
+   }finally{auth.resolve();ai.resolve();await f.ctx.close();}
+  });
+ }
+ for(const storage of ['blocked','invalid','ai','manual']){
+  await check(`Unavailable AI status with ${storage} session storage`,async()=>{
+   const f=await fixture({signedIn:false,openSample:false,failure:'status',storage});
+   try{
+    await f.page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+    await expectMode(f.page,storage==='ai'?'ai-auto':'manual-free');
+    await f.page.locator('#tab-ai-auto').click();
+    await f.page.locator('.studio-ai-prerequisite button').waitFor();
+    const replace = f.page.waitForEvent('filechooser');
+    await f.page.getByRole('button',{name:'Replace',exact:true}).click();
+    await (await replace).setFiles(photoFile);
+    await expectMode(f.page,'ai-auto');
+    assert.equal(f.posts,0);
+   }finally{await f.ctx.close();}
+  });
+ }
+ await check('Local Batch reuses a selection and approves two photos',async()=>{
+   const f=await fixture({signedIn:false,openSample:false});
+   try {
+     const batch=f.page.locator('#batch-workspace');
+     await batch.locator('input[type=file]').setInputFiles([photoFile,{...photoFile,name:'second.png'}]);
+     const canvas=batch.locator('[data-batch-selection]');
+     await canvas.scrollIntoViewIfNeeded();
+     const box=await canvas.boundingBox();
+     await f.page.mouse.move(box.x+box.width*.3,box.y+box.height*.35);
+     await f.page.mouse.down();
+     await f.page.mouse.move(box.x+box.width*.45,box.y+box.height*.42);
+     await f.page.mouse.up();
+     await batch.getByRole('button',{name:'Apply selection'}).click();
+     const approve=batch.getByRole('button',{name:'Approve and continue'});
+     await approve.click();
+     await approve.click();
+     await batch.locator('.batch-status-line').filter({hasText:'2 approved'}).waitFor();
+     assert.equal(await batch.getAttribute('data-state'),'success');
+     assert.equal(f.posts,0);
+   } finally {await f.ctx.close();}
+ });
  await check('Space repeats prevent scrolling, drag pans canvas and focused controls retain native Space',async()=>{
    const f=await fixture();const {page,ctx}=f;
    try{

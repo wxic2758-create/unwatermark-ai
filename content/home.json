@@ -1,8 +1,8 @@
 {
-  "title": "Remove Watermarks from Images Free | DeWatermarkNow",
-  "description": "Remove image watermarks in seconds with DeWatermarkNow. Use free unlimited on-device manual repair or one-click AI Auto Remove & HD Upscale.",
-  "h1": "Remove Image Watermarks",
-  "heroText": "Clean watermarks, logos, and date stamps from photos you own. Choose one-click AI Auto Remove or unlimited free on-device manual repair—no sign-up required to start.",
+  "title": "Free Watermark Remover for Photos | DeWatermarkNow",
+  "description": "Remove watermarks from photos with free manual repair in your browser. No sign-up required. Save as PNG, JPEG or WebP, or try optional cloud AI.",
+  "h1": "Remove Watermarks from Photos",
+  "heroText": "Remove unwanted marks with free, private photo repair directly in your browser.",
   "ctas": [
     {
       "label": "Open a photo",
@@ -22,11 +22,11 @@
         },
         {
           "title": "A separate copy",
-          "body": "The result is a PNG download, not a replacement for the file you opened. Keep the source in case you need a different edit later."
+          "body": "Download your edited photo as PNG, JPEG or WebP. Keep the original for future edits."
         },
         {
-          "title": "Local mode stays on your device",
-          "body": "In free Local Manual Mode, image repair stays on your device; your photos are not sent for processing or moderation. Optional cloud AI editing sends your photo for processing and safety checks when requested. The output is AI-edited and may contain inaccurate reconstructed details. See our [privacy policy](/privacy/)."
+          "title": "Local manual repair and cloud AI",
+          "body": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. AI-edited details may be inaccurate. See our [privacy policy](/privacy/)."
         }
       ]
     },
@@ -111,6 +111,18 @@
   ],
   "faq": [
     {
+      "question": "Can I remove a watermark without signing up?",
+      "answer": "Yes. Open a photo you have permission to edit, brush over the mark or draw a rectangle, then choose Repair Selection. Manual repair runs in your browser and uses no credits."
+    },
+    {
+      "question": "When does my photo go to the cloud?",
+      "answer": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. These tools require sign-in. Standard costs 1 credit, Pro HD costs 3, and standalone HD Upscale costs 1. See the [privacy policy](/privacy/)."
+    },
+    {
+      "question": "Which formats can I download?",
+      "answer": "Download a single repaired photo as PNG, JPEG or WebP. If you open the original photo and use only Manual repair, the download keeps its pixel dimensions."
+    },
+    {
       "question": "Which file should I start with?",
       "answer": "Start with the best available version that actually needs the repair. A thumbnail may already have lost detail from resizing, even if the mark looks the same. If the camera file has no mark, export a new copy from that instead."
     },
@@ -123,8 +135,8 @@
       "answer": "You can keep the photo in view while the repair runs. There is no fixed completion time. If a repair fails, you can retry without selecting the file again."
     },
     {
-      "question": "Who runs this tool?",
-      "answer": "DeWatermarkNow is an independent site run by its owner. For a question about a repair that didn’t turn out as expected, [contact support](/contact/) with the file format and a description of where the mark sits."
+      "question": "How can I get help with a repair?",
+      "answer": "Use the [support form](/contact/) and describe the file format and the area you tried to repair."
     }
   ],
   "schema": {
@@ -144,6 +156,30 @@
       {
         "@type": "FAQPage",
         "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Can I remove a watermark without signing up?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Open a photo you have permission to edit, brush over the mark or draw a rectangle, then choose Repair Selection. Manual repair runs in your browser and uses no credits."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "When does my photo go to the cloud?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. These tools require sign-in. Standard costs 1 credit, Pro HD costs 3, and standalone HD Upscale costs 1. See the privacy policy."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which formats can I download?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Download a single repaired photo as PNG, JPEG or WebP. If you open the original photo and use only Manual repair, the download keeps its pixel dimensions."
+            }
+          },
           {
             "@type": "Question",
             "name": "Which file should I start with?",
@@ -170,10 +206,10 @@
           },
           {
             "@type": "Question",
-            "name": "Who runs this tool?",
+            "name": "How can I get help with a repair?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "DeWatermarkNow is an independent site run by its owner. For a question about a repair that didn’t turn out as expected, contact support with the file format and a description of where the mark sits."
+              "text": "Use the support form and describe the file format and the area you tried to repair."
             }
           }
         ]
