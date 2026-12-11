@@ -134,6 +134,7 @@ function seeApiFixtureFetch(fixture, fallback) {
     const u = String(url);
     if (u !== base && !u.startsWith(base + '/')) return fallback(url, init);
     const headers = new Headers(init.headers);
+    assert.equal(init.redirect, 'manual', 'Workers-compatible no-follow mode');
     assert.equal(headers.get('Authorization'), `Bearer ${FAKE_SEEAPI_KEY}`);
     if (u === base) {
       assert.equal(init.method, 'POST');
@@ -149,6 +150,7 @@ function seeApiFixtureFetch(fixture, fallback) {
       fixture.calls.push({ stage: 'image', idempotencyKey, image: sent.input.image_url });
       const verdict = fixture.verdicts.shift() ?? 'allow';
       if (verdict === 'unavailable') return new Response('service unavailable', { status: 503 });
+      if (verdict === 'redirect') return new Response(null, { status: 302, headers: { Location: 'https://example.invalid/redirect' } });
       const id = `task_${fixture.checks.size + 1}`;
       const result = {
         id, object: 'inference', model: 'nsfw-filter-2',
@@ -906,6 +908,7 @@ async function runTests() {
         ['special-care', 422, 'content_policy_violation'],
         ['malformed', 503, 'safety_unavailable'],
         ['unavailable', 503, 'safety_unavailable'],
+        ['redirect', 503, 'safety_unavailable'],
       ]) {
         const env = makeAiEnv();
         const fixture = safetyFixtures.get(env);
@@ -920,9 +923,9 @@ async function runTests() {
         assert.equal(fixture.calls.filter(c => c.stage === 'prompt').length, 0);
         assert.equal(fixture.calls.filter(c => c.stage === 'image').length, 1);
         assert.equal(env.DB._db.prepare('SELECT count(*) n FROM ai_jobs').get().n, 0);
-        if (verdict === 'unavailable') {
+        if (verdict === 'unavailable' || verdict === 'redirect') {
           const row = env.DB._db.prepare("SELECT action, reason_code FROM ai_safety_checks WHERE stage='input'").get();
-          assert.deepEqual(row, { action: 'unavailable', reason_code: 'seeapi_http_503' });
+          assert.deepEqual({ ...row }, { action: 'unavailable', reason_code: verdict === 'redirect' ? 'seeapi_http_302' : 'seeapi_http_503' });
         }
       }
 
@@ -944,7 +947,7 @@ async function runTests() {
         assert.equal(env.DB._db.prepare('SELECT count(*) n FROM ai_jobs').get().n, 0);
         if (outage || reasonCode === 'service_degraded') {
           const row = env.DB._db.prepare("SELECT action, reason_code FROM ai_safety_checks WHERE stage='prompt'").get();
-          assert.deepEqual(row, {
+          assert.deepEqual({ ...row }, {
             action: 'unavailable', reason_code: outage ? 'waffo_sdk_response_error' : 'waffo_service_degraded',
           });
         }

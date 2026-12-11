@@ -310,7 +310,10 @@ async function fetchJson(url, init, deadline) {
   try {
     let response;
     try {
-      response = await fetch(url, { ...init, redirect: "error", signal: controller.signal });
+      // Older Cloudflare compatibility dates reject redirect:"error" before
+      // sending the request. "manual" plus explicit status rejection below
+      // provides the same no-follow policy without that runtime restriction.
+      response = await fetch(url, { ...init, redirect: "manual", signal: controller.signal });
     } catch {
       throw new ModerationTransportError(controller.signal.aborted ? "timeout" : "transport_error");
     }

@@ -748,7 +748,9 @@ async function submitToFalQueue(model, bodyObj, key) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(bodyObj),
-      redirect: "error",
+      // Reject redirect responses via the !ok check below; never follow them.
+      // redirect:"error" is unavailable on our Workers compatibility date.
+      redirect: "manual",
       signal: AbortSignal.timeout(25_000),
     });
   } catch {
