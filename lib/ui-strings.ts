@@ -44,6 +44,10 @@ const primary = {
   uxAiUnavailable: "Cloud AI is unavailable. You can still edit on your device with Manual (Free).",
   uxAiCapacity: "Daily AI capacity reached. Use Manual (Free) or try again tomorrow.",
   uxConfirmRights: "Confirm the photo permission above to enable cloud AI.",
+  pricingRecommended: "Recommended",
+  pricingStandardRemovals: "Up to {count} Standard AI removals",
+  pricingAllModes: "One credit balance for all cloud AI modes",
+  pricingCurrencyNote: "Prices in USD. Applicable taxes and currency conversion are shown at checkout.",
 } satisfies Record<string, string>;
 
 export type UiStringKey = keyof typeof primary;
@@ -53,7 +57,7 @@ export type UiStrings = Record<UiStringKey, string>;
  * for that market, not translated word for word: its examples, units and
  * genres are the ones its visitors know. A key left out shows the primary
  * text, which QA reports on that locale's pages. */
-// HD confirmation and editor recovery/UX copy: 36 locale items (including primary English),
+// HD confirmation, editor recovery and pricing UX copy: 36 locale items (including primary English),
 // AI-translated and separately reviewed against the same source. This only
 // prepares the new feature's strings; it does not enable new site routes.
 const translations: Record<string, Partial<UiStrings>> = {
@@ -84,7 +88,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "إعادة التحقّق من توفر الذكاء الاصطناعي",
     "uxAiUnavailable": "الذكاء الاصطناعي السحابي غير متاح. لا يزال بإمكانك التحرير على جهازك باستخدام الوضع اليدوي (مجاني).",
     "uxAiCapacity": "تم بلوغ الحد اليومي للذكاء الاصطناعي. استخدم الوضع اليدوي (مجاني) أو حاول مجدداً غداً.",
-    "uxConfirmRights": "أكّد أعلاه أن لديك إذناً باستخدام الصورة لتفعيل الذكاء الاصطناعي السحابي."
+    "uxConfirmRights": "أكّد أعلاه أن لديك إذناً باستخدام الصورة لتفعيل الذكاء الاصطناعي السحابي.",
+    "pricingRecommended": "موصى به",
+    "pricingStandardRemovals": "حتى {count} عملية إزالة علامة مائية باستخدام Standard AI",
+    "pricingAllModes": "رصيد موحّد لجميع أوضاع الذكاء الاصطناعي السحابي",
+    "pricingCurrencyNote": "الأسعار بالدولار الأمريكي (USD). تُعرض الضرائب المطبقة وتحويل العملة عند الدفع."
   },
   "ca": {
     "hdUpscaleHint": "Només augmenta la resolució; no elimina marques d’aigua.",
@@ -113,7 +121,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Torna a comprovar la disponibilitat de la IA",
     "uxAiUnavailable": "La IA al núvol no està disponible. Encara pots editar al dispositiu amb el mode Manual (gratuït).",
     "uxAiCapacity": "S’ha assolit el límit diari d’IA. Utilitza el mode Manual (gratuït) o torna-ho a provar demà.",
-    "uxConfirmRights": "Confirma més amunt que tens permís per editar la foto per activar la IA al núvol."
+    "uxConfirmRights": "Confirma més amunt que tens permís per editar la foto per activar la IA al núvol.",
+    "pricingRecommended": "Recomanat",
+    "pricingStandardRemovals": "Fins a {count} eliminacions de marques d’aigua amb Standard AI",
+    "pricingAllModes": "Un únic saldo de crèdits per a tots els modes d’IA al núvol",
+    "pricingCurrencyNote": "Preus en USD. Els impostos aplicables i la conversió de moneda es mostren en finalitzar la compra."
   },
   "cs": {
     "hdUpscaleHint": "Pouze zvýšení rozlišení – neodstraňuje vodoznaky.",
@@ -142,7 +154,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Znovu ověřit dostupnost AI",
     "uxAiUnavailable": "Cloudová AI není k dispozici. Nadále můžete upravovat přímo na zařízení v režimu Ruční úpravy (zdarma).",
     "uxAiCapacity": "Byl dosažen denní limit AI. Použijte režim Ruční úpravy (zdarma) nebo to zkuste zítra.",
-    "uxConfirmRights": "Pro povolení cloudové AI potvrďte výše oprávnění k úpravám fotografie."
+    "uxConfirmRights": "Pro povolení cloudové AI potvrďte výše oprávnění k úpravám fotografie.",
+    "pricingRecommended": "Doporučeno",
+    "pricingStandardRemovals": "Až {count} odstranění vodoznaku pomocí Standard AI",
+    "pricingAllModes": "Jeden zůstatek kreditů pro všechny režimy cloudové AI",
+    "pricingCurrencyNote": "Ceny v USD. Příslušné daně a přepočet měny se zobrazí při placení."
   },
   "da": {
     "hdUpscaleHint": "Kun opskalering – fjerner ikke vandmærker.",
@@ -171,7 +187,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Tjek AI-status igen",
     "uxAiUnavailable": "AI i skyen er ikke tilgængelig. Du kan stadig redigere på din enhed med Manuel (gratis).",
     "uxAiCapacity": "Den daglige AI-grænse er nået. Brug Manuel (gratis), eller prøv igen i morgen.",
-    "uxConfirmRights": "Bekræft tilladelsen til at redigere fotoet ovenfor for at aktivere AI i skyen."
+    "uxConfirmRights": "Bekræft tilladelsen til at redigere fotoet ovenfor for at aktivere AI i skyen.",
+    "pricingRecommended": "Anbefalet",
+    "pricingStandardRemovals": "Op til {count} vandmærkefjernelser med Standard AI",
+    "pricingAllModes": "Én kreditsaldo til alle AI-tilstande i skyen",
+    "pricingCurrencyNote": "Priser i USD. Gældende skatter og afgifter samt valutaomregning vises ved betaling."
   },
   "de": {
     "hdUpscaleHint": "Nur hochskalieren – entfernt keine Wasserzeichen.",
@@ -200,7 +220,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "KI-Status erneut prüfen",
     "uxAiUnavailable": "Die Cloud-KI ist nicht verfügbar. Mit Manuell (kostenlos) kannst du dein Foto weiterhin direkt auf deinem Gerät bearbeiten.",
     "uxAiCapacity": "Tageslimit für KI erreicht. Nutze Manuell (kostenlos) oder versuche es morgen erneut.",
-    "uxConfirmRights": "Bestätige oben die Berechtigung zur Fotobearbeitung, um die Cloud-KI zu aktivieren."
+    "uxConfirmRights": "Bestätige oben die Berechtigung zur Fotobearbeitung, um die Cloud-KI zu aktivieren.",
+    "pricingRecommended": "Empfohlen",
+    "pricingStandardRemovals": "Bis zu {count} Wasserzeichenentfernungen mit Standard AI",
+    "pricingAllModes": "Ein Credit-Guthaben für alle Cloud-KI-Modi",
+    "pricingCurrencyNote": "Preise in USD. Anfallende Steuern und Währungsumrechnung werden beim Bezahlen angezeigt."
   },
   "el": {
     "hdUpscaleHint": "Μόνο αύξηση ανάλυσης – δεν αφαιρεί υδατογραφήματα.",
@@ -229,7 +253,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Επανέλεγχος κατάστασης AI",
     "uxAiUnavailable": "Η AI στο cloud δεν είναι διαθέσιμη. Μπορείτε ακόμη να επεξεργαστείτε τη φωτογραφία στη συσκευή σας με τη χειροκίνητη λειτουργία (δωρεάν).",
     "uxAiCapacity": "Εξαντλήθηκε η ημερήσια διαθεσιμότητα AI. Χρησιμοποιήστε τη χειροκίνητη λειτουργία (δωρεάν) ή δοκιμάστε ξανά αύριο.",
-    "uxConfirmRights": "Επιβεβαιώστε παραπάνω ότι έχετε άδεια για την επεξεργασία της φωτογραφίας, ώστε να ενεργοποιήσετε την AI στο cloud."
+    "uxConfirmRights": "Επιβεβαιώστε παραπάνω ότι έχετε άδεια για την επεξεργασία της φωτογραφίας, ώστε να ενεργοποιήσετε την AI στο cloud.",
+    "pricingRecommended": "Προτεινόμενο",
+    "pricingStandardRemovals": "Έως {count} αφαιρέσεις υδατογραφημάτων με Standard AI",
+    "pricingAllModes": "Ένα κοινό υπόλοιπο πιστώσεων για όλες τις λειτουργίες AI στο cloud",
+    "pricingCurrencyNote": "Οι τιμές είναι σε USD. Οι ισχύοντες φόροι και η μετατροπή νομίσματος εμφανίζονται κατά την πληρωμή."
   },
   "es-es": {
     "hdUpscaleHint": "Solo aumenta la resolución; no elimina marcas de agua.",
@@ -258,7 +286,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Volver a comprobar el estado de la IA",
     "uxAiUnavailable": "La IA en la nube no está disponible. Puedes seguir editando en tu dispositivo con el modo Manual (gratis).",
     "uxAiCapacity": "Se ha alcanzado el límite diario de IA. Usa el modo Manual (gratis) o vuelve a intentarlo mañana.",
-    "uxConfirmRights": "Confirma arriba que tienes permiso para editar la foto para activar la IA en la nube."
+    "uxConfirmRights": "Confirma arriba que tienes permiso para editar la foto para activar la IA en la nube.",
+    "pricingRecommended": "Recomendado",
+    "pricingStandardRemovals": "Hasta {count} eliminaciones de marcas de agua con Standard AI",
+    "pricingAllModes": "Un único saldo de créditos para todos los modos de IA en la nube",
+    "pricingCurrencyNote": "Precios en USD. Los impuestos aplicables y la conversión de moneda se muestran al finalizar la compra."
   },
   "es-mx": {
     "hdUpscaleHint": "Solo aumenta la resolución; no quita las marcas de agua.",
@@ -287,7 +319,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Verificar el estado de IA de nuevo",
     "uxAiUnavailable": "La IA en la nube no está disponible. Todavía puedes editar en tu dispositivo con el modo Manual (gratis).",
     "uxAiCapacity": "Se alcanzó el límite diario de IA. Usa el modo Manual (gratis) o intenta de nuevo mañana.",
-    "uxConfirmRights": "Confirma arriba que tienes permiso para editar la foto y habilitar la IA en la nube."
+    "uxConfirmRights": "Confirma arriba que tienes permiso para editar la foto y habilitar la IA en la nube.",
+    "pricingRecommended": "Recomendado",
+    "pricingStandardRemovals": "Hasta {count} usos de Standard AI para quitar marcas de agua",
+    "pricingAllModes": "Un solo saldo de créditos para todos los modos de IA en la nube",
+    "pricingCurrencyNote": "Precios en USD. Los impuestos aplicables y la conversión de moneda se muestran al momento de pagar."
   },
   "fi": {
     "hdUpscaleHint": "Suurentaa vain resoluutiota – ei poista vesileimoja.",
@@ -316,7 +352,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Tarkista tekoälyn tila uudelleen",
     "uxAiUnavailable": "Pilvipalvelun tekoäly ei ole käytettävissä. Voit edelleen muokata kuvaa laitteellasi manuaalisessa tilassa (maksuton).",
     "uxAiCapacity": "Tekoälyn päivittäinen käyttöraja on täynnä. Käytä manuaalista tilaa (maksuton) tai yritä uudelleen huomenna.",
-    "uxConfirmRights": "Vahvista yllä, että sinulla on lupa muokata kuvaa, jotta voit käyttää pilvipalvelun tekoälyä."
+    "uxConfirmRights": "Vahvista yllä, että sinulla on lupa muokata kuvaa, jotta voit käyttää pilvipalvelun tekoälyä.",
+    "pricingRecommended": "Suositeltu",
+    "pricingStandardRemovals": "Jopa {count} vesileiman poistoa Standard AI -tilassa",
+    "pricingAllModes": "Yhteinen krediittisaldo kaikille pilvipalvelun tekoälytiloille",
+    "pricingCurrencyNote": "Hinnat Yhdysvaltain dollareina (USD). Sovellettavat verot ja valuuttamuunnos näkyvät maksuvaiheessa."
   },
   "fr-fr": {
     "hdUpscaleHint": "Augmente uniquement la résolution ; ne supprime pas les filigranes.",
@@ -345,7 +385,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Revérifier l’état de l’IA",
     "uxAiUnavailable": "L’IA dans le cloud est indisponible. Vous pouvez toujours retoucher sur votre appareil en mode Manuel (gratuit).",
     "uxAiCapacity": "Limite quotidienne d’IA atteinte. Utilisez le mode Manuel (gratuit) ou réessayez demain.",
-    "uxConfirmRights": "Confirmez ci-dessus que vous avez l’autorisation de retoucher la photo pour activer l’IA dans le cloud."
+    "uxConfirmRights": "Confirmez ci-dessus que vous avez l’autorisation de retoucher la photo pour activer l’IA dans le cloud.",
+    "pricingRecommended": "Recommandé",
+    "pricingStandardRemovals": "Jusqu’à {count} suppressions de filigranes avec Standard AI",
+    "pricingAllModes": "Un seul solde de crédits pour tous les modes d’IA dans le cloud",
+    "pricingCurrencyNote": "Prix en USD. Les taxes applicables et la conversion de devises sont indiquées au moment du paiement."
   },
   "fr-ca": {
     "hdUpscaleHint": "Augmente seulement la résolution; ne retire pas les filigranes.",
@@ -374,7 +418,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Vérifier de nouveau l’état de l’IA",
     "uxAiUnavailable": "L’IA dans le nuage n’est pas disponible. Vous pouvez encore modifier la photo sur votre appareil en mode Manuel (gratuit).",
     "uxAiCapacity": "Limite quotidienne d’IA atteinte. Utilisez le mode Manuel (gratuit) ou réessayez demain.",
-    "uxConfirmRights": "Confirmez ci-dessus que vous avez l’autorisation de modifier la photo pour activer l’IA dans le nuage."
+    "uxConfirmRights": "Confirmez ci-dessus que vous avez l’autorisation de modifier la photo pour activer l’IA dans le nuage.",
+    "pricingRecommended": "Recommandé",
+    "pricingStandardRemovals": "Jusqu’à {count} retraits de filigranes avec Standard AI",
+    "pricingAllModes": "Un seul solde de crédits pour tous les modes d’IA dans le nuage",
+    "pricingCurrencyNote": "Prix en dollars américains (USD). Les taxes applicables et la conversion de devises sont indiquées à la caisse."
   },
   "he": {
     "hdUpscaleHint": "הגדלת רזולוציה בלבד — אינה מסירה סימני מים.",
@@ -403,7 +451,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "בדיקה חוזרת של זמינות ה‑AI",
     "uxAiUnavailable": "AI בענן אינו זמין. עדיין ניתן לערוך במכשיר שלך במצב ידני (חינם).",
     "uxAiCapacity": "מכסת השימוש היומית ב‑AI התמלאה. יש להשתמש במצב ידני (חינם) או לנסות שוב מחר.",
-    "uxConfirmRights": "יש לאשר את ההרשאה לעריכת התמונה למעלה כדי להפעיל AI בענן."
+    "uxConfirmRights": "יש לאשר את ההרשאה לעריכת התמונה למעלה כדי להפעיל AI בענן.",
+    "pricingRecommended": "מומלץ",
+    "pricingStandardRemovals": "עד {count} פעולות להסרת סימני מים באמצעות Standard AI",
+    "pricingAllModes": "יתרת קרדיטים אחת לכל מצבי ה‑AI בענן",
+    "pricingCurrencyNote": "המחירים בדולרים אמריקאיים (USD). המסים החלים והמרת המטבע מוצגים בעת התשלום."
   },
   "hi": {
     "hdUpscaleHint": "सिर्फ़ रिज़ॉल्यूशन बढ़ाता है — वॉटरमार्क नहीं हटाता।",
@@ -432,7 +484,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "AI की स्थिति फिर जाँचें",
     "uxAiUnavailable": "क्लाउड AI उपलब्ध नहीं है। आप मैनुअल (मुफ़्त) मोड में अपने डिवाइस पर एडिट कर सकते हैं।",
     "uxAiCapacity": "AI प्रोसेसिंग की दैनिक क्षमता पूरी हो गई है। मैनुअल (मुफ़्त) मोड इस्तेमाल करें या कल फिर कोशिश करें।",
-    "uxConfirmRights": "क्लाउड AI चालू करने के लिए ऊपर पुष्टि करें कि आपको फ़ोटो एडिट करने की अनुमति है।"
+    "uxConfirmRights": "क्लाउड AI चालू करने के लिए ऊपर पुष्टि करें कि आपको फ़ोटो एडिट करने की अनुमति है।",
+    "pricingRecommended": "अनुशंसित",
+    "pricingStandardRemovals": "स्टैंडर्ड AI मोड में {count} बार तक वॉटरमार्क हटाएँ",
+    "pricingAllModes": "सभी क्लाउड AI मोड के लिए एक ही क्रेडिट बैलेंस",
+    "pricingCurrencyNote": "कीमतें USD में हैं। लागू टैक्स और मुद्रा रूपांतरण की जानकारी चेकआउट पर दिखाई जाएगी।"
   },
   "hr": {
     "hdUpscaleHint": "Povećava samo razlučivost — ne uklanja vodene žigove.",
@@ -461,7 +517,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Ponovno provjerite status AI-ja",
     "uxAiUnavailable": "AI u oblaku nije dostupan. I dalje možete uređivati na svom uređaju u načinu Ručno (besplatno).",
     "uxAiCapacity": "Dosegnuto je dnevno ograničenje AI-ja. Upotrijebite način Ručno (besplatno) ili pokušajte ponovno sutra.",
-    "uxConfirmRights": "Kako biste omogućili AI u oblaku, iznad potvrdite da imate dopuštenje za uređivanje fotografije."
+    "uxConfirmRights": "Kako biste omogućili AI u oblaku, iznad potvrdite da imate dopuštenje za uređivanje fotografije.",
+    "pricingRecommended": "Preporučeno",
+    "pricingStandardRemovals": "Do {count} uklanjanja vodenih žigova u načinu Standard AI",
+    "pricingAllModes": "Zajednički saldo kredita za sve AI načine rada u oblaku",
+    "pricingCurrencyNote": "Cijene su u USD. Primjenjivi porezi i preračunavanje valute prikazani su pri plaćanju."
   },
   "hu": {
     "hdUpscaleHint": "Csak a felbontást növeli — a vízjeleket nem távolítja el.",
@@ -490,7 +550,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "AI állapotának ellenőrzése újra",
     "uxAiUnavailable": "A felhőalapú AI nem érhető el. A Kézi (ingyenes) módban továbbra is szerkeszthetsz az eszközödön.",
     "uxAiCapacity": "Elértük a napi AI-kapacitás korlátját. Használd a Kézi (ingyenes) módot, vagy próbáld újra holnap.",
-    "uxConfirmRights": "A felhőalapú AI bekapcsolásához erősítsd meg fent, hogy jogosult vagy a fotó szerkesztésére."
+    "uxConfirmRights": "A felhőalapú AI bekapcsolásához erősítsd meg fent, hogy jogosult vagy a fotó szerkesztésére.",
+    "pricingRecommended": "Ajánlott",
+    "pricingStandardRemovals": "Akár {count} vízjeleltávolítás Standard AI módban",
+    "pricingAllModes": "Közös kreditegyenleg minden felhőalapú AI-módhoz",
+    "pricingCurrencyNote": "Az árak USD-ben értendők. Az alkalmazandó adók és a devizaátváltás részletei fizetéskor jelennek meg."
   },
   "id": {
     "hdUpscaleHint": "Hanya meningkatkan resolusi — tidak menghapus tanda air.",
@@ -519,7 +583,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Periksa ulang status AI",
     "uxAiUnavailable": "AI cloud tidak tersedia. Anda masih dapat mengedit di perangkat menggunakan Manual (Gratis).",
     "uxAiCapacity": "Batas kapasitas AI harian tercapai. Gunakan Manual (Gratis) atau coba lagi besok.",
-    "uxConfirmRights": "Untuk mengaktifkan AI cloud, konfirmasikan di atas bahwa Anda memiliki izin untuk mengedit foto."
+    "uxConfirmRights": "Untuk mengaktifkan AI cloud, konfirmasikan di atas bahwa Anda memiliki izin untuk mengedit foto.",
+    "pricingRecommended": "Direkomendasikan",
+    "pricingStandardRemovals": "Hingga {count} kali penghapusan tanda air dengan AI Standard",
+    "pricingAllModes": "Satu saldo kredit untuk semua mode AI cloud",
+    "pricingCurrencyNote": "Harga dalam USD. Pajak yang berlaku dan konversi mata uang ditampilkan saat pembayaran."
   },
   "it": {
     "hdUpscaleHint": "Aumenta solo la risoluzione — non rimuove le filigrane.",
@@ -548,7 +616,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Verifica di nuovo lo stato AI",
     "uxAiUnavailable": "L'AI nel cloud non è disponibile. Puoi comunque modificare le foto sul tuo dispositivo con Manuale (gratis).",
     "uxAiCapacity": "Limite giornaliero dell'AI raggiunto. Usa Manuale (gratis) o riprova domani.",
-    "uxConfirmRights": "Per attivare l'AI nel cloud, conferma qui sopra di avere il permesso di modificare la foto."
+    "uxConfirmRights": "Per attivare l'AI nel cloud, conferma qui sopra di avere il permesso di modificare la foto.",
+    "pricingRecommended": "Consigliato",
+    "pricingStandardRemovals": "Fino a {count} rimozioni di filigrane con AI Standard",
+    "pricingAllModes": "Un unico saldo di crediti per tutte le modalità AI nel cloud",
+    "pricingCurrencyNote": "Prezzi in USD. Le imposte applicabili e la conversione valutaria sono mostrate al momento del pagamento."
   },
   "ja": {
     "hdUpscaleHint": "解像度を上げるだけで、透かしは削除されません。",
@@ -577,7 +649,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "AIの利用状況を再確認",
     "uxAiUnavailable": "クラウドAIは利用できません。手動（無料）なら引き続き端末内で編集できます。",
     "uxAiCapacity": "本日のAI利用上限に達しました。手動（無料）を使用するか、明日再試行してください。",
-    "uxConfirmRights": "クラウドAIを有効にするには、上の項目で写真を編集する権限があることを確認してください。"
+    "uxConfirmRights": "クラウドAIを有効にするには、上の項目で写真を編集する権限があることを確認してください。",
+    "pricingRecommended": "おすすめ",
+    "pricingStandardRemovals": "標準AIモードで最大{count}回の透かし削除",
+    "pricingAllModes": "すべてのクラウドAIモードで共通のクレジット残高",
+    "pricingCurrencyNote": "価格はUSD表示です。適用される税額と通貨換算額は購入手続き時に表示されます。"
   },
   "ko": {
     "hdUpscaleHint": "해상도만 높이며 워터마크는 제거하지 않습니다.",
@@ -606,7 +682,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "AI 상태 다시 확인",
     "uxAiUnavailable": "클라우드 AI를 이용할 수 없습니다. 수동(무료) 모드로 기기에서 계속 편집할 수 있습니다.",
     "uxAiCapacity": "일일 AI 처리 한도에 도달했습니다. 수동(무료) 모드를 이용하거나 내일 다시 시도하세요.",
-    "uxConfirmRights": "클라우드 AI를 사용하려면 위 항목에서 사진 편집 권한을 확인하세요."
+    "uxConfirmRights": "클라우드 AI를 사용하려면 위 항목에서 사진 편집 권한을 확인하세요.",
+    "pricingRecommended": "추천",
+    "pricingStandardRemovals": "표준 AI 모드에서 워터마크 최대 {count}회 제거",
+    "pricingAllModes": "하나의 크레딧 잔액을 모든 클라우드 AI 모드에서 사용",
+    "pricingCurrencyNote": "가격은 USD 기준입니다. 적용되는 세금과 통화 환산 내역은 결제 시 표시됩니다."
   },
   "ms": {
     "hdUpscaleHint": "Hanya meningkatkan resolusi — tidak membuang tera air.",
@@ -635,7 +715,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Semak semula status AI",
     "uxAiUnavailable": "AI awan tidak tersedia. Anda masih boleh menyunting pada peranti anda melalui Manual (Percuma).",
     "uxAiCapacity": "Had kapasiti AI harian telah dicapai. Gunakan Manual (Percuma) atau cuba lagi esok.",
-    "uxConfirmRights": "Untuk mendayakan AI awan, sahkan di atas bahawa anda mempunyai kebenaran menyunting foto."
+    "uxConfirmRights": "Untuk mendayakan AI awan, sahkan di atas bahawa anda mempunyai kebenaran menyunting foto.",
+    "pricingRecommended": "Disyorkan",
+    "pricingStandardRemovals": "Sehingga {count} penyingkiran tera air dengan AI Standard",
+    "pricingAllModes": "Satu baki kredit untuk semua mod AI awan",
+    "pricingCurrencyNote": "Harga dalam USD. Cukai yang berkenaan dan penukaran mata wang dipaparkan semasa pembayaran."
   },
   "nl": {
     "hdUpscaleHint": "Verhoogt alleen de resolutie — verwijdert geen watermerken.",
@@ -664,7 +748,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "AI-status opnieuw controleren",
     "uxAiUnavailable": "AI in de cloud is niet beschikbaar. Met Handmatig (gratis) kun je nog steeds op je apparaat bewerken.",
     "uxAiCapacity": "De dagelijkse AI-capaciteit is bereikt. Gebruik Handmatig (gratis) of probeer het morgen opnieuw.",
-    "uxConfirmRights": "Bevestig hierboven dat je de foto mag bewerken om AI in de cloud in te schakelen."
+    "uxConfirmRights": "Bevestig hierboven dat je de foto mag bewerken om AI in de cloud in te schakelen.",
+    "pricingRecommended": "Aanbevolen",
+    "pricingStandardRemovals": "Tot {count} keer watermerken verwijderen met Standard AI",
+    "pricingAllModes": "Eén creditsaldo voor alle AI-modi in de cloud",
+    "pricingCurrencyNote": "Prijzen in USD. Toepasselijke belastingen en valutaomrekening worden getoond bij het afrekenen."
   },
   "no": {
     "hdUpscaleHint": "Øker bare oppløsningen – fjerner ikke vannmerker.",
@@ -693,7 +781,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Sjekk AI-status på nytt",
     "uxAiUnavailable": "Skybasert AI er ikke tilgjengelig. Du kan fortsatt redigere på enheten din med Manuell (gratis).",
     "uxAiCapacity": "Dagens AI-kapasitet er nådd. Bruk Manuell (gratis) eller prøv igjen i morgen.",
-    "uxConfirmRights": "For å aktivere skybasert AI må du bekrefte ovenfor at du har tillatelse til å redigere bildet."
+    "uxConfirmRights": "For å aktivere skybasert AI må du bekrefte ovenfor at du har tillatelse til å redigere bildet.",
+    "pricingRecommended": "Anbefalt",
+    "pricingStandardRemovals": "Opptil {count} vannmerkefjerninger med Standard AI",
+    "pricingAllModes": "Én felles kredittsaldo for alle skybaserte AI-moduser",
+    "pricingCurrencyNote": "Prisene er i USD. Gjeldende skatter og avgifter samt valutaomregning vises ved betaling."
   },
   "pl": {
     "hdUpscaleHint": "Tylko zwiększa rozdzielczość — nie usuwa znaków wodnych.",
@@ -722,7 +814,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Sprawdź ponownie stan AI",
     "uxAiUnavailable": "AI w chmurze jest niedostępna. Nadal możesz edytować na swoim urządzeniu w trybie Ręcznym (bezpłatnym).",
     "uxAiCapacity": "Osiągnięto dzienny limit wykorzystania AI. Wybierz tryb Ręczny (bezpłatny) lub spróbuj ponownie jutro.",
-    "uxConfirmRights": "Aby włączyć AI w chmurze, potwierdź powyżej, że masz zgodę na edycję zdjęcia."
+    "uxConfirmRights": "Aby włączyć AI w chmurze, potwierdź powyżej, że masz zgodę na edycję zdjęcia.",
+    "pricingRecommended": "Polecany",
+    "pricingStandardRemovals": "Do {count} operacji usuwania znaków wodnych w trybie Standard AI",
+    "pricingAllModes": "Jedno saldo kredytów dla wszystkich trybów AI w chmurze",
+    "pricingCurrencyNote": "Ceny w USD. Obowiązujące podatki i przeliczenie walut są wyświetlane przy płatności."
   },
   "pt-br": {
     "hdUpscaleHint": "Aumenta apenas a resolução — não remove marcas-d'água.",
@@ -751,7 +847,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Verificar novamente o status da IA",
     "uxAiUnavailable": "A IA na nuvem está indisponível. Você ainda pode editar no seu dispositivo com o modo Manual (Grátis).",
     "uxAiCapacity": "Limite diário de IA atingido. Use o modo Manual (Grátis) ou tente novamente amanhã.",
-    "uxConfirmRights": "Para habilitar a IA na nuvem, confirme acima que tem permissão para editar a foto."
+    "uxConfirmRights": "Para habilitar a IA na nuvem, confirme acima que tem permissão para editar a foto.",
+    "pricingRecommended": "Recomendado",
+    "pricingStandardRemovals": "Até {count} remoções de marcas-d'água com a IA Standard",
+    "pricingAllModes": "Um saldo de créditos para todos os modos de IA na nuvem",
+    "pricingCurrencyNote": "Preços em USD. Os impostos aplicáveis e a conversão de moeda são exibidos na finalização da compra."
   },
   "pt-pt": {
     "hdUpscaleHint": "Apenas aumenta a resolução — não remove marcas de água.",
@@ -780,7 +880,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Verificar estado da IA novamente",
     "uxAiUnavailable": "A IA na nuvem não está disponível. Pode continuar a editar no seu dispositivo com o modo Manual (Grátis).",
     "uxAiCapacity": "Limite diário de IA atingido. Utilize o modo Manual (Grátis) ou tente amanhã.",
-    "uxConfirmRights": "Confirme a autorização relativa à fotografia acima para ativar a IA na nuvem."
+    "uxConfirmRights": "Confirme a autorização relativa à fotografia acima para ativar a IA na nuvem.",
+    "pricingRecommended": "Recomendado",
+    "pricingStandardRemovals": "Até {count} remoções de marcas de água com IA Standard",
+    "pricingAllModes": "Um só saldo de créditos para todos os modos de IA na nuvem",
+    "pricingCurrencyNote": "Preços em USD. Os impostos aplicáveis e a conversão de moeda são apresentados ao finalizar a compra."
   },
   "ro": {
     "hdUpscaleHint": "Doar mărește rezoluția — nu elimină filigranele.",
@@ -809,7 +913,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Verifică din nou starea AI",
     "uxAiUnavailable": "AI în cloud nu este disponibilă. Poți edita în continuare pe dispozitiv cu modul Manual (Gratuit).",
     "uxAiCapacity": "Limita zilnică AI a fost atinsă. Folosește modul Manual (Gratuit) sau încearcă mâine.",
-    "uxConfirmRights": "Confirmă permisiunea privind fotografia de mai sus pentru a activa AI în cloud."
+    "uxConfirmRights": "Confirmă permisiunea privind fotografia de mai sus pentru a activa AI în cloud.",
+    "pricingRecommended": "Recomandat",
+    "pricingStandardRemovals": "Până la {count} de eliminări de filigrane cu AI Standard",
+    "pricingAllModes": "Un singur sold de credite pentru toate modurile AI în cloud",
+    "pricingCurrencyNote": "Prețurile sunt în USD. Taxele aplicabile și conversia valutară sunt afișate la finalizarea comenzii."
   },
   "ru": {
     "hdUpscaleHint": "Только увеличение разрешения — без удаления водяных знаков.",
@@ -838,7 +946,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Проверить состояние ИИ снова",
     "uxAiUnavailable": "Облачный ИИ недоступен. Вы можете продолжить редактирование на устройстве в ручном режиме (бесплатно).",
     "uxAiCapacity": "Достигнут дневной лимит ИИ. Используйте ручной режим (бесплатно) или попробуйте завтра.",
-    "uxConfirmRights": "Подтвердите право на использование фотографии выше, чтобы включить облачный ИИ."
+    "uxConfirmRights": "Подтвердите право на использование фотографии выше, чтобы включить облачный ИИ.",
+    "pricingRecommended": "Рекомендуем",
+    "pricingStandardRemovals": "До {count} удалений водяных знаков в стандартном режиме ИИ",
+    "pricingAllModes": "Единый баланс кредитов для всех облачных режимов ИИ",
+    "pricingCurrencyNote": "Цены указаны в долларах США (USD). Применимые налоги и конвертация валюты отображаются при оформлении заказа."
   },
   "sk": {
     "hdUpscaleHint": "Len zvyšuje rozlíšenie — neodstraňuje vodoznaky.",
@@ -867,7 +979,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Znova overiť stav AI",
     "uxAiUnavailable": "Cloudová AI nie je dostupná. Naďalej môžete upravovať na svojom zariadení v ručnom režime (zadarmo).",
     "uxAiCapacity": "Dosiahli ste denný limit AI. Použite ručný režim (zadarmo) alebo to skúste zajtra.",
-    "uxConfirmRights": "Potvrďte vyššie uvedené povolenie k fotografii, aby ste mohli použiť cloudovú AI."
+    "uxConfirmRights": "Potvrďte vyššie uvedené povolenie k fotografii, aby ste mohli použiť cloudovú AI.",
+    "pricingRecommended": "Odporúčané",
+    "pricingStandardRemovals": "Až {count} odstránení vodoznakov v režime Standard AI",
+    "pricingAllModes": "Jeden zostatok kreditov pre všetky cloudové režimy AI",
+    "pricingCurrencyNote": "Ceny sú v USD. Príslušné dane a prepočet meny sa zobrazia pri platbe."
   },
   "sv": {
     "hdUpscaleHint": "Endast uppskalning – tar inte bort vattenstämplar.",
@@ -896,7 +1012,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Kontrollera AI-status igen",
     "uxAiUnavailable": "Molnbaserad AI är inte tillgänglig. Du kan fortfarande redigera på enheten med Manuellt (gratis).",
     "uxAiCapacity": "Den dagliga AI-gränsen är nådd. Använd Manuellt (gratis) eller försök i morgon.",
-    "uxConfirmRights": "Bekräfta tillståndet för fotot ovan för att aktivera molnbaserad AI."
+    "uxConfirmRights": "Bekräfta tillståndet för fotot ovan för att aktivera molnbaserad AI.",
+    "pricingRecommended": "Rekommenderas",
+    "pricingStandardRemovals": "Upp till {count} borttagningar av vattenstämplar med Standard AI",
+    "pricingAllModes": "Ett gemensamt kreditsaldo för alla molnbaserade AI-lägen",
+    "pricingCurrencyNote": "Priserna anges i USD. Tillämpliga skatter och valutaomräkning visas i kassan."
   },
   "th": {
     "hdUpscaleHint": "เพิ่มความละเอียดเท่านั้น ไม่ได้ลบลายน้ำ",
@@ -925,7 +1045,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "ตรวจสอบสถานะ AI อีกครั้ง",
     "uxAiUnavailable": "AI บนคลาวด์ไม่พร้อมใช้งาน แต่ยังแก้ไขบนอุปกรณ์ได้ด้วยโหมดแมนนวล (ฟรี)",
     "uxAiCapacity": "ถึงขีดจำกัดการใช้งาน AI รายวันแล้ว โปรดใช้โหมดแมนนวล (ฟรี) หรือลองใหม่พรุ่งนี้",
-    "uxConfirmRights": "ยืนยันสิทธิ์ในการใช้ภาพด้านบนเพื่อเปิดใช้งาน AI บนคลาวด์"
+    "uxConfirmRights": "ยืนยันสิทธิ์ในการใช้ภาพด้านบนเพื่อเปิดใช้งาน AI บนคลาวด์",
+    "pricingRecommended": "แนะนำ",
+    "pricingStandardRemovals": "ลบลายน้ำด้วย AI ในโหมด Standard ได้สูงสุด {count} ครั้ง",
+    "pricingAllModes": "ใช้ยอดเครดิตเดียวกันสำหรับทุกโหมด AI บนคลาวด์",
+    "pricingCurrencyNote": "ราคาเป็นสกุลเงินดอลลาร์สหรัฐ (USD) ภาษีที่เกี่ยวข้องและการแปลงสกุลเงินจะแสดงเมื่อชำระเงิน"
   },
   "tr": {
     "hdUpscaleHint": "Yalnızca çözünürlüğü artırır; filigranları kaldırmaz.",
@@ -954,7 +1078,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "AI durumunu tekrar kontrol et",
     "uxAiUnavailable": "Bulut AI kullanılamıyor. Manuel (Ücretsiz) modla cihazınızda düzenlemeye devam edebilirsiniz.",
     "uxAiCapacity": "Günlük AI sınırına ulaşıldı. Manuel (Ücretsiz) modu kullanın veya yarın tekrar deneyin.",
-    "uxConfirmRights": "Bulut AI özelliğini etkinleştirmek için yukarıdaki fotoğraf iznini onaylayın."
+    "uxConfirmRights": "Bulut AI özelliğini etkinleştirmek için yukarıdaki fotoğraf iznini onaylayın.",
+    "pricingRecommended": "Önerilen",
+    "pricingStandardRemovals": "Standard AI ile en fazla {count} filigran kaldırma işlemi",
+    "pricingAllModes": "Tüm bulut AI modları için tek kredi bakiyesi",
+    "pricingCurrencyNote": "Fiyatlar ABD doları (USD) cinsindendir. Uygulanacak vergiler ve döviz dönüşümü ödeme sırasında gösterilir."
   },
   "uk": {
     "hdUpscaleHint": "Лише збільшує роздільну здатність — не видаляє водяні знаки.",
@@ -983,7 +1111,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Перевірити стан ШІ ще раз",
     "uxAiUnavailable": "Хмарний ШІ недоступний. Можна продовжити редагування на пристрої в ручному режимі (безкоштовно).",
     "uxAiCapacity": "Досягнуто денного ліміту ШІ. Скористайтеся ручним режимом (безкоштовно) або спробуйте завтра.",
-    "uxConfirmRights": "Підтвердьте право на використання фото вище, щоб увімкнути хмарний ШІ."
+    "uxConfirmRights": "Підтвердьте право на використання фото вище, щоб увімкнути хмарний ШІ.",
+    "pricingRecommended": "Рекомендовано",
+    "pricingStandardRemovals": "До {count} видалень водяних знаків у стандартному режимі ШІ",
+    "pricingAllModes": "Єдиний баланс кредитів для всіх хмарних режимів ШІ",
+    "pricingCurrencyNote": "Ціни вказано в доларах США (USD). Застосовні податки й конвертація валюти відображаються під час оформлення замовлення."
   },
   "vi": {
     "hdUpscaleHint": "Chỉ tăng độ phân giải — không xóa hình mờ.",
@@ -1012,7 +1144,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "Kiểm tra lại trạng thái AI",
     "uxAiUnavailable": "AI đám mây không khả dụng. Bạn vẫn có thể chỉnh sửa trên thiết bị bằng chế độ Thủ công (Miễn phí).",
     "uxAiCapacity": "Đã đạt giới hạn AI hằng ngày. Dùng chế độ Thủ công (Miễn phí) hoặc thử lại ngày mai.",
-    "uxConfirmRights": "Xác nhận quyền đối với ảnh ở trên để bật AI đám mây."
+    "uxConfirmRights": "Xác nhận quyền đối với ảnh ở trên để bật AI đám mây.",
+    "pricingRecommended": "Khuyên dùng",
+    "pricingStandardRemovals": "Tối đa {count} lượt xóa hình mờ bằng AI Standard",
+    "pricingAllModes": "Một số dư credit dùng chung cho mọi chế độ AI đám mây",
+    "pricingCurrencyNote": "Giá tính bằng USD. Thuế áp dụng và quy đổi tiền tệ được hiển thị khi thanh toán."
   },
   "zh-cn": {
     "hdUpscaleHint": "仅提高分辨率，不会去除水印。",
@@ -1041,7 +1177,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "重新检查 AI 状态",
     "uxAiUnavailable": "云端 AI 暂不可用，你仍可在设备上使用手动（免费）模式编辑。",
     "uxAiCapacity": "已达到每日 AI 使用上限。请使用手动（免费）模式或明天再试。",
-    "uxConfirmRights": "请确认上方的照片使用授权，以启用云端 AI。"
+    "uxConfirmRights": "请确认上方的照片使用授权，以启用云端 AI。",
+    "pricingRecommended": "推荐",
+    "pricingStandardRemovals": "最多 {count} 次标准 AI 去水印",
+    "pricingAllModes": "所有云端 AI 模式共用同一个积分余额",
+    "pricingCurrencyNote": "价格以美元（USD）计价。适用税款和货币换算信息将在结账时显示。"
   },
   "zh-tw": {
     "hdUpscaleHint": "僅提高解析度，不會移除浮水印。",
@@ -1070,7 +1210,11 @@ const translations: Record<string, Partial<UiStrings>> = {
     "uxRetryStatus": "重新查看 AI 狀態",
     "uxAiUnavailable": "雲端 AI 暫時無法使用，你仍可在裝置上使用手動（免費）模式編輯。",
     "uxAiCapacity": "已達每日 AI 使用上限。請使用手動（免費）模式或明天再試。",
-    "uxConfirmRights": "請確認上方的照片使用授權，以啟用雲端 AI。"
+    "uxConfirmRights": "請確認上方的照片使用授權，以啟用雲端 AI。",
+    "pricingRecommended": "推薦",
+    "pricingStandardRemovals": "最多 {count} 次標準 AI 浮水印移除",
+    "pricingAllModes": "所有雲端 AI 模式共用點數餘額",
+    "pricingCurrencyNote": "價格以美元（USD）計價。適用稅額及幣別換算資訊將於結帳時顯示。"
   }
 };
 

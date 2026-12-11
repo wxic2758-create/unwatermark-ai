@@ -13,22 +13,6 @@
   margin: 0;
 }
 
-.pricing-sheet .credit-rules-pill {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1.25rem;
-  padding: 0.75rem 1.1rem;
-  background: #edf5f1;
-  border: 1px solid #c4d8ce;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  color: #163a31;
-}
-
-.pricing-sheet .credit-rules-pill strong {
-  color: #0d4b3d;
-}
-
 .pricing-sheet .pricing-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -52,7 +36,7 @@
   box-shadow: 0 8px 24px rgba(16, 44, 37, 0.07);
 }
 
-.pricing-sheet .plan-card.is-popular {
+.pricing-sheet .plan-card.is-recommended {
   border: 2px solid #0f5a4a;
   background: linear-gradient(180deg, #f2faf6 0%, #ffffff 36%);
   box-shadow: 0 12px 28px rgba(15, 90, 74, 0.12);
@@ -92,7 +76,7 @@
   white-space: nowrap;
 }
 
-.pricing-sheet .plan-badge.badge-popular {
+.pricing-sheet .plan-badge.badge-recommended {
   background: #0f5a4a;
   color: #ffffff;
 }
@@ -143,7 +127,7 @@
   white-space: nowrap;
 }
 
-.pricing-sheet .plan-card.is-popular .pack-credits {
+.pricing-sheet .plan-card.is-recommended .pack-credits {
   background: #dcefe7;
   color: #0a4639;
 }
@@ -231,13 +215,13 @@
   color: #0f4c3e;
 }
 
-.pricing-sheet .plan-cta-soon.is-popular-soon {
+.pricing-sheet .plan-cta-soon.is-recommended-soon {
   background: #0f5a4a;
   color: #ffffff;
   border-color: #0b473a;
 }
 
-.pricing-sheet .plan-cta-soon.is-popular-soon:hover {
+.pricing-sheet .plan-cta-soon.is-recommended-soon:hover {
   background: #0b473a;
   color: #ffffff;
 }
@@ -374,4 +358,12 @@
     padding: 0.65rem 0.5rem;
     font-size: 0.88rem;
   }
+}
+
+.pricing-sheet .pricing-currency-note {
+  margin: 10px 0 0;
+  font-size: .8rem;
+  line-height: 1.45;
+  text-align: center;
+  color: #516962;
 }

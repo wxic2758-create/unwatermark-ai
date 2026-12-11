@@ -3,21 +3,20 @@ import { useEffect, useState } from 'react';
 import { useAccount } from '../AccountArea';
 import type { NativeRouteProps } from './registry';
 import { trackEvent } from '../../lib/analytics';
+import { uiStringsFor, formatMessage, formatNumber } from '../../lib/ui-strings';
 import { Layout, Section, Questions } from './Layout';
 import './pricing.css';
 
 type PackCard = {
   id: 'starter' | 'value' | 'pro';
   name: string;
-  badge?: string;
   fit: string;
   price: string;
   priceUsd: number;
   credits: number;
   unitPrice: string;
   standardCount: number;
-  proHdCount: number;
-  popular?: boolean;
+  recommended?: boolean;
 };
 
 type PayMode = 'test' | 'prod';
@@ -39,20 +38,17 @@ const CREDIT_PACKS: PackCard[] = [
     credits: 50,
     unitPrice: '$0.10 / credit',
     standardCount: 50,
-    proHdCount: 16,
   },
   {
     id: 'value',
     name: 'Value',
-    badge: 'Most popular',
     fit: 'Creators & online sellers',
     price: '$9.99',
     priceUsd: 9.99,
     credits: 150,
     unitPrice: '$0.067 / credit',
     standardCount: 150,
-    proHdCount: 50,
-    popular: true,
+    recommended: true,
   },
   {
     id: 'pro',
@@ -63,13 +59,13 @@ const CREDIT_PACKS: PackCard[] = [
     credits: 500,
     unitPrice: '$0.05 / credit',
     standardCount: 500,
-    proHdCount: 166,
   },
 ];
 
 const DEFAULT_LOGIN_URL = '/api/auth/google/start?returnTo=%2Fpricing%2F';
 
-export default function Pricing({ content: c, route }: NativeRouteProps) {
+export default function Pricing({ content: c, route, config }: NativeRouteProps) {
+  const t = uiStringsFor(config.language);
   const account = useAccount();
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [payMode, setPayMode] = useState<PayMode | null>(null);
@@ -199,20 +195,6 @@ export default function Pricing({ content: c, route }: NativeRouteProps) {
                   <h2>{s.title}</h2>
                   <p className="section-lead">{s.body}</p>
                 </div>
-                <div className="credit-rules-pill" aria-label="Credit usage rates">
-                  <span>
-                    Local Manual: <strong>0 credits</strong>
-                  </span>
-                  <span>
-                    Standard AI: <strong>1 credit</strong>
-                  </span>
-                  <span>
-                    Pro HD: <strong>3 credits</strong>
-                  </span>
-                  <span>
-                    HD Upscale: <strong>1 credit</strong>
-                  </span>
-                </div>
               </div>
 
               {signInPrompt && (
@@ -301,14 +283,14 @@ export default function Pricing({ content: c, route }: NativeRouteProps) {
                   return (
                     <article
                       key={pack.id}
-                      className={`plan-card ${pack.popular ? 'is-popular' : ''}`}
+                      className={`plan-card ${pack.recommended ? 'is-recommended' : ''}`}
                       data-pack={pack.id}
                     >
                       <div className="plan-card-top">
                         <div className="plan-title-row">
                           <h3>{pack.name}</h3>
-                          {pack.badge && (
-                            <span className="plan-badge badge-popular">{pack.badge}</span>
+                          {pack.recommended && (
+                            <span className="plan-badge badge-recommended">{t.pricingRecommended}</span>
                           )}
                         </div>
                         <p className="plan-fit">{pack.fit}</p>
@@ -323,10 +305,8 @@ export default function Pricing({ content: c, route }: NativeRouteProps) {
                       </div>
 
                       <ul className="plan-features">
-                        <li>
-                          Up to {pack.standardCount} Standard AI removals or HD upscales
-                        </li>
-                        <li>Up to {pack.proHdCount} Pro HD (remove + true HD upscale) runs</li>
+                        <li>{formatMessage(t.pricingStandardRemovals, { count: formatNumber(pack.standardCount, config.language) })}</li>
+                        <li>{t.pricingAllModes}</li>
                         <li>Credits never expire · no recurring subscription</li>
                         <li>Credits automatically restored if an AI job fails on our side</li>
                       </ul>
@@ -334,7 +314,7 @@ export default function Pricing({ content: c, route }: NativeRouteProps) {
                       {checkoutReady ? (
                         <button
                           type="button"
-                          className={`plan-cta ${pack.popular ? 'plan-cta-primary' : 'plan-cta-dark'}`}
+                          className={`plan-cta ${pack.recommended ? 'plan-cta-primary' : 'plan-cta-dark'}`}
                           data-product={pack.id}
                           data-checkout-ready="true"
                           disabled={isDisabled}
@@ -347,7 +327,7 @@ export default function Pricing({ content: c, route }: NativeRouteProps) {
                       ) : (
                         <button
                           type="button"
-                          className={`plan-cta plan-cta-soon ${pack.popular ? 'is-popular-soon' : ''}`}
+                          className={`plan-cta plan-cta-soon ${pack.recommended ? 'is-recommended-soon' : ''}`}
                           onClick={() => {
                             trackEvent('upgrade_click', {
                               source: 'pricing_coming_soon',
@@ -371,6 +351,8 @@ export default function Pricing({ content: c, route }: NativeRouteProps) {
                 <span className="trust-sep" aria-hidden="true">·</span>
                 <a href="/refunds/">Fully unused paid packs refundable within 7 days</a>
               </div>
+
+              <p className="pricing-currency-note">{t.pricingCurrencyNote}</p>
 
               {checkoutReady && payMode === 'test' && (
                 <p className="pricing-test-mode-note" data-pay-test-mode="true">
