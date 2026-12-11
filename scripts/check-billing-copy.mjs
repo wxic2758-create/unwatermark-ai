@@ -34,6 +34,7 @@ function scriptTree(node, predicate) {
 const pricing = json("content/pricing.json");
 const refunds = json("content/refunds.json");
 const terms = json("content/terms.json");
+const privacy = json("content/privacy.json");
 const contact = json("content/contact.json");
 const config = json("lib/site-config.json");
 const faqAnswer = pricing.faq.find(entry => entry.question === "How do refunds work for credit packs?")?.answer;
@@ -50,6 +51,15 @@ assert.ok(refunds.sections.find(s => s.id === "request-a-refund").body.includes(
 assert.ok(refunds.sections.find(s => s.id === "ai-credit-restoration").body.includes(restoration));
 assert.ok(refunds.sections.find(s => s.id === "ai-credit-restoration").body.includes("not monetary refunds"));
 assert.ok(refunds.sections.find(s => s.id === "consumer-rights").body.includes("consumer law"));
+// Protect the provider's explicit credits-model review requirements.
+for (const [name, page] of [["Terms", terms], ["Refunds", refunds], ["Privacy", privacy]]) {
+  assert.ok(JSON.stringify(page).includes("Waffo Pancake"), name + ": payment provider must use its full name");
+}
+const billingTerms = terms.sections.find(s => s.id === "billing-and-payment")?.body ?? "";
+assert.match(billingTerms, /one-time charge shown at checkout.*no automatic top-up or renewal/i);
+assert.match(terms.sections.find(s => s.id === "account-closure")?.body ?? "", /no subscription to cancel.*request closure.*refund policy/i);
+assert.match(refunds.sections.find(s => s.id === "duplicate-charges")?.body ?? "", /duplicate charge.*billing error.*full refund of the incorrectly charged transaction.*not limited to the seven-day/i);
+
 assert.ok(contact.sections.some(s => s.items?.some(item => item.title === "Billing or refunds" && item.body.includes("](/refunds/)"))));
 assert.equal(config.routes.find(route => route.path === "/refunds/").title, "Refund Policy | DeWatermarkNow");
 for (const name of readdirSync("content").filter(name => name.endsWith(".json"))) checkStale(JSON.stringify(json(join("content", name))), name);
@@ -74,7 +84,12 @@ if (dist) {
     checkStale(bodyText(html), "/" + route + " rendered copy");
     if (["pricing", "refunds", "terms"].includes(route)) assert.ok(bodyText(html).includes(policy), "/" + route + " rendered refund rule");
     if (["pricing", "terms", "contact"].includes(route)) assert.ok(html.includes('href="/refunds/"'), "/" + route + " policy link");
+    if (["refunds", "terms", "privacy"].includes(route)) {
+      assert.ok(bodyText(html).includes("Waffo Pancake"), "/" + route + " rendered payment provider");
+    }
     if (route === "refunds") {
+      assert.ok(bodyText(html).includes("Duplicate charges and billing errors"));
+      assert.ok(bodyText(html).includes("full refund of the incorrectly charged transaction"));
       assert.ok(html.includes('href="/contact/"'), "Rendered refund request link");
       assert.ok(bodyText(html).includes("not monetary refunds"));
     }

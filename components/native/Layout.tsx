@@ -137,6 +137,7 @@ export function Layout({
               <span className="footer-col-title">Support</span>
               <a href="/about/">About</a>
               <a href="/contact/">Contact Support</a>
+              <a href="mailto:hello@dewatermarknow.com" style={{ overflowWrap: 'anywhere' }}>hello@dewatermarknow.com</a>
             </div>
             <div className="footer-col">
               <span className="footer-col-title">Legal</span>
