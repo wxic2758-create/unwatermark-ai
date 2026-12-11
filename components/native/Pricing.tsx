@@ -266,10 +266,10 @@ export default function Pricing({ content: c, route, config }: NativeRouteProps)
                   </div>
 
                   <ul className="plan-features">
-                    <li>Unlimited Local Manual Mode (0 credits, zero uploads)</li>
+                    <li>Manual repair in your browser (0 credits)</li>
                     <li>Eligible accounts receive 3 AI credits on first Google sign-in</li>
                     <li>Brush, eraser, rectangle, undo/redo &amp; before/after compare</li>
-                    <li>Full-resolution PNG, JPEG &amp; WebP export</li>
+                    <li>Single-photo PNG, JPEG &amp; WebP export</li>
                   </ul>
 
                   <a className="plan-cta plan-cta-secondary" href={primaryCta.href}>

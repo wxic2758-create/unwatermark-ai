@@ -185,7 +185,7 @@ export default function Editor({
   const [activeTab, setActiveTab] = useState<StudioTab>('ai');
   const initializedMode = useRef(false);
   const chosenMode = useRef<StudioTab | null>(null);
-  const confirmedGuest = useRef(false);
+  const aiSessionSignedIn = useRef(false);
   const repairButtonRef = useRef<HTMLButtonElement>(null);
   const chooseMode = useCallback((mode: StudioTab) => {
     chosenMode.current = mode;
@@ -289,7 +289,7 @@ export default function Editor({
         packs: Array.isArray(data.packs) && data.packs.length > 0 ? data.packs : DEFAULT_PACKS,
         globalLimited: Boolean(data.globalLimited),
       };
-      confirmedGuest.current = data.signedIn === false;
+      aiSessionSignedIn.current = data.signedIn === true;
       setAiStatus(nextStatus);
       setAiStatusFailed(false);
       if (data.signedIn) {
@@ -298,7 +298,7 @@ export default function Editor({
       setInsufficientNotice((prev) => (prev && balance >= prev.required ? null : prev));
       return nextStatus;
     } catch {
-      confirmedGuest.current = false;
+      aiSessionSignedIn.current = false;
       setAiStatusFailed(true);
       setAiStatus((prev) =>
         prev ?? {
@@ -561,12 +561,14 @@ export default function Editor({
           const saved = sessionStorage.getItem('dwn.editor.mode');
           if (saved === 'manual' || saved === 'ai') chosenMode.current = saved;
         } catch { /* Storage may be unavailable. */ }
-        if (!chosenMode.current && confirmedGuest.current && accountNow().status === 'signed-out') {
-          setActiveTab('manual');
-        }
+        // Decide at decode, even when status requests are slow or unavailable.
+        // A late sign-in response must not switch a photo already being edited.
+        const signedIn = accountNow().status === 'signed-in' || aiSessionSignedIn.current;
+        setActiveTab(chosenMode.current ?? (signedIn ? 'ai' : 'manual'));
         initializedMode.current = true;
+      } else if (chosenMode.current) {
+        setActiveTab(chosenMode.current);
       }
-      if (chosenMode.current) setActiveTab(chosenMode.current);
       setImage(img);
       setPhase('ready');
       say(
@@ -2098,7 +2100,7 @@ export default function Editor({
                       <div className="ai-signin-box" role="region" aria-label="Sign in for AI credits">
                         <p>
                           Eligible accounts receive <strong>{formatCredits(signupCredits)}</strong> on first Google sign-in.
-                          Need zero uploads? Switch to <strong>Manual (Free)</strong>.
+                          For browser-based repair, choose <strong>Manual (Free)</strong>.
                         </p>
                         <div className="studio-inline-actions">
                           <a href={googleSignInHref} target="_blank" rel="noopener noreferrer" className="ai-signin-link" data-ai-google-signin="">
@@ -2156,7 +2158,7 @@ export default function Editor({
                     )}
 
                     <p className="ai-privacy-note">
-                      Images are sent to cloud AI and safety screening only when you click Remove or Upscale.
+                      Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks.
                       AI-generated or AI-edited results may be inaccurate. Failed AI jobs automatically restore deducted credits.
                     </p>
                     {lastAiJobId && (
@@ -2285,7 +2287,7 @@ export default function Editor({
                     </button>
 
                     <p className="ai-privacy-note">
-                      Runs 100% locally in your browser with zero uploads. Pinch or ⌘/Ctrl+scroll to
+                      Manual repair runs in your browser. Pinch or ⌘/Ctrl+scroll to
                       zoom, two-finger scroll or hold Space to pan when zoomed, and ⌘/Ctrl+Z to undo.
                     </p>
                   </div>

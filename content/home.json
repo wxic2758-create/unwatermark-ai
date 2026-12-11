@@ -25,8 +25,8 @@
           "body": "Download your edited photo as PNG, JPEG or WebP. Keep the original for future edits."
         },
         {
-          "title": "Local mode stays on your device",
-          "body": "In free Local Manual Mode, image repair stays on your device; your photos are not sent for processing or moderation. Optional cloud AI editing sends your photo for processing and safety checks when requested. The output is AI-edited and may contain inaccurate reconstructed details. See our [privacy policy](/privacy/)."
+          "title": "Local manual repair and cloud AI",
+          "body": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. AI-edited details may be inaccurate. See our [privacy policy](/privacy/)."
         }
       ]
     },
@@ -116,11 +116,11 @@
     },
     {
       "question": "When does my photo go to the cloud?",
-      "answer": "Only when you request cloud AI removal or HD Upscale. Those tools require sign-in and send the photo for processing and safety checks. Standard costs 1 credit, Pro HD costs 3, and standalone HD Upscale costs 1."
+      "answer": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. These tools require sign-in. Standard costs 1 credit, Pro HD costs 3, and standalone HD Upscale costs 1. See the [privacy policy](/privacy/)."
     },
     {
       "question": "Which formats can I download?",
-      "answer": "Download a single repaired photo as PNG, JPEG or WebP. Manual repair keeps the original pixel dimensions."
+      "answer": "Download a single repaired photo as PNG, JPEG or WebP. If you open the original photo and use only Manual repair, the download keeps its pixel dimensions."
     },
     {
       "question": "Which file should I start with?",
@@ -169,7 +169,7 @@
             "name": "When does my photo go to the cloud?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Only when you request cloud AI removal or HD Upscale. Those tools require sign-in and send the photo for processing and safety checks. Standard costs 1 credit, Pro HD costs 3, and standalone HD Upscale costs 1."
+              "text": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. These tools require sign-in. Standard costs 1 credit, Pro HD costs 3, and standalone HD Upscale costs 1. See the privacy policy."
             }
           },
           {
@@ -177,7 +177,7 @@
             "name": "Which formats can I download?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Download a single repaired photo as PNG, JPEG or WebP. Manual repair keeps the original pixel dimensions."
+              "text": "Download a single repaired photo as PNG, JPEG or WebP. If you open the original photo and use only Manual repair, the download keeps its pixel dimensions."
             }
           },
           {

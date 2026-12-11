@@ -51,8 +51,8 @@
             "cells": [
               "Local Manual Mode",
               "0 credits (Free & unlimited)",
-              "Original dimensions (on-device)",
-              "Fast zero-upload edits, brush & rectangle repairs, touch-ups"
+              "Original dimensions for manual-only edits of the original photo",
+              "Brush and rectangle repairs in your browser"
             ],
             "recordKey": "mode-local-manual",
             "observedAt": "2026-12-10T00:00:00.000Z"
@@ -126,7 +126,7 @@
     },
     {
       "question": "Are my photos uploaded to a server?",
-      "answer": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are sent to cloud processing and image safety providers only when you explicitly request AI Auto Remove or HD Upscale. See the [privacy policy](/privacy/)."
+      "answer": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. See the [privacy policy](/privacy/)."
     }
   ],
   "schema": {
@@ -216,7 +216,7 @@
             "name": "Are my photos uploaded to a server?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Never in Local Manual Mode — all manual brush and rectangle repairs run locally in your browser. Photos are sent to cloud processing and image safety providers only when you explicitly request AI Auto Remove or HD Upscale. See the privacy policy."
+              "text": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. See the privacy policy."
             }
           }
         ]
