@@ -666,18 +666,44 @@ async function parseAiImageBody(request) {
 
 // Load the exact bytes to be screened. Do not trust upstream URL or MIME
 // alone, and do not persist private photos in our database.
+class OutputReadError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+
 async function fetchModerationImage(url) {
-  if (!isAllowedFalImageUrl(url)) throw new Error("invalid_result_url");
-  const response = await fetchAllowedUrl(url, {
-    method: "GET",
-    signal: AbortSignal.timeout(25_000),
-    headers: { Accept: "image/png, image/jpeg" },
-  }, isAllowedFalImageUrl);
-  if (!response.ok || !response.body) throw new Error("image_fetch_failed");
-  const mime = (response.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
-  if (!["image/png", "image/jpeg"].includes(mime) || Number(response.headers.get("Content-Length")) > AI_MAX_MODERATED_RESULT_BYTES) {
-    await response.body.cancel();
-    throw new Error("unsupported_safety_image");
+  if (!isAllowedFalImageUrl(url)) throw new OutputReadError("output_invalid_url");
+  const signal = AbortSignal.timeout(25_000);
+  let response;
+  try {
+    response = await fetchAllowedUrl(url, {
+      method: "GET",
+      signal,
+      headers: { Accept: "image/png, image/jpeg, application/octet-stream", "Accept-Encoding": "identity" },
+    }, isAllowedFalImageUrl);
+  } catch {
+    throw new OutputReadError(signal.aborted ? "output_fetch_timeout" : "output_fetch_failed");
+  }
+  if (response.status !== 200 || !response.body) {
+    await response.body?.cancel().catch(() => {});
+    throw new OutputReadError("output_http_failed");
+  }
+  const rawMime = (response.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  const declaredMime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
+  // Object storage can serve a valid image as an unnamed binary file. Accept
+  // only known types or this generic envelope, then identify exact PNG/JPEG
+  // bytes below; the strict static-image parser and full safety check remain
+  // mandatory before delivering the image.
+  if (!["", "application/octet-stream", "binary/octet-stream", "image/png", "image/jpeg"].includes(declaredMime)) {
+    await response.body.cancel().catch(() => {});
+    throw new OutputReadError("output_unsupported_mime");
+  }
+  const advertisedSize = response.headers.get("Content-Length");
+  if (advertisedSize !== null && (!/^\d+$/.test(advertisedSize) || Number(advertisedSize) > AI_MAX_MODERATED_RESULT_BYTES)) {
+    await response.body.cancel().catch(() => {});
+    throw new OutputReadError("output_size_limit");
   }
   const reader = response.body.getReader();
   const chunks = [];
@@ -688,18 +714,25 @@ async function fetchModerationImage(url) {
       if (done) break;
       length += value.byteLength;
       if (length > AI_MAX_MODERATED_RESULT_BYTES) {
-        await reader.cancel();
-        throw new Error("unsupported_safety_image");
+        await reader.cancel().catch(() => {});
+        throw new OutputReadError("output_size_limit");
       }
       chunks.push(value);
     }
+  } catch (error) {
+    if (error instanceof OutputReadError) throw error;
+    throw new OutputReadError(signal.aborted ? "output_fetch_timeout" : "output_read_failed");
   } finally {
     reader.releaseLock();
   }
-  if (!length) throw new Error("image_fetch_failed");
+  if (!length) throw new OutputReadError("output_empty");
   const bytes = new Uint8Array(length);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  const png = [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value);
+  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const mime = png ? "image/png" : jpeg ? "image/jpeg" : null;
+  if (!mime || (declaredMime.startsWith("image/") && declaredMime !== mime)) throw new OutputReadError("output_invalid_signature");
   const base64 = Buffer.from(bytes).toString("base64");
   return { bytes, mime, dataUrl: `data:${mime};base64,${base64}` };
 }
@@ -715,8 +748,8 @@ async function reviewOutput(env, job, stage, url, sourceResult) {
     const decision = await screenImage(env, job.id, job.user_id, stage, image.dataUrl);
     if (decision.action !== "allow") return { ...decision, error: contentSafetyError(decision) };
     return { action: "allow", ...image };
-  } catch {
-    await recordSafetyFailure(env, job.id, job.user_id, stage, "output_unavailable").catch(() => {});
+  } catch (error) {
+    await recordSafetyFailure(env, job.id, job.user_id, stage, error instanceof OutputReadError ? error.code : "output_unavailable").catch(() => {});
     return { action: "unavailable", error: "safety_unavailable" };
   }
 }
