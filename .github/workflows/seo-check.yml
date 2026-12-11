@@ -32,3 +32,4 @@ jobs:
       - run: node scripts/test-inpaint.mjs
       - run: node scripts/test-ai-api.mjs
       - run: node scripts/test-waffo-pay.mjs
+      - run: node scripts/test-release-guard.mjs

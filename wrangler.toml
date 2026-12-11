@@ -46,6 +46,7 @@ WAFFO_MODE = "test"
 
 [env.production]
 name = "shipsite-site-prj-75a3d991-2c1-unwatermark-ai"
+account_id = "3a3d021d510a1959014cd4cb6244763b"
 workers_dev = true
 
 [env.production.assets]
