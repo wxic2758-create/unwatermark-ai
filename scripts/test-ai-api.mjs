@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import sharp from 'sharp';
+import { runPrivacyRetention, PRIVACY_RETENTION_MS } from '../backend/privacy-retention.mjs';
+import { isReviewedFixedPrompt, AI_STANDARD_WATERMARK_PROMPT, AI_PRO_WATERMARK_PROMPT } from '../backend/prompt-policy.mjs';
+
+assert.equal(isReviewedFixedPrompt(AI_STANDARD_WATERMARK_PROMPT), true);
+assert.equal(isReviewedFixedPrompt(AI_PRO_WATERMARK_PROMPT), true);
+assert.equal(isReviewedFixedPrompt('A new benign but unreviewed editing instruction'), false);
+assert.equal(isReviewedFixedPrompt(AI_STANDARD_WATERMARK_PROMPT + ' '), false);
+
 import {
   api,
   CREDIT_PACKS,
@@ -365,6 +373,8 @@ async function runTests() {
 
         if (urlStr === 'https://queue.fal.run/fal-ai/flux-2/turbo/edit') {
           assert.equal(init.method, 'POST');
+          assert.equal(new Headers(init.headers).get('X-Fal-Store-IO'),'0');
+          assert.deepEqual(JSON.parse(new Headers(init.headers).get('X-Fal-Object-Lifecycle-Preference')), { expiration_duration_seconds:86400 });
           assert.equal(authHeader, `Key ${FAKE_FAL_KEY}`);
           const sent = JSON.parse(init.body);
           assert.deepEqual(sent.image_urls, [SAMPLE_DATA_URL], 'Standard model must send image_urls array');
@@ -436,6 +446,42 @@ async function runTests() {
       }
       assert.ok(!JSON.stringify(logRows).includes('data:image/'));
       assert.equal(safetyFixtures.get(env).calls.filter(c => c.stage === 'prompt').length, 1);
+      // Public safety reports create a durable case but never impose holds or
+      // restrictions. Only the operator decision ledger can apply enforcement.
+      env.DB._db.exec("CREATE TABLE IF NOT EXISTS shipsite_contact_messages(id TEXT PRIMARY KEY,path TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS contact_limits(visitor TEXT PRIMARY KEY,expires INTEGER NOT NULL,count INTEGER NOT NULL);");
+      const oldContact = await callApi('/api/_site/contact', { method:'POST', env, body:{email:'example@example.invalid',message:'General support fixture'} });
+      assert.equal(oldContact.status,200);
+      assert.equal((await oldContact.json()).caseReference,undefined);
+      const invalidTopic = await callApi('/api/_site/contact', { method:'POST', env, body:{email:'example@example.invalid',message:'Fixture',topic:'invalid'} });
+      assert.equal(invalidTopic.status,400);
+      const report = await callApi('/api/_site/contact', { method:'POST', env, body:{email:'example@example.invalid',message:'Test safe review fixture',topic:'safety_report',jobReference:sub.jobId} });
+      assert.equal(report.status,200);
+      const caseId=(await report.json()).caseReference;
+      assert.match(caseId,/^[a-f0-9-]{36}$/);
+      const caseRow=env.DB._db.prepare('SELECT kind,claimed_job_id,state FROM ai_safety_review_cases WHERE id=?').get(caseId);
+      assert.deepEqual({...caseRow},{kind:'safety_report',claimed_job_id:sub.jobId,state:'open'});
+      assert.equal(env.DB._db.prepare('SELECT count(*) n FROM ai_safety_output_holds').get().n,0);
+      assert.equal((await callApi(p3.imageUrl,{env,cookie:userACookie})).status,200,'A report alone cannot block an approved result');
+      const insertDecision=env.DB._db.prepare('INSERT INTO ai_safety_review_decisions(id,case_id,job_id,action,reason_code,operator_ref,created_at) VALUES(?,?,?,?,?,?,?)');
+      assert.throws(()=>insertDecision.run(crypto.randomUUID(),caseId,sub.jobId,'hold_output','insufficient_evidence','fixture-reviewer',new Date().toISOString()));
+      insertDecision.run(crypto.randomUUID(),caseId,sub.jobId,'hold_output','confirmed_policy_violation','fixture-reviewer',new Date().toISOString());
+      assert.equal((await callApi(p3.imageUrl,{env,cookie:userACookie})).status,409,'Human hold must withhold previously approved bytes');
+      const heldPoll=await (await callApi(`/api/ai/jobs/${sub.jobId}`,{env,cookie:userACookie})).json();
+      assert.equal(heldPoll.status,'FAILED');
+      assert.equal(heldPoll.error,'content_policy_violation');
+      assert.equal(heldPoll.refunded,false,'Later human hold does not silently re-credit completed jobs');
+      insertDecision.run(crypto.randomUUID(),caseId,sub.jobId,'release_hold','mistaken_decision','fixture-reviewer',new Date().toISOString());
+      assert.equal((await callApi(p3.imageUrl,{env,cookie:userACookie})).status,200,'Release only restores access to previously approved bytes');
+      insertDecision.run(crypto.randomUUID(),caseId,sub.jobId,'restrict_account','confirmed_policy_violation','fixture-reviewer',new Date().toISOString());
+      const restriction=await callApi('/api/ai/remove-watermark',{method:'POST',env,cookie:userACookie,body:{imageDataUrl:SAMPLE_DATA_URL,rightsConfirmed:true,tier:'standard'}});
+      assert.equal(restriction.status,403);
+      assert.equal((await restriction.json()).error,'ai_access_restricted');
+      insertDecision.run(crypto.randomUUID(),caseId,sub.jobId,'restore_account','mistaken_decision','fixture-reviewer',new Date().toISOString());
+      insertDecision.run(crypto.randomUUID(),caseId,null,'close_case','review_completed','fixture-reviewer',new Date().toISOString());
+      assert.equal(env.DB._db.prepare('SELECT state FROM ai_safety_review_cases WHERE id=?').get(caseId).state,'closed');
+      assert.equal(env.DB._db.prepare('SELECT count(*) n FROM ai_safety_review_decisions WHERE case_id=?').get(caseId).n,5);
+      console.log('  [PASS] Public report intake, human decision ledger, holds/release, account restriction and appeal restoration');
+
       // CDN mutation: inference approved earlier bytes, not arbitrary later bytes served at same URL.
       stdMediaBytes = HD_PNG_BYTES;
       const modifiedResult = await callApi(p3.imageUrl, { env, cookie: userACookie });
@@ -463,7 +509,61 @@ async function runTests() {
       assert.deepEqual(await res402.json(), { error: 'insufficient_credits', balance: 2, required: 3 });
       assert.equal(calledWhenInsufficient, false);
       assert.equal(safetyFixtures.get(env).calls.length, priorSafetyCalls, 'Insufficient credits cannot consume moderation quota');
+      // New job marker is written with the job; force expiry against the
+      // actual API and verify no additional provider calls or credit changes.
+      const sql = env.DB._db;
+      const marker = sql.prepare('SELECT expires_at FROM ai_media_retention WHERE job_id=?').get(sub.jobId);
+      const createdAt = sql.prepare('SELECT created_at FROM ai_jobs WHERE id=?').get(sub.jobId).created_at;
+      assert.equal(marker.expires_at, Date.parse(createdAt)+PRIVACY_RETENTION_MS);
+      sql.prepare('UPDATE ai_media_retention SET expires_at=? WHERE job_id=?').run(Date.now()-1,sub.jobId);
+      const expiredImg = await callApi(p3.imageUrl,{env,cookie:userACookie});
+      assert.equal(expiredImg.status,410);
+      assert.equal((await expiredImg.json()).error,'result_expired');
+      const expiredPoll = await (await callApi(`/api/ai/jobs/${sub.jobId}`,{env,cookie:userACookie})).json();
+      assert.equal(expiredPoll.status,'FAILED');
+      assert.equal(expiredPoll.error,'result_expired');
+      assert.equal(expiredPoll.refunded,false);
+      assert.equal(expiredPoll.balance,2);
+      assert.equal(calledWhenInsufficient,false,'Expired completed media must not contact providers');
+      await runPrivacyRetention(env);
+      assert.equal(sql.prepare('SELECT result_image_url FROM ai_jobs WHERE id=?').get(sub.jobId).result_image_url,null);
+      assert.equal(sql.prepare('SELECT COUNT(*) n FROM ai_safety_checks WHERE job_id=?').get(sub.jobId).n,3);
+      assert.equal((await callApi(p3.imageUrl,{env,cookie:userACookie})).status,410);
+
       console.log('  [PASS] Standard tier (image_urls array, 1 credit), proxy, IDOR, and 402 insufficient credits');
+      console.log('  [PASS] Completed job expiry prevents delivery without refund, hourly cleanup preserves moderation evidence');
+    }
+
+    {
+      const env = makeAiEnv();
+      let providerCalls = 0;
+      globalThis.fetch = async () => {
+        providerCalls += 1;
+        return Response.json({
+          request_id:'expiry-fixture',
+          status_url:'https://queue.fal.run/fal-ai/flux-2/requests/expiry-fixture/status',
+          response_url:'https://queue.fal.run/fal-ai/flux-2/requests/expiry-fixture',
+        });
+      };
+      const sub = await (await callApi('/api/ai/remove-watermark', {
+        method:'POST',env,cookie:userACookie,body:{imageDataUrl:SAMPLE_DATA_URL, rightsConfirmed:true, tier:'standard'},
+      })).json();
+      assert.equal(sub.balance,2);
+      env.DB._db.prepare('UPDATE ai_media_retention SET expires_at=? WHERE job_id=?').run(Date.now()-5,sub.jobId);
+      await runPrivacyRetention(env);
+      assert.equal(env.DB._db.prepare('SELECT status_url FROM ai_jobs WHERE id=?').get(sub.jobId).status_url.includes('expiry-fixture'),true);
+      for (let i=0;i<2;i++) {
+        const p = await (await callApi(`/api/ai/jobs/${sub.jobId}`,{env,cookie:userACookie})).json();
+        assert.equal(p.status,'FAILED');
+        assert.equal(p.error,'result_expired');
+        assert.equal(p.refunded,true);
+        assert.equal(p.balance,3);
+      }
+      assert.equal(providerCalls,1,'Expired running job is never polled upstream');
+      await runPrivacyRetention(env);
+      assert.equal(env.DB._db.prepare('SELECT status_url FROM ai_jobs WHERE id=?').get(sub.jobId).status_url,'');
+      assert.equal(env.DB._db.prepare("SELECT COUNT(*) n FROM credit_ledger WHERE ref_id=? AND reason='refund'").get(sub.jobId).n,1);
+      console.log('  [PASS] Expired unfinished jobs restore credits once on authenticated poll, then terminal references can be cleared');
     }
 
     // 6. Pro HD tier (3 credits): two-step pipeline (kontext -> recraft upscale crisp)
@@ -746,6 +846,116 @@ async function runTests() {
       assert.ok(promptRows.every(r => r.action === 'not_applicable' && r.reason_code === 'no_prompt' && r.provider === 'none'));
       assert.equal(safetyFixtures.get(env).calls.filter(c => c.stage === 'prompt').length, 0);
       console.log('  [PASS] Standalone HD Upscale (1 credit) with both image.url & images[0].url');
+    }
+
+    // 8b. CDN MIME aliases may describe the same PNG/JPEG bytes, never a
+    // different image format. Every accepted output is still cleared by
+    // SeeAPI, linked to its exact digest, and served with canonical MIME.
+    {
+      const flat = { create: { width: 512, height: 512, channels: 3, background: '#dbd4c0' } };
+      const jpeg = Uint8Array.from(await sharp(flat).jpeg().toBuffer());
+      const webp = Uint8Array.from(await sharp(flat).webp().toBuffer());
+      const gif = Uint8Array.from(await sharp(flat).gif().toBuffer());
+      const cases = [
+        { type: 'Image/X-Png; charset=binary', bytes: HD_PNG_BYTES, mime: 'image/png' },
+        { type: 'application/x-png', bytes: HD_PNG_BYTES, mime: 'image/png' },
+        { type: 'image/pjpeg', bytes: jpeg, mime: 'image/jpeg' },
+        { type: 'image/x-jpeg', bytes: jpeg, mime: 'image/jpeg' },
+        { type: 'image/x-jpg', bytes: jpeg, mime: 'image/jpeg' },
+        { type: 'application/x-jpeg', bytes: jpeg, mime: 'image/jpeg' },
+        { type: 'application/x-octet-stream', bytes: HD_PNG_BYTES, mime: 'image/png' },
+        { type: 'image/x-png', bytes: jpeg, reason: 'output_invalid_signature' },
+        { type: 'image/pjpeg', bytes: HD_PNG_BYTES, reason: 'output_invalid_signature' },
+        { type: 'image/x-png', bytes: webp, reason: 'output_invalid_signature' },
+        { type: 'application/x-octet-stream', bytes: gif, reason: 'output_invalid_signature' },
+        { type: 'image/webp', bytes: webp, reason: 'output_declared_webp' },
+        { type: 'image/gif', bytes: gif, reason: 'output_declared_gif' },
+        { type: 'image/svg+xml', bytes: '<svg xmlns="http://www.w3.org/2000/svg"/>', reason: 'output_declared_svg' },
+        { type: 'image/avif', bytes: HD_PNG_BYTES, reason: 'output_declared_avif' },
+        { type: 'image/heic', bytes: HD_PNG_BYTES, reason: 'output_declared_heif' },
+        { type: 'image/example-provider-value', bytes: HD_PNG_BYTES, reason: 'output_declared_other_image' },
+        { type: 'text/html', bytes: HD_PNG_BYTES, reason: 'output_declared_html' },
+        { type: 'application/json', bytes: HD_PNG_BYTES, reason: 'output_declared_json' },
+        { type: 'application/example-provider-value; private=opaque', bytes: HD_PNG_BYTES, reason: 'output_declared_other_mime' },
+        // A PNG signature alone does not satisfy the static PNG parser.
+        { type: 'image/x-png', bytes: HD_PNG_BYTES.slice(0, 33), reason: 'unsupported_image', error: 'unsupported_safety_image' },
+        // A declared/streamed oversized body and a partial HTTP response
+        // remain unacceptable regardless of its Content-Type.
+        { type: 'image/x-png', bytes: HD_PNG_BYTES, length: '16777217', reason: 'output_size_limit' },
+        { type: 'image/x-png', bytes: () => new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(8 * 1024 * 1024));
+            controller.enqueue(new Uint8Array(8 * 1024 * 1024));
+            controller.enqueue(new Uint8Array(1));
+            controller.close();
+          },
+        }), reason: 'output_size_limit' },
+        { type: 'image/x-png', bytes: HD_PNG_BYTES, status: 206, reason: 'output_http_failed' },
+      ];
+
+      for (const [i, example] of cases.entries()) {
+        const env = makeAiEnv();
+        const requestId = `mime-${i}`;
+        const queue = `https://queue.fal.run/fal-ai/recraft/requests/${requestId}`;
+        const output = `https://v3.fal.media/files/${requestId}.png`;
+        globalThis.fetch = async (url, init = {}) => {
+          const u = String(url);
+          if (u === 'https://queue.fal.run/fal-ai/recraft/upscale/crisp') return Response.json({
+            request_id: requestId,
+            status_url: `${queue}/status`,
+            response_url: queue,
+          });
+          if (u === `${queue}/status`) return Response.json({ status: 'COMPLETED' });
+          if (u === queue) return Response.json({ image: { url: output } });
+          if (u === output) {
+            assert.equal(init.redirect, 'manual');
+            assert.equal(init.method, 'GET');
+            const headers = { 'Content-Type': example.type };
+            if (example.length) headers['Content-Length'] = example.length;
+            return new Response(typeof example.bytes === 'function' ? example.bytes() : example.bytes, {
+              status: example.status ?? 200, headers,
+            });
+          }
+          throw new Error(`Unexpected fixture URL: ${u}`);
+        };
+        const submittedRes = await callApi('/api/ai/upscale', {
+          method: 'POST', env, cookie: userACookie,
+          body: { imageDataUrl: SAMPLE_DATA_URL, rightsConfirmed: true },
+        });
+        assert.equal(submittedRes.status, 202, example.type);
+        const submitted = await submittedRes.json();
+        assert.equal(submitted.balance, 2);
+        const job = await (await callApi(`/api/ai/jobs/${submitted.jobId}`, { env, cookie: userACookie })).json();
+        const screenCalls = safetyFixtures.get(env).calls.filter(call => call.stage === 'image');
+        const row = env.DB._db.prepare(
+          "SELECT action,reason_code,sha256 FROM ai_safety_checks WHERE job_id=? AND stage='output'",
+        ).get(submitted.jobId);
+        const proxy = await callApi(`/api/ai/jobs/${submitted.jobId}/image`, { env, cookie: userACookie });
+        if (example.mime) {
+          assert.equal(job.status, 'COMPLETED', example.type);
+          assert.equal(job.balance, 2);
+          assert.equal(row.action, 'allow');
+          assert.equal(screenCalls.length, 2);
+          assert.equal(screenCalls[1].image, `data:${example.mime};base64,${Buffer.from(example.bytes).toString('base64')}`);
+          const digest = Buffer.from(await crypto.subtle.digest('SHA-256', example.bytes)).toString('hex');
+          assert.equal(row.sha256, digest);
+          assert.equal(proxy.status, 200);
+          assert.equal(proxy.headers.get('Content-Type'), example.mime);
+          assert.equal(proxy.headers.get('X-Content-Type-Options'), 'nosniff');
+          assert.equal(proxy.headers.get('Cache-Control'), 'private, no-store');
+          assert.deepEqual(new Uint8Array(await proxy.arrayBuffer()), example.bytes);
+        } else {
+          assert.equal(job.status, 'FAILED', example.type);
+          assert.equal(job.balance, 3, 'The failed output must restore the deducted credit');
+          assert.equal(job.error, example.error ?? 'safety_unavailable');
+          assert.equal(job.imageUrl, undefined);
+          assert.equal(row.action, 'unavailable');
+          assert.equal(row.reason_code, example.reason, example.type);
+          assert.equal(screenCalls.length, 1, 'Unsupported/malformed output must not be sent to SeeAPI');
+          assert.notEqual(proxy.status, 200);
+        }
+      }
+      console.log('  [PASS] CDN MIME aliases, exact screened/delivered bytes, unsupported formats, safe diagnostic labels and bounded reads');
     }
 
     // 9. Full refund on submit failure & async FAILED (idempotent single refund)
@@ -1214,6 +1424,12 @@ async function runTests() {
       assert.equal(JSON.parse(rows[0].props).entrance, true);
       assert.equal(rows[4].event, 'upgrade_click');
       assert.equal(rows[4].path, '/pricing/');
+      const markers = db._db.prepare('SELECT COUNT(*) n FROM analytics_event_retention').get();
+      assert.equal(markers.n,5);
+      db._db.prepare("INSERT INTO shipsite_events (id,event,path,props,referrer,created_at) VALUES('historic','page_view','/','{}','',?)").run(new Date(10000).toISOString());
+      await runPrivacyRetention(envEvents,Date.now()+PRIVACY_RETENTION_MS+100);
+      assert.equal(db._db.prepare('SELECT COUNT(*) n FROM shipsite_events').get().n,1);
+      assert.equal(db._db.prepare('SELECT id FROM shipsite_events').get().id,'historic');
       console.log('  [PASS] First-party funnel events persist to shipsite_events and return 200');
     }
   } finally {

@@ -8,7 +8,22 @@
     {
       "id": "terms",
       "title": "Terms",
-      "body": "By using DeWatermarkNow you agree to these terms. If you do not agree, please stop using the site. Local Manual Mode is free to use. Optional cloud AI features require an account and use credits. Paid AI credit packs are one-time purchases; credits never expire, and there are no subscriptions, recurring charges, or automatic renewals. A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. See our [pricing page](/pricing/) and [refund policy](/refunds/) for prices, credit usage and additional refund rights."
+      "body": "By using DeWatermarkNow you agree to these terms. If you do not agree, please stop using the site. DeWatermarkNow is an independent service operated from China. We provide web-based still-photo editing, watermark repair and HD upscaling. Local Manual Mode is free to use. Optional cloud AI features require an account and use credits. Paid AI credit packs are one-time purchases; credits never expire, and there are no subscriptions, recurring charges, or automatic renewals. A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. See our [pricing page](/pricing/) and [refund policy](/refunds/) for prices, credit usage and additional refund rights. Confirmed duplicate charges and other billing errors are eligible for refunds as explained in that policy."
+    },
+    {
+      "id": "billing-and-payment",
+      "title": "AI credits and payment",
+      "body": "AI credits purchase digital photo-editing services rather than a subscription. By completing a purchase, you authorize the one-time charge shown at checkout. Waffo Pancake is our Merchant of Record and handles the payment, applicable taxes, invoicing and monetary refunds. The [pricing page](/pricing/) lists credit pack prices and credit costs. There is no automatic top-up or renewal."
+    },
+    {
+      "id": "account-closure",
+      "title": "Stopping use and account closure",
+      "body": "You may stop using the service at any time. There is no subscription to cancel, and stopping use does not create further charges. To request closure of your account or report unauthorized account use, [contact support](/contact/). Closing an account does not itself trigger a monetary refund. Eligible refunds, unresolved payment issues and statutory rights remain governed by our [refund policy](/refunds/) and applicable law."
+    },
+    {
+      "id": "children-and-eligibility",
+      "title": "Children, privacy and purchases",
+      "body": "DeWatermarkNow is a general-purpose photo-editing service, not a service designed specifically for children. Users under 14 must have valid consent from a parent or other legal guardian before supplying personal information or requesting processing involving their personal information. If you are a minor, obtain any parent or guardian permission required by applicable law before making a purchase. See the [privacy policy](/privacy/) for information about children’s personal information."
     },
     {
       "id": "acceptable-use",
@@ -44,12 +59,12 @@
     {
       "id": "real-person-uploads",
       "title": "Permission to use photos of real people",
-      "body": "You must have the necessary rights to upload and edit any photo. For photos showing real people other than yourself, obtain explicit permission to upload and edit the image from every identifiable person shown. Uploading images of other people without their consent is prohibited. If a child appears in an otherwise permitted photo, obtain permission from their parent or legal guardian where required. Consent does not permit deepfakes, face swaps, nudification, intimate-scene compositing, impersonation, or fabricated actions or statements."
+      "body": "You must have the necessary rights to upload and edit any photo. For photos showing real people other than yourself, obtain explicit permission to upload and edit the image from every identifiable person shown. Uploading images of other people without their consent is prohibited. If a child appears in an otherwise permitted photo, obtain permission from their parent or legal guardian where required. Consent does not permit deepfakes, face swaps, nudification, intimate-scene compositing, impersonation, or fabricated actions or statements. Before requesting cloud AI processing, you must confirm that you have the required rights to the image and the permission of any other identifiable people shown."
     },
     {
       "id": "safe-conduct",
       "title": "Other prohibited conduct",
-      "body": "Do not bypass or interfere with safety checks, attempt to supply unauthorized instructions to the AI models, disrupt the service, scrape it at volume, deceive others about AI-edited content, or use the site for fraud, harassment, or other unlawful activity."
+      "body": "Do not bypass or interfere with safety checks, attempt to supply unauthorized instructions to the AI models, disrupt the service, scrape it at volume, deceive others about AI-edited content, or use the site for fraud, harassment, counterfeit or forged credentials, or other unlawful activity."
     },
     {
       "id": "content-moderation",
@@ -59,7 +74,7 @@
     {
       "id": "content-reporting",
       "title": "Report harmful content or appeal a decision",
-      "body": "If you encounter an unsafe result, unauthorized image of a real person, intellectual property violation, or other breach of this policy, use our [support form](/contact/) to report it. Include the approximate time, a job reference if available, and a brief description. Do not attach or reproduce harmful material or private photos in your report. We review reports using the information and relevant records available to us, prioritize serious safety concerns, and may ask for further non-sensitive details. If you believe a safety decision was mistaken, you can request a review through the same form."
+      "body": "If you encounter an unsafe result, unauthorized image of a real person, intellectual property violation, or other breach of this policy, use our [support form](/contact/) to report it and select the content safety report topic. For an appeal, select the safety decision appeal topic. Include the approximate time, a job reference if available, and a brief description. Do not attach or reproduce harmful material or private photos in your report. We review reports using the information and relevant records available to us, prioritize serious safety concerns, and may ask for further non-sensitive details. If you believe a safety decision was mistaken, you can request a review through the same form. Information provided with a report is used to investigate the issue and may be disclosed where required by law. The reporting or appeal form returns a case reference on successful submission. Keep that reference for follow-up. You can also contact [hello@dewatermarknow.com](mailto:hello@dewatermarknow.com) about your case."
     },
     {
       "id": "content-enforcement",
@@ -79,7 +94,7 @@
     {
       "id": "no-warranty",
       "title": "No Warranty",
-      "body": "The site is provided “as is”, without warranties of any kind, express or implied, including accuracy of results, fitness for a particular purpose, or uninterrupted availability. Treat results as a starting point and check them before relying on them for anything important."
+      "body": "The site is provided “as is”, without warranties of any kind, express or implied, including accuracy of results, fitness for a particular purpose, or uninterrupted availability. Treat results as a starting point and check them before relying on them for anything important. Nothing in these terms removes any consumer rights that cannot lawfully be excluded."
     },
     {
       "id": "limitation-of-liability",
@@ -90,6 +105,11 @@
       "id": "changes-to-these-terms",
       "title": "Changes To These Terms",
       "body": "These terms may change as the site changes. The updated terms are published on this page and apply from then on; continuing to use the site after an update means you accept them."
+    },
+    {
+      "id": "operator-contact",
+      "title": "Operator and contact",
+      "body": "DeWatermarkNow is operated from China. For account, billing, legal, privacy or safety inquiries, email [hello@dewatermarknow.com](mailto:hello@dewatermarknow.com) or use our [support form](/contact/)."
     },
     {
       "id": "non-affiliation",

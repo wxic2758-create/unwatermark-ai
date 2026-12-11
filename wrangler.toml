@@ -44,6 +44,9 @@ NEXT_PUBLIC_SITE_URL = "https://prj-75a3d991-2c1-unwatermark-ai.shipsite-preview
 SHIPSITE_ENVIRONMENT = "preview"
 WAFFO_MODE = "test"
 
+[env.preview.triggers]
+crons = ["0 * * * *"]
+
 [env.production]
 name = "shipsite-site-prj-75a3d991-2c1-unwatermark-ai"
 account_id = "3a3d021d510a1959014cd4cb6244763b"
@@ -65,6 +68,9 @@ binding = "CF_VERSION_METADATA"
 NEXT_PUBLIC_SITE_URL = "https://dewatermarknow.com"
 SHIPSITE_ENVIRONMENT = "production"
 WAFFO_MODE = "test"
+
+[env.production.triggers]
+crons = ["0 * * * *"]
 
 [[env.preview.d1_databases]]
 binding = "DB"

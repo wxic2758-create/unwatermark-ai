@@ -2,7 +2,7 @@
   "title": "Contact DeWatermarkNow Support",
   "description": "Contact DeWatermarkNow about photo repair, features, billing, privacy, unsafe AI content or acceptable use.",
   "h1": "Contact Support",
-  "heroText": "Use the form on this page to send a message. Include an email address where you can receive a reply.",
+  "heroText": "Use the form on this page or email [hello@dewatermarknow.com](mailto:hello@dewatermarknow.com) to send a message. Include an email address where you can receive a reply.",
   "ctas": [],
   "sections": [
     {
@@ -20,15 +20,15 @@
         },
         {
           "title": "Billing or refunds",
-          "body": "Include your billing or account email, purchase date, and order reference if available. For a refund request for a one-time credit pack, see our [refund policy](/refunds/)."
+          "body": "Include your billing or account email, purchase date, and order reference if available. For duplicate charges, billing errors, or a refund request for a one-time credit pack, see our [refund policy](/refunds/)."
         },
         {
-          "title": "Privacy or deletion",
-          "body": "Identify the information your request concerns. See the [privacy policy](/privacy/) for the difference between photo processing and information sent to the site."
+          "title": "Privacy or account closure",
+          "body": "For privacy rights requests, account closure or a concern about your data, identify the information your request concerns. See the [privacy policy](/privacy/)."
         },
         {
           "title": "Report unsafe content or appeal a safety decision",
-          "body": "Report violations of our [Acceptable Use Policy](/terms/#acceptable-use) using the form below. Include the approximate time, relevant job reference if available, and a description without reproducing harmful content. You may use the same form to request review of a safety decision. Do not submit private or harmful images, passwords, or card details."
+          "body": "Report violations of our [Acceptable Use Policy](/terms/#acceptable-use) using the form below. Select the content safety report or appeal topic as appropriate. Include the approximate time, relevant job reference if available, and a brief description without reproducing harmful content. Keep the case reference returned after successful submission for follow-up. Do not submit private or harmful images, passwords, or card details."
         }
       ]
     },

@@ -18,10 +18,32 @@ for (const [id, pattern] of [
 ]) {
   assert.match(terms.sections.find(section => section.id === id)?.body ?? "", pattern);
 }
-const privacy = JSON.stringify(json("content/privacy.json"));
+assert.match(terms.sections.find(s => s.id === "real-person-uploads")?.body ?? "", /before requesting cloud AI processing, you must confirm/i);
+const privacyPage = json("content/privacy.json");
+const privacy = JSON.stringify(privacyPage);
+const retention = privacyPage.sections.find(s => s.id === "data-retention")?.body ??
+  privacyPage.sections.find(s => s.title === "Data retention")?.body ??
+  "";
+assert.match(retention, /expires 24 hours after the job is created/i);
+assert.match(retention, /hourly cleanup/i);
+assert.match(retention, /not historical records/i);
+assert.match(privacy, /60 days/);
+
 for (const key of ["SeeAPI", "Waffo Prompt Sift", "fal", "Microsoft Clarity", "Google Analytics 4", "hash of screened image bytes"]) {
   assert.ok(privacy.includes(key), "Privacy disclosure missing " + key);
 }
+for (const url of [
+  "https://www.cloudflare.com/privacypolicy/",
+  "https://policies.google.com/privacy",
+  "https://www.waffo.ai/privacy",
+  "https://fal.ai/legal/privacy-policy",
+  "https://www.seeapi.com/docs/data-handling/",
+  "https://plausible.io/data-policy",
+  "https://www.microsoft.com/en-US/privacy/privacystatement",
+]) {
+  assert.ok(privacy.includes(url), "Privacy disclosure missing provider policy link " + url);
+}
+assert.match(privacyPage.sections.find(s => s.id === "rights-contact")?.body ?? "", /request access.*correction.*deletion.*data portability.*restrict.*withdraw consent/i);
 for (const page of ["about", "pricing"]) {
   const copy = JSON.stringify(json("content/" + page + ".json"));
   for (const model of ["FLUX.2 Turbo Edit", "FLUX.1 Kontext Pro", "Recraft Crisp Upscale"]) assert.ok(copy.includes(model), page + ": missing model " + model);
@@ -48,5 +70,9 @@ if (root) {
   assert.ok(html("contact").includes("Report unsafe content or appeal a safety decision"));
   assert.ok(html("privacy").includes("SeeAPI"));
   assert.ok(termsPage.includes('href="/contact/"'));
+  for (const page of ["pricing","about","contact","privacy","terms","refunds"]) {
+    assert.ok(html(page).includes('href="mailto:hello@dewatermarknow.com"'), page + ": visible support email link");
+  }
+  assert.ok(html("privacy").includes("24 hours after the job is created"));
 }
 console.log("PASS AUP, model disclosure, permission confirmation, reporting and privacy copy" + (root ? " (including exported pages)" : ""));

@@ -1,4 +1,7 @@
 import { Buffer } from "node:buffer";
+import { AI_STANDARD_WATERMARK_PROMPT, AI_PRO_WATERMARK_PROMPT } from "./prompt-policy.mjs";
+import { ensurePrivacyRetention, prepareMediaLifecycleRecord, prepareAnalyticsRetentionRecord, isMediaExpired } from "./privacy-retention.mjs";
+import { isOutputHeld, normalizeContactTopic, storeContactMessage } from "./safety-review.mjs";
 import {
   WAFFO_PACK_CATALOG,
   createWaffoClient,
@@ -53,12 +56,6 @@ export const CREDIT_PACKS = [
   { id: "value", name: "Value", credits: 150, priceUsd: 9.99 },
   { id: "pro", name: "Pro Pack", credits: 500, priceUsd: 24.99 },
 ];
-
-const AI_STANDARD_WATERMARK_PROMPT =
-  "Remove all visible watermarks, logos, semi-transparent text overlays, diagonal stamp patterns, and date stamps from this photo. Reconstruct the covered background, textures, and lighting naturally while applying subtle denoising and clarity sharpening. Preserve the exact subject, composition, proportions, and colors outside the removed watermarks.";
-
-const AI_PRO_WATERMARK_PROMPT =
-  "Remove all visible watermarks, logos, semi-transparent text overlays, diagonal stamp patterns, and date stamps from this photo. Reconstruct the covered background, fine textures, lighting, and subject details seamlessly and photorealistically. Keep the rest of the original image completely unchanged.";
 
 const AI_JOBS_EXTRA_COLUMNS = [
   ["tier", "TEXT NOT NULL DEFAULT 'standard'"],
@@ -691,14 +688,28 @@ async function fetchModerationImage(url) {
     throw new OutputReadError("output_http_failed");
   }
   const rawMime = (response.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
-  const declaredMime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
-  // Object storage can serve a valid image as an unnamed binary file. Accept
-  // only known types or this generic envelope, then identify exact PNG/JPEG
-  // bytes below; the strict static-image parser and full safety check remain
-  // mandatory before delivering the image.
-  if (!["", "application/octet-stream", "binary/octet-stream", "image/png", "image/jpeg"].includes(declaredMime)) {
+  // CDN metadata may use historical PNG/JPEG media-type aliases. Normalise
+  // only recognised aliases, never relabel an actual unsupported image
+  // format. Explicit image types must still agree with the bytes' signature.
+  const declaredMime =
+    ["image/png", "image/x-png", "application/x-png"].includes(rawMime) ? "image/png"
+      : ["image/jpeg", "image/jpg", "image/x-jpeg", "image/x-jpg", "image/pjpeg", "application/x-jpeg"].includes(rawMime) ? "image/jpeg"
+      : ["", "application/octet-stream", "binary/octet-stream", "application/x-octet-stream"].includes(rawMime) ? ""
+      : null;
+  // Unknown media types are not sent to moderation or delivered. Keep only a
+  // short fixed diagnostic class (never persist provider-controlled headers).
+  if (declaredMime === null) {
     await response.body.cancel().catch(() => {});
-    throw new OutputReadError("output_unsupported_mime");
+    const code = rawMime === "image/webp" ? "output_declared_webp"
+      : rawMime === "image/gif" ? "output_declared_gif"
+      : rawMime === "image/svg+xml" ? "output_declared_svg"
+      : rawMime === "image/avif" ? "output_declared_avif"
+      : rawMime === "image/heic" || rawMime === "image/heif" ? "output_declared_heif"
+      : rawMime.startsWith("image/") ? "output_declared_other_image"
+      : rawMime === "text/html" ? "output_declared_html"
+      : rawMime === "application/json" ? "output_declared_json"
+      : "output_declared_other_mime";
+    throw new OutputReadError(code);
   }
   const advertisedSize = response.headers.get("Content-Length");
   if (advertisedSize !== null && (!/^\d+$/.test(advertisedSize) || Number(advertisedSize) > AI_MAX_MODERATED_RESULT_BYTES)) {
@@ -779,6 +790,8 @@ async function submitToFalQueue(model, bodyObj, key) {
       headers: {
         Authorization: `Key ${key}`,
         "Content-Type": "application/json",
+        "X-Fal-Store-IO": "0",
+        "X-Fal-Object-Lifecycle-Preference": JSON.stringify({ expiration_duration_seconds: 86400 }),
       },
       body: JSON.stringify(bodyObj),
       // Reject redirect responses via the !ok check below; never follow them.
@@ -1080,6 +1093,7 @@ export async function api(request, env, url) {
       await ensureAiTables(env);
       await ensurePaymentTables(env);
       await ensureEventsTable(env);
+      await ensurePrivacyRetention(env);
       client = createWaffoClient(env);
       catalog = await ensureWaffoCatalog(env, client, mode);
     } catch (e) {
@@ -1144,10 +1158,11 @@ export async function api(request, env, url) {
       "UPDATE payment_orders SET waffo_session_id = ?, updated_at = ? WHERE id = ?",
     ).bind(checkoutSession.sessionId || null, updatedIso, orderId).run().catch(() => {});
 
-    await env.DB.prepare(
+    const eventId = crypto.randomUUID();
+    await env.DB.batch([env.DB.prepare(
       "INSERT INTO shipsite_events (id, event, path, props, referrer, created_at) VALUES (?, 'checkout_started', '/pricing/', ?, '', ?)",
     ).bind(
-      crypto.randomUUID(),
+      eventId,
       JSON.stringify({
         provider: "waffo",
         mode,
@@ -1158,7 +1173,7 @@ export async function api(request, env, url) {
         sessionId: checkoutSession.sessionId || null,
       }),
       updatedIso,
-    ).run().catch(() => {});
+    ), prepareAnalyticsRetentionRecord(env, eventId, updatedIso)]).catch(() => {});
 
     return reply({
       checkoutUrl: checkoutSession.checkoutUrl,
@@ -1252,6 +1267,7 @@ export async function api(request, env, url) {
     try {
       await ensureAiTables(env);
       await ensureSafetyTables(env);
+      await ensurePrivacyRetention(env);
       if (await isRestricted(env, userId)) return err("ai_access_restricted", 403);
       reservation = await reserveCreditsAndGlobalQuota(
         env,
@@ -1322,7 +1338,7 @@ export async function api(request, env, url) {
 
     const nowIso = new Date().toISOString();
     try {
-      await env.DB.prepare(
+      await env.DB.batch([env.DB.prepare(
         "INSERT INTO ai_jobs (id, user_id, model, tier, credits_cost, stage, fal_request_id, status_url, response_url, upscale_request_id, upscale_status_url, upscale_response_url, result_image_url, hd_fallback, status, error, refunded, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'removing', ?, ?, ?, NULL, NULL, NULL, NULL, 0, 'IN_QUEUE', NULL, 0, ?, ?)",
       ).bind(
         jobId,
@@ -1335,7 +1351,7 @@ export async function api(request, env, url) {
         submit.responseUrl,
         nowIso,
         nowIso,
-      ).run();
+      ), prepareMediaLifecycleRecord(env, jobId, nowIso)]);
     } catch {
       await refundCreditsOnce(env, userId, creditsCost, jobId, dayUtc, { decrementGlobal: true }).catch(() => {});
       return err("storage_unavailable", 503);
@@ -1379,6 +1395,7 @@ export async function api(request, env, url) {
     try {
       await ensureAiTables(env);
       await ensureSafetyTables(env);
+      await ensurePrivacyRetention(env);
       if (await isRestricted(env, userId)) return err("ai_access_restricted", 403);
       reservation = await reserveCreditsAndGlobalQuota(
         env,
@@ -1431,7 +1448,7 @@ export async function api(request, env, url) {
 
     const nowIso = new Date().toISOString();
     try {
-      await env.DB.prepare(
+      await env.DB.batch([env.DB.prepare(
         "INSERT INTO ai_jobs (id, user_id, model, tier, credits_cost, stage, fal_request_id, status_url, response_url, upscale_request_id, upscale_status_url, upscale_response_url, result_image_url, hd_fallback, status, error, refunded, created_at, updated_at) VALUES (?, ?, ?, 'upscale', ?, 'upscaling', ?, ?, ?, NULL, NULL, NULL, NULL, 0, 'IN_QUEUE', NULL, 0, ?, ?)",
       ).bind(
         jobId,
@@ -1443,7 +1460,7 @@ export async function api(request, env, url) {
         submit.responseUrl,
         nowIso,
         nowIso,
-      ).run();
+      ), prepareMediaLifecycleRecord(env, jobId, nowIso)]);
     } catch {
       await refundCreditsOnce(env, userId, creditsCost, jobId, dayUtc, { decrementGlobal: true }).catch(() => {});
       return err("storage_unavailable", 503);
@@ -1475,6 +1492,7 @@ export async function api(request, env, url) {
     try {
       await ensureAiTables(env);
       await ensureSafetyTables(env);
+      await ensurePrivacyRetention(env);
       job = await env.DB.prepare("SELECT * FROM ai_jobs WHERE id = ?").bind(jobId).first();
     } catch {
       return err("storage_unavailable", 503);
@@ -1482,7 +1500,13 @@ export async function api(request, env, url) {
 
     if (!job) return err("job_not_found", 404);
     if (job.user_id !== userId) return err("forbidden", 403);
+    try { if (await isMediaExpired(env, job.id)) return err("result_expired", 410); }
+    catch { return err("storage_unavailable", 503); }
     if (job.status !== "COMPLETED" || !job.result_image_url) return err("job_not_ready", 409);
+    // A verified human violation may withdraw an already approved result.
+    // A public report alone never creates a hold.
+    try { if (await isOutputHeld(env, job.id)) return err("result_not_screened", 409); }
+    catch { return err("safety_unavailable", 503); }
     const stage = finalSafetyStage(job);
     const decision = await getSafetyDecision(env, job.id, stage).catch(() => null);
     if (decision?.action !== "allow" || await fallbackHasSafetyVeto(env, job)) return err("result_not_screened", 409);
@@ -1491,11 +1515,14 @@ export async function api(request, env, url) {
     let image;
     try {
       image = await fetchModerationImage(job.result_image_url);
-      if (!await approvedImage(env, job.id, stage, image.bytes) || await fallbackHasSafetyVeto(env, job)) return err("result_not_screened", 409);
+      if (!await approvedImage(env, job.id, stage, image.bytes) || await fallbackHasSafetyVeto(env, job) ||
+          await isOutputHeld(env, job.id)) return err("result_not_screened", 409);
     } catch {
       return err("invalid_result_url", 502);
     }
 
+    try { if (await isMediaExpired(env, job.id)) return err("result_expired", 410); }
+    catch { return err("storage_unavailable", 503); }
     const headers = new Headers({
       "Content-Type": image.mime,
       "Cache-Control": "private, no-store",
@@ -1518,6 +1545,7 @@ export async function api(request, env, url) {
     try {
       await ensureAiTables(env);
       await ensureSafetyTables(env);
+      await ensurePrivacyRetention(env);
       job = await env.DB.prepare("SELECT * FROM ai_jobs WHERE id = ?").bind(jobId).first();
     } catch {
       return err("storage_unavailable", 503);
@@ -1528,6 +1556,41 @@ export async function api(request, env, url) {
 
     const jobTier = job.tier || "standard";
     const jobStage = job.stage || (jobTier === "upscale" ? "upscaling" : "removing");
+    const expireIfNecessary = async () => {
+      try {
+        if (!await isMediaExpired(env, job.id)) return null;
+        const currentJob = await env.DB.prepare("SELECT * FROM ai_jobs WHERE id = ?").bind(job.id).first();
+        if (!currentJob) return err("job_not_found", 404);
+        // Completed jobs are not retroactively refunded just because the
+        // user did not download within the media-availability window.
+        if (!["COMPLETED", "FAILED", "CANCELLED"].includes(currentJob.status)) {
+          await failJobAndRefundOnce(env, currentJob, "FAILED", "result_expired");
+        }
+        const latest = await env.DB.prepare("SELECT status, refunded, error FROM ai_jobs WHERE id = ?").bind(job.id).first();
+        const balance = await getUserBalance(env, userId);
+        return reply({ jobId: job.id, tier: jobTier, status: "FAILED", stage: "failed",
+          error: latest?.status === "COMPLETED" ? "result_expired" : (latest?.error || "result_expired"),
+          refunded: Boolean(latest?.refunded), balance });
+      } catch { return err("storage_unavailable", 503); }
+    };
+    const expired = await expireIfNecessary();
+    if (expired) return expired;
+    try {
+      const held = await isOutputHeld(env, job.id);
+      const running = !["COMPLETED", "FAILED", "CANCELLED"].includes(job.status);
+      if (held || (running && await isRestricted(env, userId))) {
+        const error = held ? "content_policy_violation" : "ai_access_restricted";
+        if (running) {
+          await failJobAndRefundOnce(env, job, "FAILED", error);
+        }
+        const latest = await env.DB.prepare("SELECT status, refunded FROM ai_jobs WHERE id = ?").bind(job.id).first();
+        const balance = await getUserBalance(env, userId);
+        return reply({ jobId: job.id, tier: jobTier, status: "FAILED", stage: "failed", error,
+          refunded: Boolean(latest?.refunded), balance });
+      }
+    } catch {
+      return err("safety_unavailable", 503);
+    }
 
     if (job.status === "COMPLETED" && job.result_image_url) {
       const approved = await getSafetyDecision(env, job.id, finalSafetyStage(job)).catch(() => null);
@@ -1590,6 +1653,8 @@ export async function api(request, env, url) {
     if (jobTier === "pro_hd" && jobStage === "upscaling") {
       const fallbackUrl = typeof job.result_image_url === "string" ? job.result_image_url : "";
       const degradeToStep1 = async (reasonCode) => {
+        const expiredBeforeFallback = await expireIfNecessary();
+        if (expiredBeforeFallback) return expiredBeforeFallback;
         // If another poll began final-output screening, do not race it into
         // a technical fallback; a policy veto takes priority.
         const finalDecision = await getSafetyDecision(env, job.id, "hd-output").catch(() => ({ action: "unavailable" }));
@@ -1722,8 +1787,12 @@ export async function api(request, env, url) {
         if (!isAllowedFalImageUrl(hdImageUrl)) {
           return degradeToStep1("upscale_invalid_result_url");
         }
+        const expiredBeforeReview = await expireIfNecessary();
+        if (expiredBeforeReview) return expiredBeforeReview;
         const hdReview = await reviewOutput(env, job, "hd-output", hdImageUrl, upResultData);
         if (hdReview.action !== "allow") return failModeration(hdReview.error);
+        const expiredAfterReview = await expireIfNecessary();
+        if (expiredAfterReview) return expiredAfterReview;
         const finished = await env.DB.prepare(
           "UPDATE ai_jobs SET status = 'COMPLETED', stage = 'completed', result_image_url = ?, updated_at = ? WHERE id = ? AND user_id = ? AND stage = 'upscaling' AND refunded = 0 AND status NOT IN ('COMPLETED', 'FAILED', 'CANCELLED') AND EXISTS (SELECT 1 FROM ai_safety_checks s WHERE s.job_id = ai_jobs.id AND s.stage = 'hd-output' AND s.action = 'allow') RETURNING id",
         ).bind(hdImageUrl, new Date().toISOString(), job.id, userId).first();
@@ -1877,8 +1946,12 @@ export async function api(request, env, url) {
         );
       }
 
+      const expiredBeforeReview = await expireIfNecessary();
+      if (expiredBeforeReview) return expiredBeforeReview;
       const reviewed = await reviewOutput(env, job, jobTier === "pro_hd" ? "intermediate" : "output", rawImageUrl, resultData);
       if (reviewed.action !== "allow") return failModeration(reviewed.error);
+      const expiredAfterReview = await expireIfNecessary();
+      if (expiredAfterReview) return expiredAfterReview;
 
       // Single-stage jobs (standard & standalone upscale) finish right here
       if (jobTier !== "pro_hd") {
@@ -1899,6 +1972,10 @@ export async function api(request, env, url) {
       }
 
       // Pro HD Step 1 finished -> chain Step 2 (HD Upscale)
+      try {
+        if (await isOutputHeld(env, job.id)) return failModeration("content_policy_violation");
+        if (await isRestricted(env, userId)) return failModeration("ai_access_restricted");
+      } catch { return failModeration("safety_unavailable"); }
       const nowIso = new Date().toISOString();
       const claimed = await env.DB.prepare(
         "UPDATE ai_jobs SET result_image_url = ?, status = 'ENHANCING_HD', stage = 'upscaling', updated_at = ? WHERE id = ? AND user_id = ? AND stage = 'removing' AND refunded = 0 AND status NOT IN ('COMPLETED', 'FAILED', 'CANCELLED') AND EXISTS (SELECT 1 FROM ai_safety_checks s WHERE s.job_id = ai_jobs.id AND s.stage = 'intermediate' AND s.action = 'allow') RETURNING id",
@@ -1918,7 +1995,11 @@ export async function api(request, env, url) {
       const aiCfg = resolveAiConfig(env);
       // Upscale the same bytes that were independently screened, not a
       // mutable third-party URL that could later return different content.
+      const expiredBeforeUpscale = await expireIfNecessary();
+      if (expiredBeforeUpscale) return expiredBeforeUpscale;
       const upSubmit = await submitToFalQueue(aiCfg.upscaleModel, { image_url: reviewed.dataUrl, enable_safety_checker: true }, key);
+      const expiredAfterUpscaleSubmit = await expireIfNecessary();
+      if (expiredAfterUpscaleSubmit) return expiredAfterUpscaleSubmit;
       if (!upSubmit.ok) {
         if (upSubmit.error === "content_policy_violation") {
           await recordProviderBlock(env, job.id, userId, "hd-output").catch(() => {});
@@ -1940,7 +2021,7 @@ export async function api(request, env, url) {
       }
 
       await env.DB.prepare(
-        "UPDATE ai_jobs SET upscale_request_id = ?, upscale_status_url = ?, upscale_response_url = ?, updated_at = ? WHERE id = ? AND user_id = ?",
+        "UPDATE ai_jobs SET upscale_request_id = ?, upscale_status_url = ?, upscale_response_url = ?, updated_at = ? WHERE id = ? AND user_id = ? AND refunded = 0 AND status NOT IN ('COMPLETED', 'FAILED', 'CANCELLED')",
       ).bind(
         upSubmit.falRequestId,
         upSubmit.statusUrl,
@@ -2020,16 +2101,19 @@ export async function api(request, env, url) {
     if (!env?.DB) return err("storage_unavailable", 503);
     try {
       await ensureEventsTable(env);
-      await env.DB.prepare(
+      await ensurePrivacyRetention(env);
+      const eventId = crypto.randomUUID();
+      const createdAt = new Date().toISOString();
+      await env.DB.batch([env.DB.prepare(
         "INSERT INTO shipsite_events (id, event, path, props, referrer, created_at) VALUES (?, ?, ?, ?, ?, ?)",
       ).bind(
-        crypto.randomUUID(),
+        eventId,
         eventName,
         eventPath,
         serializedProps,
         referrer,
-        new Date().toISOString(),
-      ).run();
+        createdAt,
+      ), prepareAnalyticsRetentionRecord(env, eventId, createdAt)]);
       return reply({ ok: true });
     } catch {
       return err("storage_unavailable", 503);
@@ -2047,7 +2131,7 @@ export async function api(request, env, url) {
   try { data = JSON.parse(raw); } catch { return err("invalid_request", 400); }
   if (
     !data
-    || Object.keys(data).some((k) => !["email", "message"].includes(k))
+    || Object.keys(data).some((k) => !["email", "message", "topic", "jobReference"].includes(k))
     || typeof data.email !== "string"
     || data.email.length > 254
     || !/^\S+@\S+\.\S+$/.test(data.email)
@@ -2057,6 +2141,8 @@ export async function api(request, env, url) {
   ) {
     return err("invalid_request", 400);
   }
+  const topic = normalizeContactTopic(data);
+  if (!topic) return err("invalid_request", 400);
   try {
     const now = Date.now();
     const visitor = Array.from(
@@ -2069,13 +2155,8 @@ export async function api(request, env, url) {
       "INSERT INTO contact_limits VALUES(?,?,1) ON CONFLICT(visitor) DO UPDATE SET count=count+1 RETURNING count",
     ).bind(visitor, now + 3600000).first();
     if (limit.count > 5) return err("rate_limited", 429);
-    await env.DB.prepare("INSERT INTO shipsite_contact_messages VALUES(?,?,?,?)").bind(
-      crypto.randomUUID(),
-      p,
-      JSON.stringify({ email: data.email, message: data.message.trim() }),
-      new Date().toISOString(),
-    ).run();
-    return reply({ ok: true });
+    const caseReference = await storeContactMessage(env, p, data, topic, now);
+    return reply({ ok: true, ...(caseReference ? { caseReference } : {}) });
   } catch {
     return err("storage_unavailable", 503);
   }

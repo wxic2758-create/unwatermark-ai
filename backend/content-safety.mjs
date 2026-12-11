@@ -3,6 +3,7 @@
 // A completed output is bound to SHA-256 of the exact bytes checked. Do not
 // store uploads, data URLs, raw moderation responses, or prompt text here.
 import { WaffoPancake } from "@waffo/pancake-ts";
+import { isReviewedFixedPrompt } from "./prompt-policy.mjs";
 import { Buffer } from "node:buffer";
 import { getWaffoMerchantId, getWaffoPrivateKeyRaw, normalizeWaffoPrivateKey } from "./waffo.mjs";
 
@@ -461,6 +462,13 @@ async function waffoPromptVerdict(env, prompt, jobId, digest) {
 export async function screenPrompt(env, jobId, userId, prompt) {
   if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 10_000) return unavailable("moderation_invalid_context");
   const digest = await sha256(new TextEncoder().encode(prompt));
+  // Refuse an accidentally altered/unreviewed server instruction before
+  // talking to the generation provider. Reviewed prompts must still pass
+  // the live Waffo verdict; the local policy never substitutes an allow.
+  if (!isReviewedFixedPrompt(prompt)) {
+    return runCheck(env, { jobId, userId, stage: "prompt", digest, provider: "internal", model: "fixed-prompt-policy" }, async () =>
+      unavailable("prompt_policy_unapproved"));
+  }
   return runCheck(env, { jobId, userId, stage: "prompt", digest, provider: "waffo", model: "scan-prompt" }, () =>
     waffoPromptVerdict(env, prompt, jobId, digest));
 }
@@ -500,6 +508,9 @@ export function recordSafetyFailure(env, jobId, userId, stage, reason) {
   const code = new Set([
     "output_unavailable", "output_invalid_url", "output_fetch_timeout",
     "output_fetch_failed", "output_http_failed", "output_unsupported_mime",
+    "output_declared_webp", "output_declared_gif", "output_declared_svg",
+    "output_declared_avif", "output_declared_heif", "output_declared_other_image",
+    "output_declared_html", "output_declared_json", "output_declared_other_mime",
     "output_size_limit", "output_read_failed", "output_empty", "output_invalid_signature",
   ]).has(reason) ? reason : "moderation_unavailable";
   return recordVeto(env, jobId, userId, stage, "unavailable", code, "internal");

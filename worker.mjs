@@ -1,4 +1,5 @@
 import { api } from "./backend/api.mjs";
+import { runPrivacyRetention } from "./backend/privacy-retention.mjs";
 // CSP script-src (CSP_SCRIPT_SRC wrangler var):
 //   unset / anything else -> no script-src of either kind (the default). The
 //                            enforced header still carries base-uri,
@@ -135,6 +136,9 @@ export function canonicalHostRedirectFor(requestUrl, env) {
 }
 
 export default {
+  async scheduled(controller, env) {
+    return runPrivacyRetention(env, controller.scheduledTime);
+  },
   async fetch(request, env) {
     const canonicalUrl = canonicalHostRedirectFor(request.url, env);
     if (canonicalUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: canonicalUrl, "Cache-Control": "public, max-age=3600" } });

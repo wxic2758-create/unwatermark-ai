@@ -139,6 +139,7 @@ type HistorySnapshot = {
   mask: Uint8Array;
   repairCount: number;
   lastCompletedMode: string;
+  hasAiProvenance: boolean;
 };
 
 const EMPTY_ERASE_MESSAGE =
@@ -193,6 +194,9 @@ export default function Editor({
     setActiveTab(mode);
   }, []);
   const [lastCompletedMode, setLastCompletedMode] = useState<string>('local');
+  // Provenance belongs to the current image, not just its most recent edit.
+  // A local repair of AI-edited pixels must retain the AI disclosure.
+  const [hasAiProvenance, setHasAiProvenance] = useState(false);
 
   // Working repair canvas & mask state
   const [repairedCanvas, setRepairedCanvas] = useState<HTMLCanvasElement | null>(null);
@@ -446,6 +450,7 @@ export default function Editor({
     repairedCanvas,
     repairCount,
     lastCompletedMode,
+    hasAiProvenance,
     selectedPixels,
     tool,
     brushSize,
@@ -456,6 +461,7 @@ export default function Editor({
     repairedCanvas,
     repairCount,
     lastCompletedMode,
+    hasAiProvenance,
     selectedPixels,
     tool,
     brushSize,
@@ -478,6 +484,7 @@ export default function Editor({
         mask: cloneMask(maskOverride ?? maskRef.current),
         repairCount: s.repairCount,
         lastCompletedMode: s.lastCompletedMode,
+        hasAiProvenance: s.hasAiProvenance,
       };
       const nextUndo = [...undoStackRef.current.slice(-(limit - 1)), snap];
       commitHistory(nextUndo, []);
@@ -514,9 +521,11 @@ export default function Editor({
     setRepairedCanvas(null);
     setRepairCount(0);
     setLastCompletedMode('local');
+    setHasAiProvenance(false);
     stateRef.current.repairedCanvas = null;
     stateRef.current.repairCount = 0;
     stateRef.current.lastCompletedMode = 'local';
+    stateRef.current.hasAiProvenance = false;
     stateRef.current.selectedPixels = 0;
     commitHistory([], []);
     clearStageNotice();
@@ -608,6 +617,7 @@ export default function Editor({
       mask: cloneMask(maskRef.current),
       repairCount: s.repairCount,
       lastCompletedMode: s.lastCompletedMode,
+      hasAiProvenance: s.hasAiProvenance,
     };
     const nextUndo = currentUndo.slice(0, -1);
     const nextRedo = [...redoStackRef.current.slice(-(limit - 1)), currentSnap];
@@ -619,6 +629,7 @@ export default function Editor({
     stateRef.current.repairedCanvas = prevSnap.canvas;
     stateRef.current.repairCount = prevSnap.repairCount;
     stateRef.current.lastCompletedMode = prevSnap.lastCompletedMode;
+    stateRef.current.hasAiProvenance = prevSnap.hasAiProvenance;
     stateRef.current.selectedPixels = restoredPixels;
     stateRef.current.phase = prevSnap.canvas ? 'success' : 'ready';
 
@@ -627,6 +638,7 @@ export default function Editor({
     setRepairedCanvas(prevSnap.canvas);
     setRepairCount(prevSnap.repairCount);
     setLastCompletedMode(prevSnap.lastCompletedMode);
+    setHasAiProvenance(prevSnap.hasAiProvenance);
     setSelectedPixels(restoredPixels);
     setMaskRevision((r) => r + 1);
     setCompare(100);
@@ -645,6 +657,7 @@ export default function Editor({
       mask: cloneMask(maskRef.current),
       repairCount: s.repairCount,
       lastCompletedMode: s.lastCompletedMode,
+      hasAiProvenance: s.hasAiProvenance,
     };
     const nextRedo = currentRedo.slice(0, -1);
     const nextUndo = [...undoStackRef.current.slice(-(limit - 1)), currentSnap];
@@ -656,6 +669,7 @@ export default function Editor({
     stateRef.current.repairedCanvas = nextSnap.canvas;
     stateRef.current.repairCount = nextSnap.repairCount;
     stateRef.current.lastCompletedMode = nextSnap.lastCompletedMode;
+    stateRef.current.hasAiProvenance = nextSnap.hasAiProvenance;
     stateRef.current.selectedPixels = restoredPixels;
     stateRef.current.phase = nextSnap.canvas ? 'success' : 'ready';
 
@@ -664,6 +678,7 @@ export default function Editor({
     setRepairedCanvas(nextSnap.canvas);
     setRepairCount(nextSnap.repairCount);
     setLastCompletedMode(nextSnap.lastCompletedMode);
+    setHasAiProvenance(nextSnap.hasAiProvenance);
     setSelectedPixels(restoredPixels);
     setMaskRevision((r) => r + 1);
     setCompare(100);
@@ -733,12 +748,14 @@ export default function Editor({
     stateRef.current.repairedCanvas = null;
     stateRef.current.repairCount = 0;
     stateRef.current.lastCompletedMode = 'local';
+    stateRef.current.hasAiProvenance = false;
     stateRef.current.selectedPixels = 0;
     stateRef.current.phase = 'ready';
     clearStageNotice();
     setRepairedCanvas(null);
     setRepairCount(0);
     setLastCompletedMode('local');
+    setHasAiProvenance(false);
     setSelectedPixels(0);
     setCompare(100);
     setHoldingOriginal(false);
@@ -1090,6 +1107,9 @@ export default function Editor({
             setPendingJob(null);
             submitted = false;
             void fetchAiStatus();
+            if (pollData.error === 'result_expired') {
+              throw new Error(t.uxResultExpired);
+            }
             if (pollData.error === 'content_policy_violation') {
               throw new Error('The AI result did not pass our content safety checks and was withheld. Check your credit balance.');
             }
@@ -1143,6 +1163,12 @@ export default function Editor({
           signal: controller.signal,
         });
         if (!imgRes.ok) {
+          if (imgRes.status === 410) {
+            setPendingJob(null);
+            submitted = false;
+            void fetchAiStatus();
+            throw new Error(t.uxResultExpired);
+          }
           throw new Error('Could not load the processed AI image. Please retry.');
         }
         const blob = await imgRes.blob();
@@ -1167,6 +1193,7 @@ export default function Editor({
         stateRef.current.repairedCanvas = nextCanvas;
         stateRef.current.repairCount = nextCount;
         stateRef.current.lastCompletedMode = opts.mode;
+        stateRef.current.hasAiProvenance = true;
         stateRef.current.selectedPixels = 0;
         stateRef.current.phase = 'success';
         setRepairedCanvas(nextCanvas);
@@ -1177,6 +1204,7 @@ export default function Editor({
         setHoldingOriginal(false);
         setProgress(1);
         setLastCompletedMode(opts.mode);
+        setHasAiProvenance(true);
         setPhase('success');
 
         trackEvent('task_complete', {
@@ -1639,7 +1667,7 @@ export default function Editor({
                   {repairCount} {repairCount === 1 ? 'edit' : 'edits'}
                 </span>
               )}
-              {repairCount > 0 && lastCompletedMode !== 'local' && (
+              {repairCount > 0 && hasAiProvenance && (
                 <span className="pill-badge" data-ai-output-disclosure="">AI-edited</span>
               )}
               {selectedPixels > 0 && (
@@ -2160,6 +2188,7 @@ export default function Editor({
                     <p className="ai-privacy-note">
                       Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks.
                       AI-generated or AI-edited results may be inaccurate. Failed AI jobs automatically restore deducted credits.
+                      {' '}{t.uxResultWindow}
                     </p>
                     {lastAiJobId && (
                       <p className="ai-privacy-note ai-job-reference" data-clarity-mask="true">

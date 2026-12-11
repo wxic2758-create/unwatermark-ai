@@ -451,6 +451,8 @@ async function runTests() {
       const startedEvents = db._db.prepare("SELECT * FROM shipsite_events WHERE event = 'checkout_started'").all();
       assert.equal(startedEvents.length, 1);
       assert.equal(JSON.parse(startedEvents[0].props).orderId, co1.orderId);
+      const eventRetention = db._db.prepare('SELECT expires_at FROM analytics_event_retention WHERE event_id=?').get(startedEvents[0].id);
+      assert.equal(eventRetention.expires_at, Date.parse(startedEvents[0].created_at) + 86400000);
 
       // 4b. Second checkout uses D1 cache (0 extra store/product/webhook calls)
       const callsBefore = mockWaffo.calls.length;

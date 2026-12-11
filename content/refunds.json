@@ -8,17 +8,22 @@
     {
       "id": "one-time-purchases",
       "title": "One-time purchases",
-      "body": "All paid AI credit packs are one-time purchases. Credits never expire. There are no subscriptions, recurring charges, or automatic renewals. Payments are processed through hosted Waffo checkout; DeWatermarkNow does not receive or store your full card details. Prices and applicable taxes are shown at checkout. See our [pricing page](/pricing/) for the available packs."
+      "body": "All paid AI credit packs are one-time purchases. Credits never expire. There are no subscriptions, recurring charges, or automatic renewals. Payments are processed through hosted Waffo Pancake checkout, with Waffo Pancake acting as Merchant of Record; DeWatermarkNow does not receive or store your full card details. Prices are listed in USD. The final total, including any applicable taxes or currency conversion, is shown at checkout. See our [pricing page](/pricing/) for the available packs."
     },
     {
       "id": "refund-review",
       "title": "Refunds for paid credit packs",
-      "body": "A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. This means none of the credits in that purchased pack have been used. Partially or fully used packs and requests made more than 7 days after purchase are not eligible under this voluntary refund policy, except for service failures described below or where additional refund rights apply. Free promotional credits have no monetary refund value."
+      "body": "A fully unused paid credit pack is eligible for a full monetary refund if requested within 7 days of purchase. This means none of the credits in that purchased pack have been used. Partially or fully used packs and requests made more than 7 days after purchase are not eligible under this voluntary refund policy, except for billing errors or service failures described below or where additional refund rights apply. Free promotional credits have no monetary refund value."
+    },
+    {
+      "id": "duplicate-charges",
+      "title": "Duplicate charges and billing errors",
+      "body": "If a duplicate charge or other confirmed billing error results in an incorrect charge, you are eligible for a full refund of the incorrectly charged transaction. This exception is not limited to the seven-day unused-pack refund rule. Please [contact support](/contact/) with your purchase details so we can investigate and coordinate the refund."
     },
     {
       "id": "request-a-refund",
       "title": "How to request a refund",
-      "body": "Please [contact support](/contact/) within the applicable refund period with your billing or account email, purchase date, and order reference if available. We review payment and credit usage records and coordinate eligible monetary refunds through our payment provider. Do not include full card numbers or passwords."
+      "body": "Please [contact support](/contact/) or email [hello@dewatermarknow.com](mailto:hello@dewatermarknow.com) within the applicable refund period with your billing or account email, purchase date, order reference if available, and a brief explanation of the request. We review payment and credit usage records and coordinate eligible monetary refunds through Waffo Pancake. Do not include full card numbers or passwords."
     },
     {
       "id": "ai-credit-restoration",
