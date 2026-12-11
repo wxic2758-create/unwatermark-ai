@@ -158,6 +158,7 @@ function createMockWaffoFetch({ mode = 'test', storeId = DWN_STORE_ID } = {}) {
     calls.push({ path, body: json });
 
     if (path === '/v1/actions/verification/scan-prompt') {
+      assert.equal(init.redirect, 'manual', 'Workers-compatible no-follow mode');
       assert.ok(json.prompt.includes('Remove all visible watermarks'));
       assert.equal(json.locale, 'en');
       assert.equal(json.semantic, 'enforce');

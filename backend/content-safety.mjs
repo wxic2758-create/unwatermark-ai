@@ -289,18 +289,44 @@ async function readBoundedJson(response) {
   }
 }
 
+// Persist only locally generated, bounded diagnostic labels. Never retain an
+// upstream error message, response body, credentials, or request headers.
+class ModerationTransportError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+function transportFailure(provider, error, fallback = "transport_error") {
+  const code = error instanceof ModerationTransportError ? error.code : fallback;
+  return unavailable(`${provider}_${code}`);
+}
+
 async function fetchJson(url, init, deadline) {
   const remaining = deadline - Date.now();
-  if (remaining <= 0) throw new Error("moderation_timeout");
+  if (remaining <= 0) throw new ModerationTransportError("timeout");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), remaining);
   try {
-    const response = await fetch(url, { ...init, redirect: "error", signal: controller.signal });
+    let response;
+    try {
+      // Older Cloudflare compatibility dates reject redirect:"error" before
+      // sending the request. "manual" plus explicit status rejection below
+      // provides the same no-follow policy without that runtime restriction.
+      response = await fetch(url, { ...init, redirect: "manual", signal: controller.signal });
+    } catch {
+      throw new ModerationTransportError(controller.signal.aborted ? "timeout" : "transport_error");
+    }
     if (response.status !== 200 && response.status !== 202) {
       response.body?.cancel?.().catch(() => {});
-      throw new Error("moderation_http_error");
+      const status = response.status;
+      throw new ModerationTransportError(Number.isInteger(status) && status >= 100 && status <= 599 ? `http_${status}` : "invalid_http_status");
     }
-    return { response, body: await readBoundedJson(response) };
+    try {
+      return { response, body: await readBoundedJson(response) };
+    } catch {
+      throw new ModerationTransportError(controller.signal.aborted ? "timeout" : "invalid_json");
+    }
   } finally {
     clearTimeout(timer);
   }
@@ -329,17 +355,22 @@ async function evaluateImage(env, key, dataUrl, jobId, stage, digest) {
   const deadline = Date.now() + SCREEN_TIMEOUT_MS;
   const headers = { Authorization: `Bearer ${key}`, Accept: "application/json" };
   const idempotencyKey = `dwn-safety-v1-${jobId}-${stage}-${digest}`;
-  let { response, body } = await fetchJson(`${SEEAPI_ORIGIN}/v1/inferences`, {
-    method: "POST",
-    headers: { ...headers, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
-    body: JSON.stringify({
-      model: IMAGE_MODEL, endpoint: IMAGE_ENDPOINT, provider: "seeapi",
-      input: { image_url: dataUrl, threshold: 0.5, strict_special_care: true },
-    }),
-  }, deadline);
-  if (!validInference(body)) return unavailable();
+  let response, body;
+  try {
+    ({ response, body } = await fetchJson(`${SEEAPI_ORIGIN}/v1/inferences`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify({
+        model: IMAGE_MODEL, endpoint: IMAGE_ENDPOINT, provider: "seeapi",
+        input: { image_url: dataUrl, threshold: 0.5, strict_special_care: true },
+      }),
+    }, deadline));
+  } catch (error) {
+    return transportFailure("seeapi", error);
+  }
+  if (!validInference(body)) return { ...unavailable("seeapi_invalid_envelope"), providerRequestId: safeId(body?.id) };
   const taskId = body.id;
-  if (response.status === 202 && !["queued", "processing"].includes(body.status)) return unavailable();
+  if (response.status === 202 && !["queued", "processing"].includes(body.status)) return { ...unavailable("seeapi_invalid_status"), providerRequestId: taskId };
   for (let attempt = 0; attempt <= POLL_ATTEMPTS; attempt++) {
     if (!validInference(body, taskId)) return unavailable();
     if (body.status === "succeeded") {
@@ -358,8 +389,8 @@ async function evaluateImage(env, key, dataUrl, jobId, stage, digest) {
       ({ response, body } = await fetchJson(`${SEEAPI_ORIGIN}/v1/inferences/${encodeURIComponent(taskId)}`, {
         method: "GET", headers,
       }, deadline));
-    } catch {
-      return { ...unavailable(), providerRequestId: taskId };
+    } catch (error) {
+      return { ...transportFailure("seeapi", error), providerRequestId: taskId };
     }
   }
   return { ...unavailable(), providerRequestId: taskId };
@@ -376,22 +407,28 @@ export async function screenImage(env, jobId, userId, stage, dataUrl) {
 async function waffoPromptVerdict(env, prompt, jobId, digest) {
   const deadline = Date.now() + PROMPT_TIMEOUT_MS;
   let client = env?.__waffoClient;
+  let transportStarted = Boolean(client);
   if (!client) {
-    const merchantId = getWaffoMerchantId(env);
-    const privateKey = normalizeWaffoPrivateKey(getWaffoPrivateKeyRaw(env));
-    if (!merchantId || !privateKey) return unavailable("moderation_not_configured");
-    // Bound the SDK transport and don't forward signed headers via redirect.
-    const baseUrl = typeof env?.WAFFO_BASE_URL === "string" && env.WAFFO_BASE_URL.trim() ? env.WAFFO_BASE_URL.trim() : "https://api.waffo.ai";
-    const origin = new URL(baseUrl).origin;
-    if (!origin.startsWith("https://")) return unavailable("moderation_not_configured");
-    client = new WaffoPancake({
-      merchantId, privateKey, baseUrl,
-      fetch: async (url, init) => {
-        if (new URL(url).origin !== origin) throw new Error("moderation_invalid_url");
-        const { response, body } = await fetchJson(url, init, deadline);
-        return Response.json(body, { status: response.status });
-      },
-    });
+    try {
+      const merchantId = getWaffoMerchantId(env);
+      const privateKey = normalizeWaffoPrivateKey(getWaffoPrivateKeyRaw(env));
+      if (!merchantId || !privateKey) return unavailable("moderation_not_configured");
+      // Bound the SDK transport and don't forward signed headers via redirect.
+      const baseUrl = typeof env?.WAFFO_BASE_URL === "string" && env.WAFFO_BASE_URL.trim() ? env.WAFFO_BASE_URL.trim() : "https://api.waffo.ai";
+      const origin = new URL(baseUrl).origin;
+      if (!origin.startsWith("https://")) return unavailable("moderation_not_configured");
+      client = new WaffoPancake({
+        merchantId, privateKey, baseUrl,
+        fetch: async (url, init) => {
+          transportStarted = true;
+          if (new URL(url).origin !== origin) throw new ModerationTransportError("invalid_url");
+          const { response, body } = await fetchJson(url, init, deadline);
+          return Response.json(body, { status: response.status });
+        },
+      });
+    } catch {
+      return unavailable("waffo_client_configuration");
+    }
   }
   let timer;
   try {
@@ -399,18 +436,21 @@ async function waffoPromptVerdict(env, prompt, jobId, digest) {
       client.contentSafety.scanPrompt({ prompt, locale: "en", semantic: "enforce" }, {
         idempotencyKey: `dwn-safety-v1-${jobId}-prompt-${digest}`,
       }),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("moderation_timeout")), PROMPT_TIMEOUT_MS); }),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new ModerationTransportError("timeout")), PROMPT_TIMEOUT_MS); }),
     ]);
     const requestId = safeId(verdict?.requestId);
     const categories = safeCategories(verdict?.matchedCategories, PROMPT_CATEGORIES);
-    if (!requestId || !categories || !PROMPT_REASONS.has(verdict?.reasonCode)) return unavailable();
+    if (!requestId) return unavailable("waffo_missing_request_id");
+    if (!categories || !PROMPT_REASONS.has(verdict?.reasonCode)) return { ...unavailable("waffo_invalid_verdict"), providerRequestId: requestId };
     if (verdict.action === "allow" && verdict.reasonCode === "allowed" && categories.length === 0 && verdict.semanticStatus === "scored") {
       return { action: "allow", reasonCode: "allowed", categories: [], providerRequestId: requestId };
     }
     if (verdict.action === "block" || (verdict.action === "review" && verdict.reasonCode !== "service_degraded")) {
       return { action: "block", reasonCode: verdict.reasonCode, categories, providerRequestId: requestId };
     }
-    return { ...unavailable(), providerRequestId: requestId };
+    return { ...unavailable(verdict.reasonCode === "service_degraded" ? "waffo_service_degraded" : "waffo_non_allow_verdict"), providerRequestId: requestId };
+  } catch (error) {
+    return transportFailure("waffo", error, transportStarted ? "sdk_response_error" : "signing_error");
   } finally {
     clearTimeout(timer);
   }
