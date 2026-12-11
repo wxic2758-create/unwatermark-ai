@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAccount } from '../AccountArea';
+import { refreshAccount, useAccount } from '../AccountArea';
 import { trackEvent } from '../../lib/analytics';
+import { formatMessage, formatNumber, uiStringsFor, type UiStrings } from '../../lib/ui-strings';
 import { HeroBeforeAfter } from './HeroBeforeAfter';
 import { EditorCanvas, type EditorTool } from './PhotoView';
 import {
@@ -25,6 +26,18 @@ type AiTier = 'standard' | 'pro_hd';
 type StudioTab = 'ai' | 'manual';
 type RunMode = 'local' | 'ai_standard' | 'ai_pro_hd' | 'ai_upscale' | null;
 type ProHdStage = 'queued' | 'removing' | 'upscaling';
+type AiRunOptions = {
+  mode: 'ai_standard' | 'ai_pro_hd' | 'ai_upscale';
+  endpoint: string;
+  tier?: AiTier;
+  maxSide: number;
+  requiredCredits: number;
+  actionLabel: string;
+  preserveHdDimensions: boolean;
+  confirmedUpscale?: boolean;
+};
+type PendingAiJob = { jobId: string; generation: number; options: AiRunOptions };
+
 
 type AiTierConfig = {
   credits: number;
@@ -151,9 +164,13 @@ function formatCredits(n: number): string {
 export default function Editor({
   heroTitle = 'Remove Image Watermarks',
   heroText = 'Clean watermarks, logos, and date stamps from photos you own. Use one-click AI Auto Remove or unlimited free on-device manual repair.',
+  t = uiStringsFor('en'),
+  language = 'en',
 }: {
   heroTitle?: string;
   heroText?: string;
+  t?: UiStrings;
+  language?: string;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -207,9 +224,23 @@ export default function Editor({
   // AI Credits, multi-tier selector & prompts
   const account = useAccount();
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
+  const [aiStatusFailed, setAiStatusFailed] = useState(false);
+  const [pendingAiJob, setPendingAiJob] = useState<PendingAiJob | null>(null);
+  const pendingAiJobRef = useRef<PendingAiJob | null>(null);
+  const cloudDispatchedRef = useRef(false);
+  const [cloudDispatched, setCloudDispatched] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const canvasColRef = useRef<HTMLDivElement>(null);
+  const setPendingJob = useCallback((job: PendingAiJob | null) => {
+    pendingAiJobRef.current = job;
+    setPendingAiJob(job);
+  }, []);
   const [aiTier, setAiTier] = useState<AiTier>('standard');
   const [aiRightsConfirmed, setAiRightsConfirmed] = useState(false);
   const [lastAiJobId, setLastAiJobId] = useState<string | null>(null);
+  const upscaleDialogRef = useRef<HTMLDialogElement>(null);
+  const removeButtonRef = useRef<HTMLButtonElement>(null);
+  const pendingUpscaleRef = useRef<{ generation: number; source: HTMLCanvasElement | HTMLImageElement; credits: number } | null>(null);
   const [showAiSignIn, setShowAiSignIn] = useState(false);
   const [insufficientNotice, setInsufficientNotice] = useState<{
     required: number;
@@ -249,12 +280,14 @@ export default function Editor({
         globalLimited: Boolean(data.globalLimited),
       };
       setAiStatus(nextStatus);
+      setAiStatusFailed(false);
       if (data.signedIn) {
         setShowAiSignIn(false);
       }
       setInsufficientNotice((prev) => (prev && balance >= prev.required ? null : prev));
       return nextStatus;
     } catch {
+      setAiStatusFailed(true);
       setAiStatus((prev) =>
         prev ?? {
           configured: false,
@@ -329,6 +362,44 @@ export default function Editor({
       void fetchAiStatus();
     }
   }, [account.status, fetchAiStatus]);
+
+  useEffect(() => {
+    if (!image) return;
+    const onReturn = () => {
+      if (document.visibilityState !== 'visible' || abortRef.current) return;
+      void refreshAccount();
+      void fetchAiStatus();
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
+  }, [image, fetchAiStatus]);
+
+  // Do not silently abandon an acknowledged or already-sent paid job when
+  // the user accidentally reloads/navigates. The browser owns this warning.
+  useEffect(() => {
+    if (!cloudDispatched && !pendingAiJob) return;
+    const warnOnExit = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnOnExit);
+    return () => window.removeEventListener('beforeunload', warnOnExit);
+  }, [cloudDispatched, pendingAiJob]);
+
+  const showTools = useCallback(() => {
+    sidebarRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    sidebarRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const showCanvasOnMobile = useCallback(() => {
+    if (window.matchMedia('(max-width: 1024px)').matches) {
+      canvasColRef.current?.closest('.studio-workspace')?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
+  }, []);
 
   const showStageNotice = useCallback((text: string) => {
     setStageNotice(text);
@@ -423,8 +494,9 @@ export default function Editor({
   }, [showStageNotice]);
 
   const loadPhoto = useCallback(async (file?: File, sample?: SamplePhoto) => {
-    abortRef.current?.abort();
-    abortRef.current = null;
+    if (stateRef.current.phase === 'running' || abortRef.current || pendingAiJobRef.current) return;
+    pendingUpscaleRef.current = null;
+    if (upscaleDialogRef.current?.open) upscaleDialogRef.current.close();
     const id = ++generation.current;
     setImage(null);
     setRepairedCanvas(null);
@@ -503,7 +575,7 @@ export default function Editor({
   const handleUndo = useCallback(() => {
     const s = stateRef.current;
     const currentUndo = undoStackRef.current;
-    if (!s.image || s.phase === 'running' || currentUndo.length === 0) return;
+    if (!s.image || s.phase === 'running' || pendingAiJobRef.current || currentUndo.length === 0) return;
     const limit = maxHistoryForImage(s.image.naturalWidth, s.image.naturalHeight);
     const prevSnap = currentUndo[currentUndo.length - 1];
     const currentSnap: HistorySnapshot = {
@@ -540,7 +612,7 @@ export default function Editor({
   const handleRedo = useCallback(() => {
     const s = stateRef.current;
     const currentRedo = redoStackRef.current;
-    if (!s.image || s.phase === 'running' || currentRedo.length === 0) return;
+    if (!s.image || s.phase === 'running' || pendingAiJobRef.current || currentRedo.length === 0) return;
     const limit = maxHistoryForImage(s.image.naturalWidth, s.image.naturalHeight);
     const nextSnap = currentRedo[currentRedo.length - 1];
     const currentSnap: HistorySnapshot = {
@@ -584,7 +656,7 @@ export default function Editor({
 
     const onKeyDown = (e: KeyboardEvent) => {
       const s = stateRef.current;
-      if (!s.image || s.phase === 'running') return;
+      if (!s.image || s.phase === 'running' || pendingAiJobRef.current || upscaleDialogRef.current?.open || isEditable(e.target)) return;
 
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 'z') {
@@ -599,7 +671,7 @@ export default function Editor({
         return;
       }
 
-      if (isEditable(e.target) || mod || e.altKey) return;
+      if (mod || e.altKey) return;
 
       const key = e.key.toLowerCase();
       if (key === 'b') {
@@ -620,7 +692,7 @@ export default function Editor({
   }, [handleUndo, handleRedo, selectTool]);
 
   const handleClearSelection = useCallback(() => {
-    if (!image || phase === 'running' || selectedPixels === 0) return;
+    if (!image || phase === 'running' || pendingAiJobRef.current || selectedPixels === 0) return;
     pushUndoSnapshot();
     maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
     stateRef.current.selectedPixels = 0;
@@ -630,7 +702,7 @@ export default function Editor({
   }, [image, phase, selectedPixels, pushUndoSnapshot]);
 
   const handleResetOriginal = useCallback(() => {
-    if (!image || phase === 'running' || (!repairedCanvas && selectedPixels === 0)) return;
+    if (!image || phase === 'running' || pendingAiJobRef.current || (!repairedCanvas && selectedPixels === 0)) return;
     pushUndoSnapshot();
     maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
     stateRef.current.repairedCanvas = null;
@@ -651,11 +723,12 @@ export default function Editor({
   }, [image, phase, repairedCanvas, selectedPixels, pushUndoSnapshot, clearStageNotice]);
 
   const handleRepair = useCallback(async () => {
-    if (!image || phase === 'running' || selectedPixels === 0) return;
+    if (!image || phase === 'running' || pendingAiJobRef.current || selectedPixels === 0) return;
     const id = generation.current;
     const startedAt = Date.now();
     const maskCopy = cloneMask(maskRef.current);
     const source = repairedCanvas ?? image;
+    const previousUndo = undoStackRef.current;
     const previousRedo = redoStackRef.current;
 
     trackEvent('task_start', { mode: 'local', selectedPixels });
@@ -668,6 +741,7 @@ export default function Editor({
     setProgress(0.02);
     setProgressLabel('Analyzing surrounding texture…');
     say('Repairing selected pixels…');
+    showCanvasOnMobile();
 
     try {
       await paintFirst();
@@ -713,7 +787,7 @@ export default function Editor({
       if (id !== generation.current) return;
       abortRef.current = null;
       setRunMode(null);
-      commitHistory(undoStackRef.current.slice(0, -1), previousRedo);
+      commitHistory(previousUndo, previousRedo);
       setPhase(repairedCanvas ? 'success' : 'ready');
       if (err instanceof DOMException && err.name === 'AbortError') {
         say('Repair cancelled.');
@@ -721,168 +795,213 @@ export default function Editor({
         say('Cannot repair this area. Leave surrounding unmasked pixels visible.');
       }
     }
-  }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot, commitHistory]);
+  }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot, commitHistory, showCanvasOnMobile]);
 
   const runAiTask = useCallback(
-    async (opts: {
-      mode: 'ai_standard' | 'ai_pro_hd' | 'ai_upscale';
-      endpoint: string;
-      tier?: AiTier;
-      maxSide: number;
-      requiredCredits: number;
-      actionLabel: string;
-      preserveHdDimensions: boolean;
-    }) => {
-      if (!image || phase === 'running') return;
-
-      if (!aiRightsConfirmed) {
-        say('Confirm your rights to this photo and permission from the people shown before using cloud AI.');
-        return;
-      }
-
-      if (!aiStatus?.configured) {
-        say('Cloud AI is not enabled yet. Switch to Manual (Free) to repair on-device right now.');
-        return;
-      }
-
-      if (!aiStatus.signedIn) {
+    async (opts: AiRunOptions, resumeExisting = false) => {
+      if (!image || phase === 'running' || abortRef.current) return;
+      const existing = resumeExisting ? pendingAiJobRef.current : null;
+      if (resumeExisting && (!existing || existing.generation !== generation.current)) return;
+      if (!resumeExisting && pendingAiJobRef.current) return;
+      if (existing && !aiStatus?.signedIn) {
         setShowAiSignIn(true);
-        say(
-          `Sign in with Google to get ${formatCredits(aiStatus.signupCredits)} free, or switch to Manual (Free).`,
-        );
+        say(t.uxSignInPreserve);
         return;
       }
+      if (!existing) {
+        if (!aiRightsConfirmed) {
+          say('Confirm your rights to this photo and permission from the people shown before using cloud AI.');
+          return;
+        }
 
-      if (aiStatus.globalLimited) {
-        say('Daily AI capacity has been reached. Try again tomorrow, or use Manual (Free).');
-        return;
+        if (aiStatusFailed || !aiStatus?.configured) {
+          say('Cloud AI is not enabled yet. Switch to Manual (Free) to repair on-device right now.');
+          return;
+        }
+
+        if (!aiStatus.signedIn) {
+          setShowAiSignIn(true);
+          say(
+            `Sign in with Google to get ${formatCredits(aiStatus.signupCredits)} free, or switch to Manual (Free).`,
+          );
+          return;
+        }
+
+        if (aiStatus.globalLimited) {
+          say('Daily AI capacity has been reached. Try again tomorrow, or use Manual (Free).');
+          return;
+        }
+
+        if (aiStatus.balance < opts.requiredCredits) {
+          setInsufficientNotice({
+            required: opts.requiredCredits,
+            balance: aiStatus.balance,
+            actionLabel: opts.actionLabel,
+          });
+          say(
+            `${opts.actionLabel} needs ${formatCredits(opts.requiredCredits)} (${formatCredits(aiStatus.balance)} left).`,
+          );
+          return;
+        }
       }
-
-      if (aiStatus.balance < opts.requiredCredits) {
-        setInsufficientNotice({
-          required: opts.requiredCredits,
-          balance: aiStatus.balance,
-          actionLabel: opts.actionLabel,
-        });
-        say(
-          `${opts.actionLabel} needs ${formatCredits(opts.requiredCredits)} (${formatCredits(aiStatus.balance)} left).`,
-        );
-        return;
+      const source = repairedCanvas ?? image;
+      // A standalone upscale is a separate paid action. The first click
+      // only opens the confirmation; no history, tracking or API call occurs.
+      if (!existing && opts.mode === 'ai_upscale') {
+        if (!opts.confirmedUpscale) {
+          const dialog = upscaleDialogRef.current;
+          if (!dialog || dialog.open) return;
+          pendingUpscaleRef.current = { generation: generation.current, source, credits: opts.requiredCredits };
+          dialog.showModal();
+          return;
+        }
+        const pending = pendingUpscaleRef.current;
+        pendingUpscaleRef.current = null;
+        if (!pending || pending.generation !== generation.current || pending.source !== source || pending.credits !== opts.requiredCredits) return;
       }
-
       const id = generation.current;
       const startedAt = Date.now();
-      const source = repairedCanvas ?? image;
+      const previousUndo = undoStackRef.current;
       const previousRedo = redoStackRef.current;
-      trackEvent('task_start', { mode: opts.mode, tier: opts.tier ?? 'upscale' });
+      if (!existing) trackEvent('task_start', { mode: opts.mode, tier: opts.tier ?? 'upscale' });
       pushUndoSnapshot();
       const controller = new AbortController();
       abortRef.current = controller;
+      let jobId = existing?.jobId ?? '';
+      let submitted = Boolean(existing);
+      cloudDispatchedRef.current = submitted;
+      setCloudDispatched(submitted);
 
       setShowAiSignIn(false);
-      setLastAiJobId(null);
+      if (!existing) setLastAiJobId(null);
       setInsufficientNotice(null);
       setPhase('running');
       setRunMode(opts.mode);
       setProHdStage('queued');
       setProgress(0.08);
       setProgressLabel(
-        opts.mode === 'ai_upscale' ? 'Preparing image for HD Upscale…' : 'Preparing image for AI…',
+        existing ? t.uxResumeChecking : opts.mode === 'ai_upscale' ? 'Preparing image for HD Upscale…' : 'Preparing image for AI…',
       );
-      say(`Preparing image for ${opts.actionLabel}…`);
+      say(existing ? t.uxResumeChecking : `Preparing image for ${opts.actionLabel}…`);
+      showCanvasOnMobile();
 
       try {
-        await paintFirst();
-        if (id !== generation.current) return;
-        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (!existing) {
+          await paintFirst();
+          if (id !== generation.current) return;
+          if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
 
-        const imageDataUrl = prepareAiImageDataUrl(source, opts.maxSide);
-        if (id !== generation.current) return;
-        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+          const imageDataUrl = prepareAiImageDataUrl(source, opts.maxSide);
+          if (id !== generation.current) return;
+          if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
 
-        setProgress(0.16);
-        setProgressLabel('Checking image safety…');
+          setProgress(0.16);
+          setProgressLabel('Checking image safety…');
 
-        const payloadBody = opts.tier ? { imageDataUrl, tier: opts.tier, rightsConfirmed: aiRightsConfirmed } : { imageDataUrl, rightsConfirmed: aiRightsConfirmed };
-        const submitRes = await fetch(opts.endpoint, {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', accept: 'application/json' },
-          body: JSON.stringify(payloadBody),
-          signal: controller.signal,
-        });
+          const payloadBody = opts.tier ? { imageDataUrl, tier: opts.tier, rightsConfirmed: aiRightsConfirmed } : { imageDataUrl, rightsConfirmed: aiRightsConfirmed };
+          // The provider has no server-side cancellation contract. Once sent,
+          // do not present a Cancel button that would only abandon the browser.
+          submitted = true;
+          cloudDispatchedRef.current = true;
+          setCloudDispatched(true);
+          const submitRes = await fetch(opts.endpoint, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify(payloadBody),
+            signal: controller.signal,
+          });
 
-        const submitData = (await submitRes.json().catch(() => ({}))) as {
-          jobId?: string;
-          status?: string;
-          stage?: string;
-          balance?: number;
-          required?: number;
-          error?: string;
-          globalLimited?: boolean;
-        };
+          const submitData = (await submitRes.json().catch(() => ({}))) as {
+            jobId?: string;
+            status?: string;
+            stage?: string;
+            balance?: number;
+            required?: number;
+            error?: string;
+            globalLimited?: boolean;
+            refunded?: boolean;
+          };
 
-        if (!submitRes.ok || !submitData.jobId) {
-          if (typeof submitData.jobId === 'string') setLastAiJobId(submitData.jobId);
+          if (!submitRes.ok || !submitData.jobId) {
+            // A gateway can return JSON as well as HTML after a request has
+            // already reached the server. Only recognized rejections or a
+            // confirmed refund justify a normal retry message.
+            const knownRejection = [
+              'invalid_tier', 'invalid_request', 'invalid_image', 'image_too_large',
+              'unsupported_media_type', 'rights_confirmation_required',
+              'sign_in_required', 'ai_access_restricted', 'insufficient_credits',
+              'daily_limit_reached', 'content_policy_violation', 'unsupported_safety_image',
+              'safety_capacity_reached',
+            ].includes(submitData.error ?? '');
+            if (!submitRes.ok && (
+              submitData.refunded === true ||
+              (submitRes.status >= 400 && submitRes.status < 500 && knownRejection) ||
+              (submitRes.status === 503 && !submitData.jobId &&
+                (submitData.error === 'ai_not_configured' || submitData.error === 'safety_unavailable'))
+            )) submitted = false;
+            if (typeof submitData.jobId === 'string') setLastAiJobId(submitData.jobId);
+            if (typeof submitData.balance === 'number') {
+              setAiStatus((prev) => (prev ? { ...prev, balance: submitData.balance! } : prev));
+            }
+            if (submitData.error === 'content_policy_violation') {
+              void fetchAiStatus();
+              throw new Error('This request could not pass our content safety checks. No AI result was released. See our Acceptable Use Policy.');
+            }
+            if (submitData.error === 'ai_access_restricted') {
+              throw new Error('Cloud AI access is restricted for this account. Contact support if you believe this is a mistake.');
+            }
+            if (submitData.error === 'rights_confirmation_required') {
+              throw new Error('Please confirm that you have permission to edit this image.');
+            }
+            if (submitData.error === 'unsupported_safety_image') {
+              void fetchAiStatus();
+              throw new Error('This image format or size cannot be checked by cloud AI. Try an eligible photo or use local manual editing.');
+            }
+            if (submitData.error === 'safety_unavailable') {
+              void fetchAiStatus();
+              throw new Error('Image safety checks are temporarily unavailable. No unchecked image will be processed. Please retry later.');
+            }
+            if (submitRes.status === 401) {
+              setShowAiSignIn(true);
+              void fetchAiStatus();
+              throw new Error('Please sign in with Google to use AI watermark removal and HD upscale.');
+            }
+            if (submitRes.status === 402 || submitData.error === 'insufficient_credits') {
+              const nextBal = typeof submitData.balance === 'number' ? submitData.balance : aiStatus?.balance ?? 0;
+              const req = typeof submitData.required === 'number' ? submitData.required : opts.requiredCredits;
+              setAiStatus((prev) => (prev ? { ...prev, balance: nextBal } : prev));
+              setInsufficientNotice({ required: req, balance: nextBal, actionLabel: opts.actionLabel });
+              throw new Error(
+                `${opts.actionLabel} needs ${formatCredits(req)}, and you have ${formatCredits(nextBal)} left.`,
+              );
+            }
+            if (submitRes.status === 503 && submitData.error === 'ai_not_configured') {
+              void fetchAiStatus();
+              throw new Error('Cloud AI tools are not enabled yet. Manual (Free) is ready right now.');
+            }
+            if (submitRes.status === 429) {
+              void fetchAiStatus();
+              throw new Error('Daily AI capacity reached. Try again tomorrow or use Manual (Free).');
+            }
+            if (submitRes.status === 413) {
+              throw new Error('Image is too large for AI upload. Try a smaller photo or Manual (Free).');
+            }
+            throw new Error(`Could not start ${opts.actionLabel} right now. Please retry or use Manual (Free).`);
+          }
+
           if (typeof submitData.balance === 'number') {
             setAiStatus((prev) => (prev ? { ...prev, balance: submitData.balance! } : prev));
           }
-          if (submitData.error === 'content_policy_violation') {
-            void fetchAiStatus();
-            throw new Error('This request could not pass our content safety checks. No AI result was released. See our Acceptable Use Policy.');
-          }
-          if (submitData.error === 'ai_access_restricted') {
-            throw new Error('Cloud AI access is restricted for this account. Contact support if you believe this is a mistake.');
-          }
-          if (submitData.error === 'rights_confirmation_required') {
-            throw new Error('Please confirm that you have permission to edit this image.');
-          }
-          if (submitData.error === 'unsupported_safety_image') {
-            void fetchAiStatus();
-            throw new Error('This image format or size cannot be checked by cloud AI. Try an eligible photo or use local manual editing.');
-          }
-          if (submitData.error === 'safety_unavailable') {
-            void fetchAiStatus();
-            throw new Error('Image safety checks are temporarily unavailable. No unchecked image will be processed. Please retry later.');
-          }
-          if (submitRes.status === 401) {
-            setShowAiSignIn(true);
-            void fetchAiStatus();
-            throw new Error('Please sign in with Google to use AI watermark removal and HD upscale.');
-          }
-          if (submitRes.status === 402 || submitData.error === 'insufficient_credits') {
-            const nextBal = typeof submitData.balance === 'number' ? submitData.balance : aiStatus.balance;
-            const req = typeof submitData.required === 'number' ? submitData.required : opts.requiredCredits;
-            setAiStatus((prev) => (prev ? { ...prev, balance: nextBal } : prev));
-            setInsufficientNotice({ required: req, balance: nextBal, actionLabel: opts.actionLabel });
-            throw new Error(
-              `${opts.actionLabel} needs ${formatCredits(req)}, and you have ${formatCredits(nextBal)} left.`,
-            );
-          }
-          if (submitRes.status === 503 && submitData.error === 'ai_not_configured') {
-            void fetchAiStatus();
-            throw new Error('Cloud AI tools are not enabled yet. Manual (Free) is ready right now.');
-          }
-          if (submitRes.status === 429) {
-            void fetchAiStatus();
-            throw new Error('Daily AI capacity reached. Try again tomorrow or use Manual (Free).');
-          }
-          if (submitRes.status === 413) {
-            throw new Error('Image is too large for AI upload. Try a smaller photo or Manual (Free).');
-          }
-          throw new Error(`Could not start ${opts.actionLabel} right now. Please retry or use Manual (Free).`);
-        }
 
-        if (typeof submitData.balance === 'number') {
-          setAiStatus((prev) => (prev ? { ...prev, balance: submitData.balance! } : prev));
+          jobId = submitData.jobId;
+          setLastAiJobId(jobId);
+          setPendingJob({ jobId, generation: id, options: opts });
         }
-
-        const jobId = submitData.jobId;
-        setLastAiJobId(jobId);
         let progressVal = 0.22;
         setProgress(progressVal);
-        setProgressLabel('Queued…');
-        say(`Queued for ${opts.actionLabel}…`);
+        setProgressLabel(existing ? t.uxResumeChecking : 'Queued…');
+        say(existing ? t.uxResumeChecking : `Queued for ${opts.actionLabel}…`);
 
         let transientErrors = 0;
         let completedImageUrl = '';
@@ -894,12 +1013,19 @@ export default function Editor({
           if (id !== generation.current) return;
           if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
 
-          const pollRes = await fetch(`/api/ai/jobs/${encodeURIComponent(jobId)}`, {
-            credentials: 'same-origin',
-            headers: { accept: 'application/json' },
-            cache: 'no-store',
-            signal: controller.signal,
-          });
+          let pollRes: Response;
+          try {
+            pollRes = await fetch(`/api/ai/jobs/${encodeURIComponent(jobId)}`, {
+              credentials: 'same-origin',
+              headers: { accept: 'application/json' },
+              cache: 'no-store',
+              signal: controller.signal,
+            });
+          } catch (error) {
+            if (controller.signal.aborted || transientErrors >= 3) throw error;
+            transientErrors += 1;
+            continue;
+          }
 
           const pollData = (await pollRes.json().catch(() => ({}))) as {
             status?: string;
@@ -936,6 +1062,8 @@ export default function Editor({
           }
 
           if (status === 'FAILED' || status === 'CANCELLED') {
+            setPendingJob(null);
+            submitted = false;
             void fetchAiStatus();
             if (pollData.error === 'content_policy_violation') {
               throw new Error('The AI result did not pass our content safety checks and was withheld. Check your credit balance.');
@@ -1006,6 +1134,9 @@ export default function Editor({
 
         abortRef.current = null;
         setRunMode(null);
+        setPendingJob(null);
+        cloudDispatchedRef.current = false;
+        setCloudDispatched(false);
         maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
         const nextCount = stateRef.current.repairCount + 1;
         stateRef.current.repairedCanvas = nextCanvas;
@@ -1044,9 +1175,17 @@ export default function Editor({
         if (id !== generation.current) return;
         abortRef.current = null;
         setRunMode(null);
-        commitHistory(undoStackRef.current.slice(0, -1), previousRedo);
+        cloudDispatchedRef.current = false;
+        setCloudDispatched(false);
+        commitHistory(previousUndo, previousRedo);
         setPhase(repairedCanvas ? 'success' : 'ready');
-        if (err instanceof DOMException && err.name === 'AbortError') {
+        if (jobId && pendingAiJobRef.current?.jobId === jobId) {
+          say(t.uxPendingDescription);
+          void fetchAiStatus();
+        } else if (!jobId && submitted) {
+          say(t.uxUnknownSubmission);
+          void fetchAiStatus();
+        } else if (err instanceof DOMException && err.name === 'AbortError') {
           say(`${opts.actionLabel} cancelled.`);
           void fetchAiStatus();
         } else if (err instanceof Error && err.message) {
@@ -1056,7 +1195,7 @@ export default function Editor({
         }
       }
     },
-    [image, phase, aiStatus, aiRightsConfirmed, repairedCanvas, pushUndoSnapshot, commitHistory, fetchAiStatus],
+    [image, phase, aiStatus, aiStatusFailed, aiRightsConfirmed, repairedCanvas, pushUndoSnapshot, commitHistory, fetchAiStatus, setPendingJob, showCanvasOnMobile, t],
   );
 
   const handleAiAutoRemove = useCallback(() => {
@@ -1085,7 +1224,7 @@ export default function Editor({
     }
   }, [aiTier, aiStatus, runAiTask]);
 
-  const handleAiUpscale = useCallback(() => {
+  const requestAiUpscale = useCallback((confirmedUpscale = false) => {
     const upscaleCost = aiStatus?.tiers.upscale.credits ?? 1;
     void runAiTask({
       mode: 'ai_upscale',
@@ -1094,12 +1233,33 @@ export default function Editor({
       requiredCredits: upscaleCost,
       actionLabel: 'HD Upscale',
       preserveHdDimensions: true,
+      confirmedUpscale,
     });
   }, [aiStatus, runAiTask]);
 
+  const cancelUpscale = useCallback((focusRemove = false) => {
+    pendingUpscaleRef.current = null;
+    if (upscaleDialogRef.current?.open) upscaleDialogRef.current.close();
+    if (focusRemove) removeButtonRef.current?.focus();
+  }, []);
+
+  const confirmUpscale = useCallback(() => {
+    const dialog = upscaleDialogRef.current;
+    if (!dialog?.open || !pendingUpscaleRef.current) return;
+    // Closing immediately ensures even a rapid double-click can submit once.
+    dialog.close();
+    requestAiUpscale(true);
+  }, [requestAiUpscale]);
+
   const handleCancelRepair = useCallback(() => {
+    if (cloudDispatchedRef.current) return;
     abortRef.current?.abort();
   }, []);
+
+  const resumePendingJob = useCallback(() => {
+    const job = pendingAiJobRef.current;
+    if (job) void runAiTask(job.options, true);
+  }, [runAiTask]);
 
   const handleFormatChange = (next: ExportFormat) => {
     setExportFormat(next);
@@ -1186,9 +1346,9 @@ export default function Editor({
   const isAiRemoving = isRunning && (runMode === 'ai_standard' || runMode === 'ai_pro_hd');
   const isAiUpscaling = isRunning && runMode === 'ai_upscale';
   const isLocalRunning = isRunning && runMode === 'local';
-  const canUndo = undoStack.length > 0 && !isRunning;
-  const canRedo = redoStack.length > 0 && !isRunning;
-  const canReset = (Boolean(repairedCanvas) || selectedPixels > 0) && !isRunning;
+  const canUndo = undoStack.length > 0 && !isRunning && !pendingAiJob;
+  const canRedo = redoStack.length > 0 && !isRunning && !pendingAiJob;
+  const canReset = (Boolean(repairedCanvas) || selectedPixels > 0) && !isRunning && !pendingAiJob;
 
   const outputW = repairedCanvas ? repairedCanvas.width : image?.naturalWidth ?? 0;
   const outputH = repairedCanvas ? repairedCanvas.height : image?.naturalHeight ?? 0;
@@ -1209,7 +1369,7 @@ export default function Editor({
   const selectedTierCost = aiTier === 'pro_hd' ? proCost : standardCost;
   const aiGlobalLimited = Boolean(aiStatus?.globalLimited);
 
-  const aiControlsLocked = isRunning || !aiStatus || !aiConfigured || aiGlobalLimited || !aiRightsConfirmed;
+  const aiControlsLocked = isRunning || Boolean(pendingAiJob) || !aiStatus || aiStatusFailed || !aiConfigured || aiGlobalLimited || !aiRightsConfirmed;
   const showLowCreditBanner =
     aiConfigured &&
     aiSignedIn &&
@@ -1255,6 +1415,38 @@ export default function Editor({
           if (f) void loadPhoto(f);
         }}
       />
+
+      <dialog
+        ref={upscaleDialogRef}
+        className="hd-upscale-dialog"
+        data-ai-upscale-confirmation=""
+        aria-labelledby="hd-upscale-dialog-title"
+        aria-describedby="hd-upscale-dialog-description"
+        onCancel={() => { pendingUpscaleRef.current = null; }}
+        onClose={() => { if (!upscaleDialogRef.current?.open) pendingUpscaleRef.current = null; }}
+      >
+        <div className="hd-upscale-dialog-body" data-upscale-original={String(!repairedCanvas)}>
+          <div className="hd-upscale-dialog-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+          </div>
+          <h2 id="hd-upscale-dialog-title">{repairedCanvas ? t.hdUpscaleTitle : t.hdUpscaleOriginalTitle}</h2>
+          <div id="hd-upscale-dialog-description" className="hd-upscale-dialog-copy">
+            <p>{t.hdUpscaleDescription}</p>
+            {!repairedCanvas && <p className="hd-upscale-original-note">{t.hdUpscaleOriginalNote}</p>}
+          </div>
+          <p className="hd-upscale-credit-cost">{formatMessage(t.hdUpscaleCreditCost, { count: formatNumber(upscaleCost, language) })}</p>
+          <div className="hd-upscale-dialog-actions">
+            <button type="button" className="ai-cta" data-ai-upscale-cancel="" autoFocus onClick={() => cancelUpscale(!repairedCanvas)}>
+              {repairedCanvas ? t.hdUpscaleCancel : t.hdUpscaleRemoveFirst}
+            </button>
+            <button type="button" className="studio-secondary-btn" data-ai-upscale-accept="" onClick={confirmUpscale}>
+              {t.hdUpscaleConfirm}
+            </button>
+          </div>
+        </div>
+      </dialog>
 
       {/* ===== PAYMENT SUCCESS RETURN BANNER ===== */}
       {paymentBanner && (
@@ -1399,7 +1591,7 @@ export default function Editor({
               <button
                 type="button"
                 className="studio-ghost-btn"
-                disabled={isRunning}
+                disabled={isRunning || Boolean(pendingAiJob)}
                 onClick={() => void loadPhoto()}
               >
                 ← New photo
@@ -1407,7 +1599,7 @@ export default function Editor({
               <button
                 type="button"
                 className="studio-ghost-btn"
-                disabled={isRunning}
+                disabled={isRunning || Boolean(pendingAiJob)}
                 onClick={triggerFilePicker}
               >
                 Replace
@@ -1443,6 +1635,8 @@ export default function Editor({
               ) : !aiSignedIn ? (
                 <a
                   href={googleSignInHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="studio-credits-cta"
                   data-ai-google-signin=""
                   data-ai-credits-badge=""
@@ -1459,6 +1653,8 @@ export default function Editor({
                   </span>
                   <a
                     href="/pricing/"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="studio-topup-link"
                     onClick={() => trackEvent('upgrade_click', { source: 'studio_topbar' })}
                   >
@@ -1469,10 +1665,37 @@ export default function Editor({
             </div>
           </div>
 
+          {pendingAiJob && !isRunning && (
+            <div className="studio-task-recovery" role="status" data-ai-task-recovery="">
+              <div>
+                <strong>{t.uxPendingTitle}</strong>
+                <p>{t.uxPendingDescription}</p>
+              </div>
+              <div className="studio-recovery-actions">
+                {aiSignedIn ? (
+                  <button type="button" className="ai-cta" data-ai-resume="" onClick={resumePendingJob}>{t.uxResumeJob}</button>
+                ) : (
+                  <a className="studio-credits-cta" href={googleSignInHref} target="_blank" rel="noopener noreferrer">{t.uxSignInPreserve}</a>
+                )}
+                <button type="button" className="studio-secondary-btn" onClick={() => {
+                  if (!window.confirm(t.uxDismissWarning)) return;
+                  setPendingJob(null);
+                  say(t.uxDismissed);
+                }}>{t.uxDismissJob}</button>
+              </div>
+            </div>
+          )}
+          <div className="studio-mobile-actions">
+            <button type="button" className="studio-secondary-btn" onClick={showTools}>{t.uxEditingTools} ↓</button>
+            {repairedCanvas && !isRunning && (
+              <button type="button" className="ai-cta" onClick={() => void handleDownload()}>{t.uxDownloadResult}</button>
+            )}
+          </div>
+
           {/* Two-Column Desktop Split: Canvas Left (~70%) + Fixed Sidebar Right (340px) */}
           <div className="studio-split">
             {/* LEFT: Main Canvas with Seamless Integrated Top Controls */}
-            <div className="studio-canvas-col">
+            <div ref={canvasColRef} className="studio-canvas-col">
               <EditorCanvas
                 originalImage={image}
                 repairedCanvas={repairedCanvas}
@@ -1486,8 +1709,11 @@ export default function Editor({
                 compare={compare}
                 holdingOriginal={holdingOriginal}
                 locked={isRunning}
+                selectionLocked={Boolean(pendingAiJob)}
                 progress={progress}
                 progressLabel={progressLabel}
+                canCancel={!cloudDispatched}
+                cloudWaitMessage={t.uxCloudWait}
                 stageNotice={stageNotice}
                 topControls={
                   <div
@@ -1628,7 +1854,7 @@ export default function Editor({
             </div>
 
             {/* RIGHT: Fixed 340px Control Sidebar */}
-            <aside className="studio-sidebar" aria-label="Watermark removal controls">
+            <aside ref={sidebarRef} tabIndex={-1} className="studio-sidebar" aria-label="Watermark removal controls">
               {/* Two-Tab Segmented Switcher */}
               <div className="studio-tabs" role="tablist" aria-label="Removal mode">
                 <button
@@ -1656,6 +1882,7 @@ export default function Editor({
                 </button>
               </div>
 
+              {!(pendingAiJob && !isRunning) && <div className="studio-feedback" role="status" aria-live="polite">{message}</div>}
               <div className="studio-panel-body">
                 {/* TAB 1: AI AUTO */}
                 {activeTab === 'ai' && (
@@ -1667,6 +1894,21 @@ export default function Editor({
                     data-ai-auto-panel=""
                     data-ai-configured={String(aiConfigured)}
                   >
+                    {aiStatusFailed ? (
+                      <div className="studio-ai-prerequisite" role="status">
+                        <p>{t.uxStatusUnavailable}</p>
+                        <button type="button" className="quiet" onClick={() => void fetchAiStatus()}>{t.uxRetryStatus}</button>
+                      </div>
+                    ) : aiStatus && !aiConfigured ? (
+                      <p className="studio-ai-prerequisite">{t.uxAiUnavailable}</p>
+                    ) : aiGlobalLimited ? (
+                      <p className="studio-ai-prerequisite">{t.uxAiCapacity}</p>
+                    ) : aiStatus && !aiSignedIn ? (
+                      <div className="studio-ai-prerequisite">
+                        <a className="studio-credits-cta" href={googleSignInHref} target="_blank" rel="noopener noreferrer">{t.uxSignInPreserve}</a>
+                        <p>{t.uxSignInNote}</p>
+                      </div>
+                    ) : null}
                     <div
                       className="ai-tier-stack"
                       role="radiogroup"
@@ -1734,10 +1976,14 @@ export default function Editor({
                       </p>
                     </div>
 
+                    {!aiRightsConfirmed && aiConfigured && !isRunning && (
+                      <p className="studio-ai-rights-hint">{t.uxConfirmRights}</p>
+                    )}
                     <div className="studio-cta-stack">
                       <button
                         type="button"
                         className="ai-cta studio-full-btn"
+                        ref={removeButtonRef}
                         data-ai-auto-remove=""
                         disabled={aiControlsLocked}
                         onClick={handleAiAutoRemove}
@@ -1767,8 +2013,10 @@ export default function Editor({
                         className="ai-upscale-cta studio-full-btn"
                         data-ai-upscale=""
                         disabled={aiControlsLocked}
-                        onClick={handleAiUpscale}
-                        title="Upscale the current image to crisp HD resolution"
+                        onClick={() => requestAiUpscale()}
+                        aria-haspopup="dialog"
+                        aria-describedby="hd-upscale-hint"
+                        title={t.hdUpscaleHint}
                       >
                         <svg
                           width="15"
@@ -1787,6 +2035,7 @@ export default function Editor({
                             : `HD Upscale (${formatCredits(upscaleCost)})`}
                         </span>
                       </button>
+                      <p className="hd-upscale-hint" id="hd-upscale-hint">{t.hdUpscaleHint}</p>
                     </div>
 
                     {runMode === 'ai_pro_hd' && isRunning && (
@@ -1820,7 +2069,7 @@ export default function Editor({
                           Need zero uploads? Switch to <strong>Manual (Free)</strong>.
                         </p>
                         <div className="studio-inline-actions">
-                          <a href={googleSignInHref} className="ai-signin-link" data-ai-google-signin="">
+                          <a href={googleSignInHref} target="_blank" rel="noopener noreferrer" className="ai-signin-link" data-ai-google-signin="">
                             Sign in with Google
                           </a>
                           <button
@@ -1851,6 +2100,8 @@ export default function Editor({
                         <div className="studio-inline-actions">
                           <a
                             href="/pricing/"
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="ai-signin-link"
                             onClick={() => trackEvent('upgrade_click', { source: 'low_credits_banner' })}
                           >
@@ -1902,7 +2153,7 @@ export default function Editor({
                         type="button"
                         className={`manual-tool-card ${tool === 'brush' ? 'is-active' : ''}`}
                         aria-pressed={tool === 'brush'}
-                        disabled={isRunning}
+                        disabled={isRunning || Boolean(pendingAiJob)}
                         onClick={() => selectTool('brush')}
                         title="Brush tool (B) — paint over a watermark"
                       >
@@ -1917,7 +2168,7 @@ export default function Editor({
                         type="button"
                         className={`manual-tool-card ${tool === 'eraser' ? 'is-active' : ''}`}
                         aria-pressed={tool === 'eraser'}
-                        disabled={isRunning}
+                        disabled={isRunning || Boolean(pendingAiJob)}
                         onClick={() => selectTool('eraser')}
                         title="Erase mask (E) — remove painted or boxed selection areas"
                       >
@@ -1933,7 +2184,7 @@ export default function Editor({
                         type="button"
                         className={`manual-tool-card ${tool === 'rect' ? 'is-active' : ''}`}
                         aria-pressed={tool === 'rect'}
-                        disabled={isRunning}
+                        disabled={isRunning || Boolean(pendingAiJob)}
                         onClick={() => selectTool('rect')}
                         title="Rectangle selection (R) — box a logo or stamp"
                       >
@@ -1965,7 +2216,7 @@ export default function Editor({
                           max={80}
                           step={1}
                           value={brushSize}
-                          disabled={isRunning}
+                          disabled={isRunning || Boolean(pendingAiJob)}
                           aria-label={tool === 'eraser' ? 'Eraser size in pixels' : 'Brush size in pixels'}
                           onChange={(e) => setBrushSize(Number(e.target.value))}
                         />
@@ -1981,7 +2232,7 @@ export default function Editor({
                       <button
                         type="button"
                         className="studio-clear-btn"
-                        disabled={selectedPixels === 0 || isRunning}
+                        disabled={selectedPixels === 0 || isRunning || Boolean(pendingAiJob)}
                         onClick={handleClearSelection}
                       >
                         Clear selection
@@ -1992,7 +2243,7 @@ export default function Editor({
                       type="button"
                       className="primary-cta studio-full-btn"
                       data-manual-repair=""
-                      disabled={selectedPixels === 0 || isRunning}
+                      disabled={selectedPixels === 0 || isRunning || Boolean(pendingAiJob)}
                       onClick={() => void handleRepair()}
                     >
                       {isLocalRunning
@@ -2063,9 +2314,6 @@ export default function Editor({
                   <span>Download Photo ({exportFormat.toUpperCase()})</span>
                 </button>
 
-                <p role="status" className="studio-status-line">
-                  {message}
-                </p>
               </div>
             </aside>
           </div>

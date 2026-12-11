@@ -2305,3 +2305,182 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Standalone HD Upscale is a separate paid action. */
+.repair-site .hd-upscale-hint {
+  margin: -1px 0 0;
+  color: var(--text-muted);
+  font-size: .77rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.repair-site .hd-upscale-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 22px 60px rgba(15, 42, 35, .25);
+  overflow: auto;
+}
+
+.repair-site .hd-upscale-dialog::backdrop {
+  background: rgba(17, 36, 31, .46);
+}
+
+.repair-site .hd-upscale-dialog-body {
+  display: grid;
+  gap: 12px;
+  padding: clamp(20px, 5vw, 28px);
+}
+
+.repair-site .hd-upscale-dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.repair-site .hd-upscale-dialog h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.28;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+
+.repair-site .hd-upscale-dialog-copy {
+  display: grid;
+  gap: 9px;
+  color: var(--text-muted);
+  font-size: .91rem;
+  line-height: 1.55;
+}
+
+.repair-site .hd-upscale-dialog-copy p,
+.repair-site .hd-upscale-credit-cost {
+  margin: 0;
+}
+
+.repair-site .hd-upscale-original-note {
+  border-radius: 9px;
+  border: 1px solid #ebd9a6;
+  background: #fff8e6;
+  color: #654711;
+  padding: 10px 12px;
+}
+
+.repair-site .hd-upscale-credit-cost {
+  align-self: start;
+  font-size: .88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.repair-site .hd-upscale-dialog-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 4px;
+}
+
+.repair-site .hd-upscale-dialog-actions button {
+  min-height: 44px;
+  padding: 10px 12px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+@media (max-width: 440px) {
+  .repair-site .hd-upscale-dialog-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Contextual next steps and recovery keep the action near the photo. */
+.repair-site .studio-feedback {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: .83rem;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.repair-site .studio-ai-prerequisite {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  color: var(--text);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: .83rem;
+  line-height: 1.4;
+}
+.repair-site .studio-ai-prerequisite p { margin: 0; }
+.repair-site .studio-ai-prerequisite a { justify-self: start; }
+.repair-site .studio-ai-prerequisite button { justify-self: start; }
+.repair-site .studio-ai-rights-hint {
+  margin: -6px 0 0;
+  color: #795114;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.repair-site .studio-task-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border: 1px solid #ddc992;
+  border-radius: 12px;
+  color: var(--text);
+  background: #fff8e6;
+}
+.repair-site .studio-task-recovery p { margin: 4px 0 0; font-size: .85rem; line-height: 1.45; }
+.repair-site .studio-recovery-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.repair-site .studio-mobile-actions { display: none; }
+.repair-site .editor-cloud-wait { margin: 6px 0 0; font-size: .78rem; color: var(--text-muted); line-height: 1.4; text-align: center; }
+.repair-site .studio-sidebar:focus { outline: none; }
+
+@media (max-width: 1024px) {
+  .repair-site .studio-workspace,
+  .repair-site .studio-sidebar { scroll-margin-block-start: 76px; }
+  .repair-site .studio-mobile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .repair-site .studio-mobile-actions button { flex: 1 1 140px; }
+}
+@media (max-width: 640px) {
+  .repair-site .editor-stage { height: clamp(260px, 40vh, 350px); }
+  .repair-site .studio-task-recovery { flex-direction: column; align-items: stretch; }
+  .repair-site .studio-recovery-actions > * { flex: 1 1 145px; }
+  /* Keep the signed-in header and account menu inside the narrow viewport. */
+  .repair-site .header-actions [data-shipsite-account="signed-in"] > button {
+    padding: 3px !important;
+    min-height: 34px !important;
+  }
+  .repair-site .header-actions [data-shipsite-account="signed-in"] > button > span:last-child {
+    display: none;
+  }
+  .repair-site .header-actions [data-shipsite-account="signed-in"] > button > span:first-child {
+    width: 28px !important;
+    height: 28px !important;
+  }
+}
