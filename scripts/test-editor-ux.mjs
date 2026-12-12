@@ -633,7 +633,15 @@ try{
      const launcher=page.getByRole('button',{name:'Analytics preferences'});
      await launcher.click();
      const bounds=await page.locator('#analytics-options').boundingBox();
-     assert.ok(bounds.x>=0 && bounds.x+bounds.width<=391 && bounds.y>=0);
+     assert.ok(bounds.x>=0 && bounds.x+bounds.width<=390);
+     assert.equal(await launcher.evaluate(el=>!!el.closest('footer')),true);
+     for(const choice of await page.locator('#analytics-options button').all()){
+       const style=await choice.evaluate(el=>({height:el.getBoundingClientRect().height,border:getComputedStyle(el).borderTopWidth}));
+       assert.ok(style.height>=44 && parseFloat(style.border)>=1);
+     }
+     const policy=page.locator('#analytics-options a');
+     assert.equal(await policy.getAttribute('target'),'_blank');
+     assert.equal(await policy.getAttribute('rel'),'noopener noreferrer');
      await page.getByRole('button',{name:'Withdraw consent'}).click();
      await launcher.click();await page.getByRole('button',{name:'Accept analytics'}).click();
      gate.resolve();

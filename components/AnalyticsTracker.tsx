@@ -43,7 +43,7 @@ export function AnalyticsTracker() {
       <p>Help us count visits and use of editing tools. You can edit without sharing and change your choice here anytime.</p>
       <div><button type="button" disabled={preference === 'signal'} onClick={() => choose(true)}>Accept analytics</button>
         <button type="button" onClick={() => choose(false)}>{preference === 'allowed' ? 'Withdraw consent' : 'Reject analytics'}</button></div>
-      <a href="/privacy/#cookies">Privacy policy</a>
+      <a href="/privacy/#cookies" target="_blank" rel="noopener noreferrer">Privacy policy (opens in a new tab)</a>
     </section>}
   </div>;
 }

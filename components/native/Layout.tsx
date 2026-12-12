@@ -73,7 +73,6 @@ export function Layout({
 
   return (
     <div className={`repair-site ${wide ? 'is-wide' : ''}`}>
-      <AnalyticsTracker />
       <a href="#main" className="skip">
         Skip to content
       </a>
@@ -145,6 +144,7 @@ export function Layout({
               <a href="/terms/">Terms of Service</a>
               <a href="/refunds/">Refunds</a>
             </div>
+            <AnalyticsTracker />
           </div>
         </div>
         <div className="site-footer-bottom">

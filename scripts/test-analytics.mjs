@@ -67,7 +67,11 @@ test('exact HTTPS sources have finite labels and apply only to entry events', ()
   }
   for (const ref of ['http://chatgpt.com','https://chatgpt.com.example.invalid','https://copilot.com:1234',
     'https://user@claude.ai','https://www.google.com/'+'x'.repeat(2048)]) assert.equal(referralSource(ref),'unknown');
-  assert.deepEqual(campaignProps('?utm_source=chatgpt&utm_source=chatgpt'),{});
+  assert.deepEqual(campaignProps('?utm_source=chatgpt.com'),{utm_source:'chatgpt'});
+  for (const hint of ['chatgpt.com.evil','chatgpt.com/private','chatgpt.com&utm_source=chatgpt.com']) {
+    assert.deepEqual(campaignProps('?utm_source='+hint),{});
+  }
+  assert.equal(cleanEvent({event:'page_view',path:'/',props:{utm_source:'chatgpt.com'}}),null);
 });
 test('validated legacy metrics are dropped and contradictory combinations fail closed', () => {
   const check=(event,props)=>cleanEvent({event,path:'/',props});
@@ -82,6 +86,20 @@ test('validated legacy metrics are dropped and contradictory combinations fail c
     ['task_complete',{mode:'ai_standard',hdFallback:true}],['image_selected',{...selected.props,workspace:'batch',source:'paste'}],
     ['export_requested',{workspace:'batch',mode:'local',format:'png'}],['task_start',{mode:'local',selectedPixels:'10'}],
   ]) assert.equal(check(event,props),null);
+});
+test('repair failure combinations reflect actual preparation and terminal paths',()=>{
+  const accepts=(workspace,mode,reason)=>Boolean(cleanEvent({event:'repair_failed',path:'/',props:{workspace,mode,reason}}));
+  for(const workspace of ['single','batch']){
+    assert.ok(accepts(workspace,'local','local'));
+    for(const reason of ['cloud','expired','moderation'])assert.equal(accepts(workspace,'local',reason),false);
+  }
+  for(const mode of ['ai_standard','ai_pro_hd','ai_upscale']){
+    // Client-side preparation can fail before a cloud submission.
+    for(const reason of ['local','cloud','expired','moderation']){
+      assert.ok(accepts('single',mode,reason));
+      assert.equal(accepts('batch',mode,reason),false);
+    }
+  }
 });
 test('external allowlist constructs only six independent projections', async () => {
   const { plausibleEvent }=await import('../lib/analytics-external.mjs');
