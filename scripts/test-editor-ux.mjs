@@ -71,7 +71,7 @@ try{
     }
   },storage);
   const page=await ctx.newPage();
-  const result={page,ctx,posts:0,gets:0,imageGets:0,events:[],mirrors:[],external:0,errors:[],payloads:[]};
+  const result={page,ctx,analyticsChecks:0,posts:0,gets:0,imageGets:0,events:[],mirrors:[],external:0,errors:[],payloads:[]};
   page.on('pageerror',e=>result.errors.push(e.message));
   await ctx.route('**/*',async route=>{
    const u=new URL(route.request().url());
@@ -95,7 +95,11 @@ try{
      assert.equal(req.headers().cookie,undefined);
      assert.ok(production,'Preview must never request analytics');
      assert.equal(req.headers()['x-analytics-consent'],'allow-v1');
-     if(req.method()==='HEAD')return route.fulfill({status:204,headers:privacy==='http-only'?{}:{'X-Analytics-Consent':'allow-v1'}});
+     if(req.method()==='HEAD'){
+       result.analyticsChecks++;
+       if(privacy==='transient' && result.analyticsChecks===1)return route.abort();
+       return route.fulfill({status:204,headers:privacy==='http-only'?{}:{'X-Analytics-Consent':'allow-v1'}});
+     }
      const data=req.postDataJSON();
      assert.ok(!JSON.stringify(data).includes('fixture'));
      result.events.push(data);return route.fulfill({json:{ok:true},headers:externalEnabled?{'X-Analytics-Plausible':'enabled-v1'}:{}});}
@@ -580,6 +584,40 @@ try{
     }finally{await f.ctx.close();}
   });
  }
+ await check('Explicit HTTP denial silences later operations for this document only',async()=>{
+   const f=await fixture({privacy:'http-only',signedIn:false,openSample:false});
+   try{
+     const {page}=f;
+     const launcher=page.getByRole('button',{name:'Analytics preferences'});
+     await launcher.click();
+     if(production)await page.getByText(/Collection is off for this page/).waitFor();
+     await launcher.click();
+     await page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+     await expectMode(page,'manual-free');
+     for(const tab of ['ai-auto','manual-free','ai-auto'])await page.locator('#tab-'+tab).click();
+     await launcher.click();
+     await page.getByRole('button',{name:'Withdraw consent'}).click();
+     assert.equal(await page.evaluate(()=>localStorage.getItem('dwn.analytics.v1')),'deny-v1');
+     await launcher.click();await page.getByRole('button',{name:'Accept analytics'}).click();
+     await page.locator('#tab-manual-free').click();
+     await expectCount(()=>f.analyticsChecks,1);
+     assert.deepEqual(f.events,[]);assert.deepEqual(f.mirrors,[]);
+     await page.reload();
+     await expectCount(()=>f.analyticsChecks,2);
+   }finally{await f.ctx.close();}
+ });
+ await check('A failed permission request leaves the next action eligible',async()=>{
+   const f=await fixture({privacy:'transient',signedIn:false,openSample:false});
+   try{
+     await expectCount(()=>f.analyticsChecks,1);
+     await f.page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+     await expectMode(f.page,'manual-free');
+     await expectEvents(()=>f.events.map(e=>e.event),['image_selected']);
+     await f.page.locator('#tab-ai-auto').click();
+     await expectEvents(()=>f.events.map(e=>e.event),['image_selected','mode_selected']);
+     await expectCount(()=>f.analyticsChecks,3);
+   }finally{await f.ctx.close();}
+ });
  await check('External projection uses a local opt-in substitute only',async()=>{
    const f=await fixture({signedIn:false,externalEnabled:true,openSample:false});
    try{

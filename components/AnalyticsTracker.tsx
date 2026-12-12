@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { analyticsPreference, chooseAnalytics, invalidateAnalytics, trackEvent } from '../lib/analytics';
+import { analyticsPreference, analyticsStatusChange, chooseAnalytics, invalidateAnalytics, trackEvent } from '../lib/analytics';
 import { consentKey } from '../lib/analytics-policy.mjs';
 import './analytics-preferences.css';
 
@@ -17,10 +17,15 @@ export function AnalyticsTracker() {
     };
     sync();
     if (!entered.current) { entered.current = true; trackEvent('page_view', { entrance: true }); }
+    window.addEventListener(analyticsStatusChange, sync);
     window.addEventListener('storage', storage);
     const restore = (event: PageTransitionEvent) => { if (event.persisted) invalidateAnalytics(); sync(); };
     window.addEventListener('pageshow', restore);
-    return () => { window.removeEventListener('storage', storage); window.removeEventListener('pageshow', restore); };
+    return () => {
+      window.removeEventListener(analyticsStatusChange, sync);
+      window.removeEventListener('storage', storage);
+      window.removeEventListener('pageshow', restore);
+    };
   }, []);
 
   function close() { setOpen(false); launcher.current?.focus(); }
@@ -37,12 +42,13 @@ export function AnalyticsTracker() {
       onClick={() => { setPreference(analyticsPreference()); setOpen(!open); }}>Analytics preferences</button>
     {open && <section id="analytics-options" aria-label="Analytics preferences">
       <strong>Optional site analytics</strong>
-      <p role="status">{preference === 'allowed' ? 'Allowed on this browser.' :
+      <p role="status">{preference === 'page-off' ? 'Your saved choice allows analytics. Collection is off for this page.' :
+        preference === 'allowed' ? 'Your saved choice allows analytics. Browser privacy signals can override it.' :
         preference === 'signal' ? 'Off because your browser requests privacy.' :
         preference === 'unavailable' ? 'Off because your preference could not be stored.' : 'Off on this browser.'}</p>
       <p>Help us count visits and use of editing tools. You can edit without sharing and change your choice here anytime.</p>
       <div><button type="button" disabled={preference === 'signal'} onClick={() => choose(true)}>Accept analytics</button>
-        <button type="button" onClick={() => choose(false)}>{preference === 'allowed' ? 'Withdraw consent' : 'Reject analytics'}</button></div>
+        <button type="button" onClick={() => choose(false)}>{preference === 'allowed' || preference === 'page-off' ? 'Withdraw consent' : 'Reject analytics'}</button></div>
       <a href="/privacy/#cookies" target="_blank" rel="noopener noreferrer">Privacy policy (opens in a new tab)</a>
     </section>}
   </div>;
