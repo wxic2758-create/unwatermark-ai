@@ -1,0 +1,30 @@
+.analytics-preferences {
+  position: fixed;
+  left: max(.5rem, env(safe-area-inset-left));
+  bottom: max(.5rem, env(safe-area-inset-bottom));
+  z-index: 35;
+  color: #19332b;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+.analytics-preferences button {
+  cursor: pointer;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #678378;
+  border-radius: .45rem;
+  padding: .45rem .65rem;
+  font: inherit;
+}
+.analytics-preferences button:focus-visible, .analytics-preferences a:focus-visible { outline: 3px solid #167a57; outline-offset: 2px; }
+.analytics-preferences section {
+  position: absolute;
+  bottom: calc(100% + .4rem);
+  width: min(20rem, calc(100vw - 1.5rem));
+  background: #fff;
+  border: 1px solid #678378;
+  border-radius: .65rem;
+  padding: .85rem;
+  box-shadow: 0 4px 18px #16392c20;
+}
+.analytics-preferences section p { margin: .4rem 0; }
+.analytics-preferences section div { display: flex; flex-wrap: wrap; gap: .45rem; margin: .65rem 0; }

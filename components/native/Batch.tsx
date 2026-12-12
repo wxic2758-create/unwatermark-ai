@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { trackEvent } from '../../lib/analytics';
+import { captureAnalytics } from '../../lib/analytics';
 import { PhotoView } from './PhotoView';
 import { acceptPhotos, decodePhotoWithFormat, inpaintBoxAsync, mapBox, paintFirst, type Box } from './photo';
 
@@ -20,6 +20,7 @@ export default function Batch() {
   const approved = shots.filter((p) => p.approved).length;
 
   async function load(files: File[]) {
+    const report = captureAnalytics();
     const id = ++revision.current;
     setBusy(true);
     setReview(false);
@@ -38,7 +39,7 @@ export default function Batch() {
       }
       setShots(next);
       for (const format of formats) {
-        trackEvent('image_selected', { workspace: 'batch', source: 'picker', mode: 'local', format });
+        report('image_selected', { workspace: 'batch', source: 'picker', mode: 'local', format });
       }
       say('Mark the area to reuse across these photos.');
     } catch {
@@ -57,13 +58,14 @@ export default function Batch() {
   }
 
   async function render(list: Shot[], i: number) {
+    const report = captureAnalytics();
     const id = ++revision.current;
     at(i);
     show(null);
     split(100);
     setBusy(true);
     say('Repairing selected pixels…');
-    trackEvent('task_start', { workspace: 'batch', mode: 'local' });
+    report('task_start', { workspace: 'batch', mode: 'local' });
     await paintFirst();
     if (id !== revision.current) return;
     try {
@@ -77,11 +79,11 @@ export default function Batch() {
       });
       if (id !== revision.current) return;
       show(repaired);
-      trackEvent('task_complete', { workspace: 'batch', mode: 'local' });
+      report('task_complete', { workspace: 'batch', mode: 'local' });
       say('Inspect the repair. Drag to adjust the selection if needed.');
     } catch {
       if (id === revision.current) {
-        trackEvent('repair_failed', { workspace: 'batch', mode: 'local', reason: 'local' });
+        report('repair_failed', { workspace: 'batch', mode: 'local', reason: 'local' });
         say('No surrounding pixels available. Select a smaller area and try again.');
       }
     } finally {

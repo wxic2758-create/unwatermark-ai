@@ -9,10 +9,17 @@ function utcDate(date) {
   return value.getTime();
 }
 
-export function summarize(db, days, until, preEnd, postStart) {
-  if (![7, 28].includes(days)) throw Error('Window must be 7 or 28 complete UTC days');
-  const end = utcDate(until);
-  const start = end - days * 86400000;
+export function summarize(db, window, until, preEnd, postStart) {
+  const hours = new Map([['6h',6],['12h',12],['24h',24]]).get(window);
+  if (!hours && ![7,28].includes(Number(window))) throw Error('Choose 6h, 12h, 24h, 7 or 28');
+  let end;
+  if (hours) {
+    end = Date.parse(until);
+    if (!Number.isFinite(end) || new Date(end).toISOString() !== until) throw Error('Use an exact UTC ISO timestamp for hourly windows');
+  } else {
+    end = utcDate(until);
+  }
+  const start = end - (hours || Number(window) * 24) * 3600000;
   const pre = utcDate(preEnd), post = utcDate(postStart);
   if (post < pre || end > Date.now()) throw Error('Invalid rollout or incomplete UTC window');
   const epoch = end <= pre ? 'pre' : start >= post ? 'post' : null;
@@ -43,7 +50,9 @@ export function summarize(db, days, until, preEnd, postStart) {
     GROUP BY event,workspace,category,mode HAVING COUNT(*) >= 5 ORDER BY event,workspace,category,mode`;
   const from = new Date(start).toISOString(), to = new Date(end).toISOString();
   return { coverage: 'Retained rows only. The existing 24-hour retention prevents reconstruction of full 7/28-day counts from a current snapshot.',
-    fullWindowTotal: null, from, untilExclusive: to, epoch, provenance: 'Public event vocabulary; individual origin unverified. Release period inferred from receipt time.',
+    windowHours: hours || Number(window)*24,
+    missing: 'Unobserved activity, opt-outs, transport failures and expired rows cannot be counted. Absent cells are zero or suppressed (<5).',
+    fullWindowTotal: null, confirmedRevenue: null, signupRate: null, from, untilExclusive: to, epoch, provenance: 'Public event vocabulary; individual origin unverified. Release period inferred from receipt time.',
     minimumCell: 5, confirmedPurchases: null, confirmedRefunds: null, userConversionRate: null,
     counts: db.prepare(sql).all(from, to) };
 }
@@ -51,6 +60,6 @@ export function summarize(db, days, until, preEnd, postStart) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const [file, days, until, preEnd, postStart] = process.argv.slice(2);
   const db = new DatabaseSync(file, { readOnly: true });
-  try { console.log(JSON.stringify(summarize(db, Number(days), until, preEnd, postStart), null, 2)); }
+  try { console.log(JSON.stringify(summarize(db, days, until, preEnd, postStart), null, 2)); }
   finally { db.close(); }
 }

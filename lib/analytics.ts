@@ -1,44 +1,89 @@
 'use client';
 
-import { campaignProps, cleanEvent } from './analytics-policy.mjs';
-import config from './site-config.json';
+import { campaignProps, cleanEvent, consentHeader, consentKey, consentValue, productionOrigin, referralSource } from './analytics-policy.mjs';
+import { plausibleEvent } from './analytics-external.mjs';
 
 export type FunnelEventName = 'page_view' | 'image_selected' | 'mode_selected' | 'task_start' |
   'task_complete' | 'repair_failed' | 'export_requested' | 'export' | 'upgrade_click' | 'checkout';
-
 type EventProps = Record<string, string | number | boolean>;
+type Preference = 'allowed' | 'denied' | 'unset' | 'unavailable' | 'signal';
+const endpoint = '/api/_site/events';
+let generation = 0;
+let storageFailed = false;
+let pendingCheck: Promise<boolean> | undefined;
+let controller: AbortController | undefined;
 
-function post(url: string, body: unknown, contentType: string) {
+export function analyticsPreference(): Preference {
   try {
-    void fetch(url, {
-      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
-      redirect: 'error', headers: { 'Content-Type': contentType }, body: JSON.stringify(body),
-    }).catch(() => {});
-  } catch { /* Analytics is best effort, including synchronous transport failures. */ }
+    if (navigator.doNotTrack === '1' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return 'signal';
+    if (storageFailed) return 'unavailable';
+    const value = localStorage.getItem(consentKey);
+    return value === consentValue ? 'allowed' : value === 'deny-v1' ? 'denied' : 'unset';
+  } catch { return 'unavailable'; }
 }
 
-export function trackEvent(event: FunnelEventName, props: EventProps = {}): void {
-  try {
-    if (typeof window === 'undefined' || navigator.doNotTrack === '1' ||
-        (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return;
-    const clean = cleanEvent({
-      event, path: location.pathname, referrer: document.referrer,
-      props: event === 'page_view' ? { ...campaignProps(location.search), ...props } : props,
-    });
-    if (!clean) return;
-    post('/api/_site/events', clean, 'application/json');
+export function invalidateAnalytics() {
+  generation++;
+  controller?.abort();
+  controller = undefined;
+  pendingCheck = undefined;
+}
 
-    // Every route shares the interactive account menu. Keep automatic GA
-    // measurement and Clarity replay out of that document. The existing
-    // Plausible endpoint accepts explicit events without loading a DOM tracker.
-    const plausible = config.analyticsTags?.plausible;
-    if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production' || !plausible ||
-        location.origin !== 'https://' + plausible.domain || navigator.webdriver ||
-        localStorage.getItem('plausible_ignore') === 'true') return;
-    post(new URL('/api/event', plausible.src).href, {
-      name: event === 'page_view' ? 'pageview' : event, domain: plausible.domain,
-      url: location.origin + clean.path, props: clean.props,
-      ...(clean.referrer ? { referrer: 'https://' + clean.referrer } : {}),
-    }, 'text/plain');
-  } catch { /* Browser privacy controls can also deny access to storage. */ }
+export function chooseAnalytics(allow: boolean) {
+  invalidateAnalytics();
+  try {
+    localStorage.setItem(consentKey, allow ? consentValue : 'deny-v1');
+    storageFailed = false;
+  } catch {
+    storageFailed = true;
+    try { localStorage.removeItem(consentKey); } catch { /* Storage can be disabled. */ }
+  }
+}
+
+function allowed() {
+  return typeof window !== 'undefined' && process.env.NEXT_PUBLIC_BUILD_ENV === 'production' &&
+    location.origin === productionOrigin && analyticsPreference() === 'allowed';
+}
+
+// Hold this function for a decode, repair (including recovery), or export.
+// A later opt-in cannot authorize an operation started while collection was off.
+export function captureAnalytics() {
+  const epoch = generation;
+  const eligible = allowed();
+  return (event: FunnelEventName, props: EventProps = {}) => {
+    if (!eligible || epoch !== generation || !allowed()) return;
+    void deliver(event, props, epoch).catch(() => {});
+  };
+}
+
+async function deliver(event: FunnelEventName, props: EventProps, epoch: number) {
+  const clean = cleanEvent({
+    event, path: location.pathname,
+    ...(event === 'page_view' ? { referrer: referralSource(document.referrer) } : {}),
+    props: event === 'page_view' ? { ...campaignProps(location.search), ...props } : props,
+  });
+  if (!clean) return;
+  controller ??= new AbortController();
+  const options: RequestInit = {
+    credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', cache: 'no-store', signal: controller.signal,
+  };
+  const consent = { [consentHeader]: consentValue };
+  // The browser cannot read outgoing HTTP privacy headers. A body-free check
+  // lets the Worker apply those signals before an event leaves the page. Concurrent events can share a check.
+  const check = pendingCheck ??= fetch(endpoint, { ...options, method: 'HEAD', headers: consent })
+    .then(response => response.ok && response.headers.get(consentHeader) === consentValue).catch(() => false);
+  const permitted = await check;
+  if (pendingCheck === check) pendingCheck = undefined;
+  if (!permitted || epoch !== generation || !allowed()) return;
+  const response = await fetch(endpoint, { ...options, method: 'POST', keepalive: true,
+    headers: { ...consent, 'Content-Type': 'application/json' }, body: JSON.stringify(clean) });
+  if (!response.ok || response.headers.get('X-Analytics-Plausible') !== 'enabled-v1' ||
+      epoch !== generation || !allowed() || navigator.webdriver || localStorage.getItem('plausible_ignore') === 'true') return;
+  const external = plausibleEvent(clean, true);
+  if (external) await fetch('https://plausible.shipsolo.io/api/event', { ...options, method: 'POST',
+    keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(external) });
+}
+
+export function trackEvent(event: FunnelEventName, props: EventProps = {}) {
+  captureAnalytics()(event, props);
 }

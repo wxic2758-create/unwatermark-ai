@@ -2,7 +2,6 @@
 // Run: npm run build && PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/test-editor-ux.mjs
 // Omit PLAYWRIGHT_MODULE if Playwright is installed in the project.
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-import { createServer } from 'node:http';
 import { readFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import sharp from 'sharp';
@@ -12,24 +11,33 @@ const root=resolve(process.cwd(),'dist');
 const image=await sharp({ create: { width:512, height:512, channels:3, background:'#347968' } }).png().toBuffer();
 const output=await mkdtemp(join(tmpdir(),'dwn-editor-ux-'));
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain'};
-const server=createServer(async(req,res)=>{
- try{
-  const url=new URL(req.url,'http://127.0.0.1');
-  const rel=decodeURIComponent(url.pathname).replace(/^\/+/, '');
-  let path=resolve(root,rel || 'index.html');
-  if(url.pathname.endsWith('/') && rel)path=join(path,'index.html');
-  if(!path.startsWith(root+'/'))throw Error('path');
-  const bytes=await readFile(path);
-  res.writeHead(200,{'content-type':mime[extname(path)]||'application/octet-stream'});res.end(bytes)
- }catch{res.writeHead(404);res.end('not found')}
-});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const origin='http://127.0.0.1:'+server.address().port;
+// The browser sees the deployment origin, but every byte comes from disk or a fixture.
+const origin='https://dewatermarknow.com';
+const production=!(await readFile(join(root,'index.html'),'utf8')).match(/name="robots" content="[^"]*noindex/);
+function expectEvents(actual, expected) { assert.deepEqual(actual,production?expected:[]); }
+function expectCount(actual, expected) { assert.equal(actual,production?expected:0); }
+async function staticResponse(route,url) {
+  let file=resolve(root,'.'+url.pathname);
+  if(url.pathname.endsWith('/'))file=join(file,'index.html');
+  if(!file.startsWith(root+'/'))return route.abort();
+  try { return await route.fulfill({body:await readFile(file),contentType:mime[extname(file)]||'application/octet-stream'}); }
+  catch { return route.fulfill({status:404}); }
+}
 let browser;
 try{
- browser=await chromium.launch({headless:true});
- async function fixture({signedIn=true,credits=3,viewport={width:1440,height:900},failure='none',openSample=true,analyticsFault,statusGate,authGate,storage}={}){
+ browser=await chromium.launch({headless:true,proxy:{server:'http://127.0.0.1:1'}});
+ async function fixture({signedIn=true,credits=3,viewport={width:1440,height:900},failure='none',openSample=true,optIn=true,externalEnabled=false,fixtureOrigin=origin,privacy,analyticsFault,pollGate,statusGate,authGate,storage}={}){
   const ctx=await browser.newContext({viewport,serviceWorkers:'block'});
+  if(privacy)await ctx.addInitScript(mode=>{
+    if(mode==='gpc')Object.defineProperty(navigator,'globalPrivacyControl',{get:()=>true});
+    if(mode==='dnt')Object.defineProperty(navigator,'doNotTrack',{get:()=>'1'});
+    if(mode==='storage-read')Object.defineProperty(window,'localStorage',{get(){throw Error('unavailable');}});
+    if(mode==='storage-write')Storage.prototype.setItem=function(){throw Error('unavailable');};
+  },privacy);
+  if(externalEnabled)await ctx.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}));
+  if(optIn)await ctx.addInitScript(()=>{
+    if(localStorage.getItem('dwn.analytics.v1')===null)localStorage.setItem('dwn.analytics.v1','allow-v1');
+  });
   if(analyticsFault) await ctx.addInitScript(fault => {
     const original = window.fetch;
     window.fetch = (...args) => {
@@ -40,7 +48,7 @@ try{
       return original(...args);
     };
   }, analyticsFault);
-  if(signedIn)await ctx.addCookies([{name:'shipsite_session_hint',value:'1',url:origin,sameSite:'Lax'}]);
+  if(signedIn)await ctx.addCookies([{name:'shipsite_session_hint',value:'1',url:fixtureOrigin,sameSite:'Lax'}]);
   if(storage)await ctx.addInitScript(setting => {
     if(setting === 'blocked'){
       Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('Unavailable','SecurityError')}});
@@ -49,11 +57,18 @@ try{
     }
   },storage);
   const page=await ctx.newPage();
-  const result={page,ctx,posts:0,gets:0,imageGets:0,events:[],external:0,errors:[],payloads:[]};
+  const result={page,ctx,posts:0,gets:0,imageGets:0,events:[],mirrors:[],external:0,errors:[],payloads:[]};
   page.on('pageerror',e=>result.errors.push(e.message));
   await ctx.route('**/*',async route=>{
    const u=new URL(route.request().url());
-   if(u.origin!==origin){result.external++;return route.abort();}
+   if(u.href==='https://plausible.shipsolo.io/api/event'){
+     assert.ok(externalEnabled && production);
+     assert.equal(route.request().headers().referer,undefined);
+     assert.equal(route.request().headers().cookie,undefined);
+     result.mirrors.push(route.request().postDataJSON());
+     return route.fulfill({status:202});
+   }
+   if(u.origin!==fixtureOrigin){result.external++;return route.abort();}
    if(u.pathname==='/api/ai/status'){
      await statusGate;
      if(failure==='status')return route.fulfill({status:503,json:{error:'unavailable'}});
@@ -64,9 +79,12 @@ try{
    if(u.pathname==='/api/_site/events'){const req=route.request();
      assert.equal(req.headers().referer,undefined);
      assert.equal(req.headers().cookie,undefined);
+     assert.ok(production,'Preview must never request analytics');
+     assert.equal(req.headers()['x-analytics-consent'],'allow-v1');
+     if(req.method()==='HEAD')return route.fulfill({status:204,headers:privacy==='http-only'?{}:{'X-Analytics-Consent':'allow-v1'}});
      const data=req.postDataJSON();
      assert.ok(!JSON.stringify(data).includes('fixture'));
-     result.events.push(data);return route.fulfill({json:{ok:true}});}
+     result.events.push(data);return route.fulfill({json:{ok:true},headers:externalEnabled?{'X-Analytics-Plausible':'enabled-v1'}:{}});}
    if(u.pathname==='/api/ai/upscale'||u.pathname==='/api/ai/remove-watermark'){
      result.posts++;
      assert.equal(route.request().method(),'POST');
@@ -82,6 +100,7 @@ try{
      return route.fulfill({status:202,json:{jobId:'test-hd',tier:'upscale',stage:'upscaling',status:'IN_QUEUE',creditsCost:1,balance:credits}});
    }
    if(u.pathname==='/api/ai/jobs/test-hd'){
+      await pollGate;
       assert.equal(route.request().method(),'GET');result.gets++;
       if(failure==='expired-poll')return route.fulfill({json:{jobId:'test-hd',tier:'upscale',stage:'failed',status:'FAILED',error:'result_expired',refunded:false,balance:credits}});
       if(failure==='poll'&&result.gets<=4)return route.fulfill({status:502,json:{error:'ai_upstream_error'}});
@@ -99,9 +118,9 @@ try{
      return route.fulfill({status:200,contentType:'image/png',body:image});
    }
    if(u.pathname.startsWith('/api/'))return route.fulfill({json:{ok:true}});
-   return route.continue();
+   return staticResponse(route,u);
   });
-  await page.goto(origin+'/?utm_source=google&code=fixture#label');
+  await page.goto(fixtureOrigin+'/?utm_source=google&code=fixture#label');
   if(!openSample)return result;
   if(signedIn)await page.locator('[data-shipsite-account="signed-in"]').first().waitFor({state:'attached'});
   await page.locator('[data-sample-id="coffee"]').click();
@@ -145,10 +164,10 @@ try{
     }
     await expectMode(page, 'manual-free');
     await page.locator('#tab-manual-free').click();
-    assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props),[{
+    expectEvents(f.events.filter(e=>e.event==='image_selected').map(e=>e.props),[{
       workspace:'single', source:inputMethod, mode:'local', format:inputMethod==='sample'?'jpeg':'png',
     }]);
-    assert.equal(f.events.filter(e=>e.event==='mode_selected').length,0);
+    expectCount(f.events.filter(e=>e.event==='mode_selected').length,0);
     await page.locator('#tab-ai-auto').click();
     // Painting opens the manual controls for this image only.
     await page.locator('[data-selection-canvas]').click();
@@ -166,8 +185,8 @@ try{
     await page.locator('#tab-manual-free').click();
     await input.setInputFiles(photoFile);
     await expectMode(page,'manual-free');
-    assert.deepEqual(f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),['ai_standard','local']);
-    assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),['local','ai_standard','ai_standard','ai_standard','local']);
+    expectEvents(f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),['ai_standard','local']);
+    expectEvents(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),['local','ai_standard','ai_standard','ai_standard','local']);
     assert.equal(f.posts,0);
    } finally {await ctx.close();}
   });
@@ -194,8 +213,8 @@ try{
      }
      await f.page.locator('[data-ai-credits-badge][href]').waitFor();
      await expectMode(f.page,expected);
-     assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),['local']);
-     assert.deepEqual(f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),choice==='ai-auto'?['ai_standard']:[]);
+     expectEvents(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),['local']);
+     expectEvents(f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),choice==='ai-auto'?['ai_standard']:[]);
      assert.equal(f.posts,0);
     }finally{auth.resolve();ai.resolve();await f.ctx.close();}
    });
@@ -226,8 +245,8 @@ try{
     await f.page.locator('.studio-topup-link').waitFor();
     await expectMode(f.page,first==='neither'?'manual-free':'ai-auto');
     if(first==='neither')assert.ok(await f.page.locator('[data-manual-repair]').isEnabled());
-    assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),[first==='neither'?'local':'ai_standard']);
-    assert.equal(f.events.filter(e=>e.event==='mode_selected').length,0);
+    expectEvents(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),[first==='neither'?'local':'ai_standard']);
+    expectCount(f.events.filter(e=>e.event==='mode_selected').length,0);
     assert.equal(f.posts,0);
    }finally{auth.resolve();ai.resolve();await f.ctx.close();}
   });
@@ -266,7 +285,7 @@ try{
      await approve.click();
      await batch.locator('.batch-status-line').filter({hasText:'2 approved'}).waitFor();
      assert.equal(await batch.getAttribute('data-state'),'success');
-     assert.deepEqual(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.workspace),['batch','batch']);
+     expectEvents(f.events.filter(e=>e.event==='image_selected').map(e=>e.props.workspace),['batch','batch']);
      assert.equal(f.posts,0);
    } finally {await f.ctx.close();}
  });
@@ -363,9 +382,9 @@ try{
       if(scenario==='image')assert.equal(f.imageGets,2);
       assert.equal(await remove.isDisabled(),false);
     }
-    assert.deepEqual(f.events.filter(e=>e.event==='task_start').map(e=>e.props.mode),['ai_standard']);
-    assert.deepEqual(f.events.filter(e=>e.event==='repair_failed').map(e=>e.props.reason),scenario.includes('terminal')?['moderation']:[]);
-    assert.equal(f.events.filter(e=>e.event==='task_complete').length,scenario.includes('terminal')?0:1);
+    expectEvents(f.events.filter(e=>e.event==='task_start').map(e=>e.props.mode),['ai_standard']);
+    expectEvents(f.events.filter(e=>e.event==='repair_failed').map(e=>e.props.reason),scenario.includes('terminal')?['moderation']:[]);
+    expectCount(f.events.filter(e=>e.event==='task_complete').length,scenario.includes('terminal')?0:1);
     assert.deepEqual(f.errors,[]);
    }finally{await ctx.close();}
   });
@@ -381,7 +400,7 @@ try{
       await page.getByText(/24-hour access window has expired/).waitFor({timeout:15000});
       assert.equal(f.posts,1);
       assert.equal(f.gets,1);
-      assert.deepEqual(f.events.filter(e=>e.event==='repair_failed').map(e=>e.props.reason),['expired']);
+      expectEvents(f.events.filter(e=>e.event==='repair_failed').map(e=>e.props.reason),['expired']);
       assert.equal(f.imageGets,failure==='expired-image'?1:0);
       assert.equal(await page.locator('[data-ai-task-recovery]').count(),0);
       assert.equal(await remove.isDisabled(),false);
@@ -398,7 +417,7 @@ try{
       await page.getByText("We couldn't confirm whether the AI request started. Check your credit balance before retrying.").waitFor({timeout:15000});
       assert.equal(f.posts,1);
       assert.equal(f.gets,0);
-      assert.equal(f.events.filter(e=>e.event==='repair_failed').length,0);
+      expectCount(f.events.filter(e=>e.event==='repair_failed').length,0);
       assert.equal(await page.locator('[data-ai-task-recovery]').count(),0);
       assert.deepEqual(f.errors,[]);
     } finally { await ctx.close(); }
@@ -460,16 +479,16 @@ try{
      for(const format of ['png','jpeg','webp']){
       await page.getByRole('button',{name:format.toUpperCase(),exact:true}).click();
       await Promise.all([page.waitForEvent('download'),
-        page.waitForResponse(res=>res.url().endsWith('/api/_site/events') && res.request().postDataJSON()?.event==='export'),
+        production && page.waitForResponse(res=>res.url().endsWith('/api/_site/events') && res.request().postDataJSON()?.event==='export'),
         page.locator('[data-download-photo]').click()]);
     }
-    assert.deepEqual(f.events.filter(e=>e.event.startsWith('export')).map(e=>[e.event,e.props.format]),
+    expectEvents(f.events.filter(e=>e.event.startsWith('export')).map(e=>[e.event,e.props.format]),
       ['png','jpeg','webp'].flatMap(format=>[['export_requested',format],['export',format]]));
     await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=function(callback){callback(null);};});
     await page.locator('[data-download-photo]').click();
     await page.getByText(/Could not create the WEBP file/).first().waitFor();
-    assert.equal(f.events.filter(e=>e.event==='export_requested').length,4);
-    assert.equal(f.events.filter(e=>e.event==='export').length,3);
+    expectCount(f.events.filter(e=>e.event==='export_requested').length,4);
+    expectCount(f.events.filter(e=>e.event==='export').length,3);
     assert.equal(await disclosure.innerText(),'AI-edited','Local repair must not erase AI provenance');
      await undo.click();await disclosure.waitFor(); // undo local repair
      await undo.click();await disclosure.waitFor(); // undo mask stroke
@@ -498,13 +517,121 @@ try{
    const f=await fixture();
    try{
      const select=tier=>f.page.locator('[data-ai-tier="'+tier+'"]').click();
-     const change=tier=>Promise.all([f.page.waitForResponse(res=>res.url().endsWith('/api/_site/events') &&
-       res.request().postDataJSON().event==='mode_selected'),select(tier)]);
+     const change=tier=>Promise.all([production && f.page.waitForResponse(res=>res.url().endsWith('/api/_site/events') &&
+       res.request().postDataJSON()?.event==='mode_selected'),select(tier)]);
      await select('standard');
      await change('pro_hd');
      await select('pro_hd');
      await change('standard');
-     assert.deepEqual(f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),['ai_pro_hd','ai_standard']);
+     expectEvents(f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),['ai_pro_hd','ai_standard']);
+   }finally{await f.ctx.close();}
+ });
+ await check('Consent changes across tabs without losing the editor or replaying earlier activity',async()=>{
+   const f=await fixture({signedIn:false,openSample:false,optIn:false});const {page,ctx}=f;
+   try{
+     await page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+     await expectMode(page,'manual-free');
+     const launcher=page.getByRole('button',{name:'Analytics preferences'});
+     await launcher.focus();await launcher.press('Enter');
+     await page.getByRole('button',{name:'Reject analytics'}).click();
+     assert.equal(await launcher.evaluate(el=>el===document.activeElement),true);
+     await launcher.click();await page.getByRole('button',{name:'Accept analytics'}).click();
+     assert.deepEqual(f.events,[]);
+     await page.locator('#tab-ai-auto').click();
+     const second=await ctx.newPage();await second.goto(origin+'/about/');
+     await second.getByRole('button',{name:'Analytics preferences'}).click();
+     await second.getByRole('button',{name:'Withdraw consent'}).click();
+     await page.locator('#tab-manual-free').click();
+     await expectMode(page,'manual-free');
+     assert.equal(await page.locator('[data-selection-canvas]').count(),1);
+     expectEvents(f.events.map(e=>e.event),['mode_selected','page_view']);
+   }finally{await ctx.close();}
+ });
+ for(const privacy of ['dnt','gpc','storage-read','storage-write','http-only']){
+  await check('Analytics disabled for '+privacy,async()=>{
+    const f=await fixture({signedIn:false,openSample:false,optIn:false,privacy});
+    try{
+      const {page}=f;
+      await page.getByRole('button',{name:'Analytics preferences'}).click();
+      const accept=page.getByRole('button',{name:'Accept analytics'});
+      if(privacy==='gpc'||privacy==='dnt')assert.ok(await accept.isDisabled());
+      else await accept.click();
+      await page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+      await expectMode(page,'manual-free');
+      await page.locator('#tab-ai-auto').click();
+      await expectMode(page,'ai-auto');
+      assert.deepEqual(f.events,[]);assert.deepEqual(f.mirrors,[]);
+    }finally{await f.ctx.close();}
+  });
+ }
+ await check('External projection uses a local opt-in substitute only',async()=>{
+   const f=await fixture({signedIn:false,externalEnabled:true,openSample:false});
+   try{
+     const {page}=f;
+     await page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+     await expectMode(page,'manual-free');
+     await page.locator('#tab-ai-auto').click();
+     await page.locator('#tab-manual-free').click();
+     if(production)await page.waitForFunction(()=>performance.getEntriesByType('resource')
+       .filter(e=>e.name==='https://plausible.shipsolo.io/api/event').length===2);
+     expectEvents(f.mirrors,[
+       {name:'pageview',domain:'dewatermarknow.com',url:origin+'/'},
+       {name:'image_selected',domain:'dewatermarknow.com',url:origin+'/',props:{workspace:'single',source:'non_sample'}},
+     ]);
+   }finally{await f.ctx.close();}
+ });
+ await check('An operation retains its original consent across decode',async()=>{
+   const f=await fixture({signedIn:false,optIn:false,openSample:false});
+   try{
+     const {page}=f;
+     await page.evaluate(()=>{
+       const original=HTMLImageElement.prototype.decode;
+       HTMLImageElement.prototype.decode=async function(){
+         if(this.src.startsWith('blob:'))await new Promise(resolve=>{window.releaseFixtureDecode=resolve;});
+         return original.call(this);
+       };
+     });
+     const upload=()=>page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+     const release=()=>page.evaluate(()=>{window.releaseFixtureDecode();delete window.releaseFixtureDecode;});
+     const preferences=page.getByRole('button',{name:'Analytics preferences'});
+     await upload();
+     await page.waitForFunction(()=>!!window.releaseFixtureDecode);
+     await preferences.click();await page.getByRole('button',{name:'Accept analytics'}).click();
+     await release();await expectMode(page,'manual-free');
+     await upload();await page.waitForFunction(()=>!!window.releaseFixtureDecode);
+     await preferences.click();await page.getByRole('button',{name:'Withdraw consent'}).click();
+     await preferences.click();await page.getByRole('button',{name:'Accept analytics'}).click();
+     await release();await expectMode(page,'manual-free');
+     assert.deepEqual(f.events,[]);
+   }finally{await f.ctx.close();}
+ });
+ await check('Withdrawing during an AI attempt suppresses its delayed completion',async()=>{
+   const gate=Promise.withResolvers();
+   const f=await fixture({pollGate:gate.promise,viewport:{width:390,height:844}});
+   try{
+     const {page}=f;
+     await page.locator('[data-ai-rights-confirmation]').check();
+     const submitted=page.waitForResponse(res=>res.url().endsWith('/api/ai/remove-watermark'));
+     await page.locator('[data-ai-auto-remove]').click();
+     await submitted;
+     const launcher=page.getByRole('button',{name:'Analytics preferences'});
+     await launcher.click();
+     const bounds=await page.locator('#analytics-options').boundingBox();
+     assert.ok(bounds.x>=0 && bounds.x+bounds.width<=391 && bounds.y>=0);
+     await page.getByRole('button',{name:'Withdraw consent'}).click();
+     await launcher.click();await page.getByRole('button',{name:'Accept analytics'}).click();
+     gate.resolve();
+     await page.getByText(/AI-edited result ready/).first().waitFor();
+     assert.equal(f.events.filter(e=>e.event==='task_complete').length,0);
+     expectCount(f.events.filter(e=>e.event==='task_start').length,1);
+   }finally{gate.resolve();await f.ctx.close();}
+ });
+ await check('Wrong origin disables all optional collection even after acceptance',async()=>{
+   const f=await fixture({fixtureOrigin:'https://wrong-fixture.invalid',externalEnabled:true,signedIn:false});
+   try{
+     await f.page.locator('#tab-ai-auto').click();
+     await expectMode(f.page,'ai-auto');
+     assert.deepEqual(f.events,[]);assert.deepEqual(f.mirrors,[]);
    }finally{await f.ctx.close();}
  });
  await check('Local cancellation and terminal failure have separate outcomes',async()=>{
@@ -524,7 +651,7 @@ try{
      const repair=page.locator('[data-manual-repair]');
      await repair.click();
      await page.getByText('Repair cancelled.',{exact:true}).first().waitFor();
-     assert.equal(f.events.filter(e=>e.event==='repair_failed').length,0);
+     expectCount(f.events.filter(e=>e.event==='repair_failed').length,0);
      // Deterministic local rendering failure after the real attempt starts.
      await page.evaluate(()=>{
        const prototype=CanvasRenderingContext2D.prototype;
@@ -533,8 +660,8 @@ try{
      });
      await repair.click();
      await page.getByText(/Cannot repair this area/).first().waitFor();
-     assert.deepEqual(f.events.filter(e=>e.event==='repair_failed').map(e=>e.props.reason),['local']);
-     assert.equal(f.events.filter(e=>e.event==='task_complete').length,0);
+     expectEvents(f.events.filter(e=>e.event==='repair_failed').map(e=>e.props.reason),['local']);
+     expectCount(f.events.filter(e=>e.event==='task_complete').length,0);
    }finally{await ctx.close();}
  });
  await check('Mobile editing tools jump, result download and account header fit',async()=>{
@@ -573,4 +700,4 @@ try{
    }finally{await ctx.close();}
  });
  if(failures.length){console.error('FAILED TESTS',JSON.stringify(failures));process.exitCode=1}
-}finally{await browser?.close();await new Promise(r=>server.close(r));}
+}finally{await browser?.close();}

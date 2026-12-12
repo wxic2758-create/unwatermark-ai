@@ -1,4 +1,4 @@
-import { cleanEvent } from "../lib/analytics-policy.mjs";
+import { cleanEvent, consentHeader, consentValue, productionOrigin } from "../lib/analytics-policy.mjs";
 import { Buffer } from "node:buffer";
 import { AI_STANDARD_WATERMARK_PROMPT, AI_PRO_WATERMARK_PROMPT } from "./prompt-policy.mjs";
 import { ensurePrivacyRetention, prepareMediaLifecycleRecord, prepareAnalyticsRetentionRecord, isMediaExpired } from "./privacy-retention.mjs";
@@ -2068,7 +2068,14 @@ export async function api(request, env, url) {
 
   // --- First-party funnel events ---
   if (p === "/api/_site/events") {
+    const enabled = env?.SHIPSITE_ENVIRONMENT === "production" && env.NEXT_PUBLIC_SITE_URL === productionOrigin &&
+      url.origin === productionOrigin && request.headers.get(consentHeader) === consentValue &&
+      request.headers.get("Sec-GPC") !== "1" && request.headers.get("DNT") !== "1";
+    if (request.method === "HEAD") {
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store", ...(enabled ? { [consentHeader]: consentValue } : {}) } });
+    }
     if (request.method !== "POST") return err("method_not_allowed", 405);
+    if (!enabled) return err("analytics_disabled", 403);
     if (request.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
       return err("unsupported_media_type", 415);
     }
@@ -2113,7 +2120,7 @@ export async function api(request, env, url) {
         clean.referrer,
         createdAt,
       ), prepareAnalyticsRetentionRecord(env, eventId, createdAt)]);
-      return reply({ ok: true });
+      return reply({ ok: true }, 200, env.ANALYTICS_PLAUSIBLE_ENABLED === "true" ? { "X-Analytics-Plausible": "enabled-v1" } : {});
     } catch {
       return err("storage_unavailable", 503);
     }

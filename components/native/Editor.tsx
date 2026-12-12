@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountNow, refreshAccount, useAccount } from '../AccountArea';
-import { trackEvent } from '../../lib/analytics';
+import { captureAnalytics, trackEvent } from '../../lib/analytics';
 import { formatMessage, formatNumber, uiStringsFor, type UiStrings } from '../../lib/ui-strings';
 import { HeroBeforeAfter } from './HeroBeforeAfter';
 import { EditorCanvas, type EditorTool } from './PhotoView';
@@ -41,7 +41,7 @@ type AiRunOptions = {
   preserveHdDimensions: boolean;
   confirmedUpscale?: boolean;
 };
-type PendingAiJob = { jobId: string; generation: number; options: AiRunOptions };
+type PendingAiJob = { report: ReturnType<typeof captureAnalytics>; jobId: string; generation: number; options: AiRunOptions };
 
 
 type AiTierConfig = {
@@ -532,6 +532,7 @@ export default function Editor({
     if (stateRef.current.phase === 'running' || abortRef.current || pendingAiJobRef.current) return;
     pendingUpscaleRef.current = null;
     if (upscaleDialogRef.current?.open) upscaleDialogRef.current.close();
+    const report = captureAnalytics();
     const id = ++generation.current;
     setImage(null);
     setRepairedCanvas(null);
@@ -599,7 +600,7 @@ export default function Editor({
       }
       setImage(img);
       setPhase('ready');
-      trackEvent('image_selected', {
+      report('image_selected', {
         source: sample ? 'sample' : source, workspace: 'single', format,
         mode: editorMode(tab, stateRef.current.aiTier),
       });
@@ -790,13 +791,13 @@ export default function Editor({
   const handleRepair = useCallback(async () => {
     if (!image || phase === 'running' || pendingAiJobRef.current || selectedPixels === 0) return;
     const id = generation.current;
-    const startedAt = Date.now();
+    const report = captureAnalytics();
     const maskCopy = cloneMask(maskRef.current);
     const source = repairedCanvas ?? image;
     const previousUndo = undoStackRef.current;
     const previousRedo = redoStackRef.current;
 
-    trackEvent('task_start', { workspace: 'single', mode: 'local', selectedPixels });
+    report('task_start', { workspace: 'single', mode: 'local' });
     pushUndoSnapshot();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -843,10 +844,9 @@ export default function Editor({
       setProgress(1);
       setLastCompletedMode('local');
       setPhase('success');
-      trackEvent('task_complete', {
+      report('task_complete', {
         workspace: 'single',
         mode: 'local',
-        durationMs: Date.now() - startedAt,
       });
       say('Repair complete. Toggle Split Compare or hold Original to inspect, then download.');
     } catch (err) {
@@ -858,7 +858,7 @@ export default function Editor({
       if (err instanceof DOMException && err.name === 'AbortError') {
         say('Repair cancelled.');
       } else {
-        trackEvent('repair_failed', { workspace: 'single', mode: 'local', reason: 'local' });
+        report('repair_failed', { workspace: 'single', mode: 'local', reason: 'local' });
         say('Cannot repair this area. Leave surrounding unmasked pixels visible.');
       }
     }
@@ -927,10 +927,10 @@ export default function Editor({
         if (!pending || pending.generation !== generation.current || pending.source !== source || pending.credits !== opts.requiredCredits) return;
       }
       const id = generation.current;
-      const startedAt = Date.now();
+      const report = existing?.report ?? captureAnalytics();
       const previousUndo = undoStackRef.current;
       const previousRedo = redoStackRef.current;
-      if (!existing) trackEvent('task_start', { workspace: 'single', mode: opts.mode, tier: opts.tier ?? 'upscale' });
+      if (!existing) report('task_start', { workspace: 'single', mode: opts.mode, tier: opts.tier ?? 'upscale' });
       pushUndoSnapshot();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -1067,7 +1067,7 @@ export default function Editor({
 
           jobId = submitData.jobId;
           setLastAiJobId(jobId);
-          setPendingJob({ jobId, generation: id, options: opts });
+          setPendingJob({ report, jobId, generation: id, options: opts });
         }
         let progressVal = 0.22;
         setProgress(progressVal);
@@ -1240,12 +1240,11 @@ export default function Editor({
         setHasAiProvenance(true);
         setPhase('success');
 
-        trackEvent('task_complete', {
+        report('task_complete', {
           workspace: 'single',
           mode: opts.mode,
           tier: opts.tier ?? 'upscale',
           hdFallback,
-          durationMs: Date.now() - startedAt,
         });
 
         if (hdFallback) {
@@ -1267,7 +1266,7 @@ export default function Editor({
         commitHistory(previousUndo, previousRedo);
         setPhase(repairedCanvas ? 'success' : 'ready');
         if (!submitted && !cancelled && !controller.signal.aborted) {
-          trackEvent('repair_failed', { workspace: 'single', mode: opts.mode, reason: failureReason });
+          report('repair_failed', { workspace: 'single', mode: opts.mode, reason: failureReason });
         }
         if (jobId && pendingAiJobRef.current?.jobId === jobId) {
           say(t.uxPendingDescription);
@@ -1360,10 +1359,11 @@ export default function Editor({
   const handleDownload = async () => {
     if (!repairedCanvas || !image) return;
     const id = generation.current;
+    const report = captureAnalytics();
     const ext = exportFormat === 'jpeg' ? 'jpg' : exportFormat;
     const quality = exportFormat === 'png' ? 1 : exportQuality / 100;
     try {
-      trackEvent('export_requested', { workspace: 'single', mode: lastCompletedMode, format: exportFormat });
+      report('export_requested', { workspace: 'single', mode: lastCompletedMode, format: exportFormat });
       const blob = await exportCanvasBlob(repairedCanvas, exportFormat, quality);
       if (id !== generation.current) return;
       const url = URL.createObjectURL(blob);
@@ -1374,10 +1374,8 @@ export default function Editor({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      trackEvent('export', {
+      report('export', {
         format: exportFormat,
-        width: repairedCanvas.width,
-        height: repairedCanvas.height,
         mode: lastCompletedMode,
       });
       say(
