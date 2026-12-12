@@ -1,99 +1,53 @@
 'use client';
+import { useState, useEffect, type CSSProperties } from 'react';
+import examples from './studio-examples.json';
+import { StudioIcon } from './StudioIcon';
 
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+const { width, height, x, y, w, h } = examples.coast;
 
 export function HeroBeforeAfter() {
-  const [split, setSplit] = useState(52);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
-
-  const updateFromClientX = (clientX: number) => {
-    const el = frameRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const pct = Math.max(4, Math.min(96, Math.round(((clientX - rect.left) / rect.width) * 100)));
-    setSplit(pct);
-  };
-
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!e.isPrimary) return;
-    dragging.current = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    updateFromClientX(e.clientX);
-  };
-
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragging.current || !e.isPrimary) return;
-    updateFromClientX(e.clientX);
-  };
-
-  const onPointerUp = () => {
-    dragging.current = false;
-  };
-
+  const [chosen, setValue] = useState<number>();
+  const [start, setStart] = useState(48);
+  const value = chosen ?? start;
+  useEffect(() => {
+    // Keep the handle clear of the final letter on both sides of the tablet breakpoint.
+    const place = () => setStart(window.innerWidth <= 480 ? 64 :
+      window.innerWidth <= 740 ? 73 : window.innerWidth <= 900 ? 55 : 48);
+    place();
+    window.addEventListener('resize',place);
+    return () => window.removeEventListener('resize',place);
+  }, []);
+  // Same image plane on both sides. Only the rectangle actually returned by Manual is overlaid.
   return (
-    <div className="hero-showcase-card" data-hero-compare="">
-      <div
-        ref={frameRef}
-        className="hero-compare-frame"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-      >
-        <img
-          src="/images/hero-demo-after.webp"
-          alt="Clean product photograph after watermark removal"
-          width={840}
-          height={560}
-          className="hero-compare-img"
-          draggable={false}
-          decoding="async"
-          fetchPriority="high"
-        />
-        <img
-          src="/images/hero-demo-before.webp"
-          alt="Original product photograph with diagonal sample watermark"
-          width={840}
-          height={560}
-          className="hero-compare-img hero-compare-before"
-          style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
-          draggable={false}
-          decoding="async"
-          fetchPriority="high"
-        />
-
-        <span className="hero-compare-pill hero-compare-pill-left">Before</span>
-        <span className="hero-compare-pill hero-compare-pill-right">After</span>
-
-        <div
-          className="hero-compare-line"
-          style={{ left: `${split}%` }}
-          aria-hidden="true"
-        >
-          <span className="hero-compare-knob">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-              <path d="M9 18l-6-6 6-6M15 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
+    <div className="coast-compare" data-hero-compare="" style={{ '--position': value + '%', '--progress': value / 100 } as CSSProperties}>
+      <div className="coast-view">
+        <div className="coast-plane">
+          <img src="/studio/coast.webp" width={width} height={height} className="coast-image"
+            alt="A traveler above a sunlit bay, with a sample watermark on the water"
+            fetchPriority="high" draggable={false} />
         </div>
-
-        <input
-          type="range"
-          min={4}
-          max={96}
-          value={split}
-          onChange={(e) => setSplit(Number(e.target.value))}
-          aria-label="Compare watermarked before and cleaned after preview"
-          className="hero-compare-range"
-          onPointerDown={(e) => e.stopPropagation()}
-        />
+        <div className="coast-after" aria-hidden="true">
+          <div className="coast-plane">
+            <img src="/studio/coast-patch.webp" alt="" width={w} height={h} draggable={false}
+              style={{ left: x / width * 100 + '%', top: y / height * 100 + '%',
+                width: w / width * 100 + '%', height: h / height * 100 + '%' }} />
+          </div>
+        </div>
       </div>
-
-      <div className="hero-showcase-caption">
-        <span className="hero-caption-dot" aria-hidden="true" />
-        <span>Drag the slider to compare the mark and the surrounding texture</span>
+      <div className="coast-controls">
+        <input className="hero-compare-range" type="range" min="0" max="100" value={value}
+          aria-label="Compare the sample before and after manual repair"
+          aria-valuetext={value === 0 ? 'Repaired' : value === 100 ? 'Original' : value + '% of comparison area before repair'}
+          onChange={(e) => setValue(Number(e.currentTarget.value))} />
+        <span className="coast-divider" aria-hidden="true">
+          <span><StudioIcon name="chevrons-left-right" size={24}/></span>
+        </span>
+        <div className="coast-labels">
+          <button type="button" onClick={() => setValue(value === 100 ? 50 : 100)}
+            aria-pressed={value === 100}>Before</button>
+          <button type="button" onClick={() => setValue(value === 0 ? 50 : 0)}
+            aria-pressed={value === 0}>After</button>
+        </div>
       </div>
     </div>
   );

@@ -3,7 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountNow, refreshAccount, useAccount } from '../AccountArea';
 import { captureAnalytics, trackEvent } from '../../lib/analytics';
 import { formatMessage, formatNumber, uiStringsFor, type UiStrings } from '../../lib/ui-strings';
-import { HeroBeforeAfter } from './HeroBeforeAfter';
+import { lazy, Suspense } from 'react';
+import { StudioCover } from './StudioCover';
+import { StudioIcon } from './StudioIcon';
+import { boxToMask } from './inpaint';
+import { selectionFocus, expandMask, fitLettering, demos, demoType, type Focus, type Demo } from './selection';
+import examples from './studio-examples.json';
 import { EditorCanvas, type EditorTool } from './PhotoView';
 import {
   acceptPhotos,
@@ -21,6 +26,8 @@ import {
   prepareAiImageDataUrl,
   type ExportFormat,
 } from './photo';
+
+const RepairReview = lazy(() => import('./RepairReview'));
 
 type Phase = 'empty' | 'loading' | 'ready' | 'invalid' | 'running' | 'success';
 type AiTier = 'standard' | 'pro_hd';
@@ -71,7 +78,7 @@ type AiStatus = {
   globalLimited: boolean;
 };
 
-type SamplePhoto = {
+export type SamplePhoto = {
   id: string;
   label: string;
   tag: string;
@@ -79,16 +86,27 @@ type SamplePhoto = {
   thumb: string;
   hint: string;
   attribution?: boolean;
+  area?: typeof examples.coast;
 };
 
 const SAMPLE_PHOTOS: SamplePhoto[] = [
   {
+    id: 'coast', label: 'Text', tag: 'Selected watermark',
+    src: '/studio/coast.webp', thumb: '/studio/coast-thumb.webp', area: examples.coast,
+    hint: 'The sample mark is selected. Choose Repair Selection to try it.',
+  },
+  {
+    id: 'cat', label: 'Date', tag: 'Selected date stamp',
+    src: '/studio/cat.webp', thumb: '/studio/cat-thumb.webp', area: examples.cat,
+    hint: 'The sample date is selected. Choose Repair Selection to try it.',
+  },
+  {
     id: 'coffee',
-    label: 'Coffee Cup',
+    label: 'Logo',
     tag: 'Corner mark',
     src: '/images/coffee-example.jpg',
     thumb: '/images/sample-coffee-thumb.webp',
-    hint: 'Brush the diamond mark in the upper left, or box it with Rectangle.',
+    hint: 'Brush the small diamond logo at the upper left or draw a rectangle around it.',
     attribution: true,
   },
   {
@@ -183,6 +201,9 @@ export default function Editor({
   const [phase, setPhase] = useState<Phase>('empty');
   const [message, say] = useState('Ready to edit.');
   const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [review, setReview] = useState<'detail' | 'share' | null>(null);
+  const focusAreas = useRef(new WeakMap<HTMLCanvasElement, Focus>());
+  const photoRequest = useRef(0);
   const [activeSample, setActiveSample] = useState<SamplePhoto | null>(null);
   const [dragActive, setDragActive] = useState(false);
 
@@ -192,7 +213,6 @@ export default function Editor({
   const initializedMode = useRef(false);
   const chosenMode = useRef<StudioTab | null>(null);
   const aiSessionSignedIn = useRef(false);
-  const repairButtonRef = useRef<HTMLButtonElement>(null);
   const [lastCompletedMode, setLastCompletedMode] = useState<string>('local');
   // Provenance belongs to the current image, not just its most recent edit.
   // A local repair of AI-edited pixels must retain the AI disclosure.
@@ -214,6 +234,7 @@ export default function Editor({
   // Tool & viewport controls
   const [tool, setTool] = useState<EditorTool>('brush');
   const [brushSize, setBrushSize] = useState(28);
+  const showMark = useRef<((region: Focus) => void) | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [stageNotice, setStageNotice] = useState<string | null>(null);
@@ -477,6 +498,10 @@ export default function Editor({
     chosenMode.current = mode;
     try { sessionStorage.setItem('dwn.editor.mode', mode); } catch { /* In-memory choice still applies. */ }
     setActiveTab(mode);
+    if (mode !== current.activeTab && current.phase !== 'running' && !pendingAiJobRef.current) {
+      say(mode === 'ai' ? 'Cloud AI requires sign-in and credits. Review the options before you send a photo.'
+        : current.selectedPixels ? 'Selection ready. Repair it here on your device.' : 'Brush or box the mark, then choose Repair Selection.');
+    }
   }, []);
   const chooseTier = (tier: AiTier) => {
     if (activeTab === 'ai' && tier !== aiTier) trackEvent('mode_selected', { mode: editorMode(activeTab, tier) });
@@ -530,47 +555,53 @@ export default function Editor({
 
   const loadPhoto = useCallback(async (file?: File, sample?: SamplePhoto, source: 'picker' | 'drop' | 'paste' = 'picker') => {
     if (stateRef.current.phase === 'running' || abortRef.current || pendingAiJobRef.current) return;
-    pendingUpscaleRef.current = null;
-    if (upscaleDialogRef.current?.open) upscaleDialogRef.current.close();
+    const request = ++photoRequest.current;
     const report = captureAnalytics();
-    const id = ++generation.current;
-    setImage(null);
-    setRepairedCanvas(null);
-    setRepairCount(0);
-    setLastCompletedMode('local');
-    setHasAiProvenance(false);
-    stateRef.current.repairedCanvas = null;
-    stateRef.current.repairCount = 0;
-    stateRef.current.lastCompletedMode = 'local';
-    stateRef.current.hasAiProvenance = false;
-    stateRef.current.selectedPixels = 0;
-    commitHistory([], []);
-    clearStageNotice();
-    setSelectedPixels(0);
-    setCompare(100);
-    setHoldingOriginal(false);
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-    setShowAiSignIn(false);
-    setAiRightsConfirmed(false);
-    setLastAiJobId(null);
-    setInsufficientNotice(null);
-    setRunMode(null);
-    setActiveSample(sample ?? null);
-    maskRef.current = new Uint8Array(0);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    const replace = !!stateRef.current.image;
+    const resetPhoto = () => {
+      ++generation.current;
+      pendingUpscaleRef.current = null;
+      if (upscaleDialogRef.current?.open) upscaleDialogRef.current.close();
+      setImage(null);
+      setRepairedCanvas(null);
+      setRepairCount(0);
+      setLastCompletedMode('local');
+      setHasAiProvenance(false);
+      stateRef.current.repairedCanvas = null;
+      stateRef.current.repairCount = 0;
+      stateRef.current.lastCompletedMode = 'local';
+      stateRef.current.hasAiProvenance = false;
+      stateRef.current.selectedPixels = 0;
+      commitHistory([], []);
+      clearStageNotice();
+      setSelectedPixels(0);
+      setCompare(100);
+      setHoldingOriginal(false);
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setShowAiSignIn(false);
+      setAiRightsConfirmed(false);
+      setLastAiJobId(null);
+      setInsufficientNotice(null);
+      setRunMode(null);
+      setActiveSample(sample ?? null);
+      setReview(null);
+      maskRef.current = new Uint8Array(0);
+    };
 
     if (!file && !sample) {
+      resetPhoto();
       setPhase('empty');
       say('Ready to edit.');
       return;
     }
 
-    setPhase('loading');
+    // Validate a replacement before touching the current photo, mask or undo history.
+    if (!replace) setPhase('loading');
     say('Opening photo…');
-
+    const interrupted = () => request !== photoRequest.current || stateRef.current.phase === 'running' ||
+      !!abortRef.current || !!pendingAiJobRef.current;
     try {
       let blob: Blob | undefined = file;
       if (sample) {
@@ -579,9 +610,14 @@ export default function Editor({
         blob = await r.blob();
       }
       const { image: img, format } = await decodePhotoWithFormat(blob!);
-      if (id !== generation.current) return;
-      maskRef.current = createMask(img.naturalWidth, img.naturalHeight);
+      if (interrupted()) return;
+      const blank = createMask(img.naturalWidth, img.naturalHeight);
+      resetPhoto();
+      const id = generation.current;
+      maskRef.current = blank;
       setMaskRevision((r) => r + 1);
+      const area = sample?.area && img.naturalWidth === sample.area.width && img.naturalHeight === sample.area.height
+        ? sample.area : undefined;
       let tab = stateRef.current.activeTab;
       if (!initializedMode.current) {
         try {
@@ -591,35 +627,83 @@ export default function Editor({
         // Decide at decode, even when status requests are slow or unavailable.
         // A late sign-in response must not switch a photo already being edited.
         const signedIn = accountNow().status === 'signed-in' || aiSessionSignedIn.current;
-        tab = chosenMode.current ?? (signedIn ? 'ai' : 'manual');
+        tab = chosenMode.current ?? (signedIn && !area ? 'ai' : 'manual');
         setActiveTab(tab);
         initializedMode.current = true;
       } else if (chosenMode.current) {
         tab = chosenMode.current;
         setActiveTab(tab);
       }
+      if (area && !chosenMode.current) {
+        tab = 'manual';
+        setActiveTab(tab);
+      }
+      if (area && tab === 'manual') {
+        maskRef.current = boxToMask(area.width, area.height, area);
+        stateRef.current.selectedPixels = area.w * area.h;
+        setSelectedPixels(area.w * area.h);
+      }
       setImage(img);
+      requestAnimationFrame(() => {
+        if (id === generation.current) fileInputRef.current?.closest('#tool')?.scrollIntoView({block:'start'});
+      });
       setPhase('ready');
       report('image_selected', {
         source: sample ? 'sample' : source, workspace: 'single', format,
         mode: editorMode(tab, stateRef.current.aiTier),
       });
       say(
-        sample
+        sample && tab === 'manual'
           ? sample.hint
-          : 'Brush or box the mark for free manual repair, or choose Cloud AI for a credit-based edit.',
+          : tab === 'ai'
+            ? 'Choose a cloud option or switch to Manual for a free edit.'
+            : 'Brush or box the mark, then choose Repair Selection.',
       );
     } catch {
-      if (id === generation.current) {
-        setPhase('invalid');
-        say('Could not read this photo. Please choose a JPEG, PNG, or WebP file.');
+      if (interrupted()) return;
+      if (replace) {
+        say('Could not open that file. Your current photo and edits are still here.');
+        return;
+      }
+      setPhase('invalid');
+      say('Could not read this photo. Please choose a JPEG, PNG, or WebP file.');
+    }
+  }, [clearStageNotice, commitHistory]);
+
+  // A public demonstration link selects an included fixture only. It cannot
+  // carry a file, select a URL to fetch, overwrite an edit or start a cloud job.
+  useEffect(() => {
+    function open(action?: Demo | 'open') {
+      if (!action) return;
+      const s = stateRef.current;
+      if (s.image || s.phase === 'running' || s.phase === 'loading' || pendingAiJobRef.current) {
+        fileInputRef.current?.closest('#tool')?.scrollIntoView();
+        return;
+      }
+      if (action === 'open') fileInputRef.current?.click();
+      else {
+        const sample = SAMPLE_PHOTOS.find(item => item.id === demos[action]);
+        if (sample) void loadPhoto(undefined, action === 'logo' ? {
+          ...sample, area: {width:1200,height:646,x:113,y:47,w:40,h:40},
+          hint: 'The diamond is selected. Choose Repair Selection to remove it.',
+        } : sample);
       }
     }
-  }, []);
+    function shortcut(event: Event) { open((event as CustomEvent).detail?.action); }
+    function openDemo() { open(demoType(location.hash)); }
+    openDemo();
+    window.addEventListener('hashchange', openDemo);
+    window.addEventListener('studio-open', shortcut);
+    return () => {
+      window.removeEventListener('hashchange', openDemo);
+      window.removeEventListener('studio-open', shortcut);
+    };
+  }, [loadPhoto]);
 
   // Clipboard paste support
   useEffect(() => {
     const paste = (event: ClipboardEvent) => {
+      if (review || (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable], dialog'))) return;
       const f = event.clipboardData?.files[0];
       if (f) {
         event.preventDefault();
@@ -628,7 +712,7 @@ export default function Editor({
     };
     window.addEventListener('paste', paste);
     return () => window.removeEventListener('paste', paste);
-  }, [loadPhoto]);
+  }, [loadPhoto, review]);
 
   const handleUndo = useCallback(() => {
     const s = stateRef.current;
@@ -720,7 +804,7 @@ export default function Editor({
 
     const onKeyDown = (e: KeyboardEvent) => {
       const s = stateRef.current;
-      if (!s.image || s.phase === 'running' || pendingAiJobRef.current || upscaleDialogRef.current?.open || isEditable(e.target)) return;
+      if (!s.image || s.phase === 'running' || pendingAiJobRef.current || upscaleDialogRef.current?.open || (e.target instanceof Element && e.target.closest('dialog')) || isEditable(e.target)) return;
 
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 'z') {
@@ -830,6 +914,8 @@ export default function Editor({
       setRunMode(null);
       maskRef.current = createMask(image.naturalWidth, image.naturalHeight);
       const nextCount = stateRef.current.repairCount + 1;
+      const focus = selectionFocus(maskCopy, image.naturalWidth, image.naturalHeight);
+      if (focus) focusAreas.current.set(nextCanvas, focus);
       stateRef.current.repairedCanvas = nextCanvas;
       stateRef.current.repairCount = nextCount;
       stateRef.current.lastCompletedMode = 'local';
@@ -848,7 +934,7 @@ export default function Editor({
         workspace: 'single',
         mode: 'local',
       });
-      say('Repair complete. Toggle Split Compare or hold Original to inspect, then download.');
+      say('Repair complete. Toggle Split Compare or use Check detail to inspect the edges.');
     } catch (err) {
       if (id !== generation.current) return;
       abortRef.current = null;
@@ -1427,9 +1513,66 @@ export default function Editor({
     [clearStageNotice],
   );
 
-  const triggerFilePicker = () => {
-    fileInputRef.current?.click();
-  };
+  function zoomToMark(mask: Uint8Array) {
+    if (!image) return;
+    const region = selectionFocus(mask, image.naturalWidth, image.naturalHeight);
+    if (region) showMark.current?.(region);
+  }
+
+  function adjustMask(kind: 'letters' | 'grow') {
+    if (!image || phase === 'running' || pendingAiJobRef.current || !selectedPixels || activeTab !== 'manual') return;
+    const w=image.naturalWidth, h=image.naturalHeight;
+    const next = kind === 'letters'
+      ? fitLettering(repairedCanvas ?? image, maskRef.current, w, h)
+      : expandMask(maskRef.current, w, h, 2);
+    if (!next) {
+      say('No clear lettering found. Keep this selection or draw a closer box around the text.');
+      showStageNotice('No clear lettering. Your selection is unchanged.');
+      return;
+    }
+    const pixels = countMaskPixels(next);
+    if (!pixels || pixels === selectedPixels || pixels >= w * h) {
+      say('Leave some background around the watermark.');
+      return;
+    }
+    pushUndoSnapshot();
+    maskRef.current = next;
+    stateRef.current.selectedPixels = pixels;
+    setSelectedPixels(pixels);
+    setMaskRevision(r => r+1);
+    setCompare(100);
+    if (kind === 'letters') zoomToMark(next);
+    const message = kind === 'grow'
+      ? 'Selection expanded by 2 px. Check the edges before repairing.'
+      : 'Check the highlighted letters. Brush over any gaps or undo for the full selection.';
+    say(message);
+    showStageNotice(kind === 'grow' ? 'Selection expanded by 2 px' : 'Check the letters before repairing');
+  }
+
+  // Restore the exact source for the last free repair, never paint over a failed result.
+  // Preserve the redo entry until the user decides to repair again.
+  const lastStep = undoStack[undoStack.length-1];
+  const canRetry = Boolean(repairedCanvas && lastCompletedMode === 'local' && activeTab === 'manual'
+    && !pendingAiJob && !selectedPixels && lastStep && lastStep.repairCount === repairCount-1);
+  function retryEdges() {
+    if (!image || !canRetry || !lastStep || phase === 'running' || pendingAiJobRef.current) return;
+    const { naturalWidth: w, naturalHeight: h } = image;
+    const bigger = expandMask(lastStep.mask, w, h, 2);
+    const pixels = countMaskPixels(bigger);
+    setReview(null);
+    handleUndo();
+    if (pixels && pixels < w*h) {
+      maskRef.current = bigger;
+      stateRef.current.selectedPixels = pixels;
+      setSelectedPixels(pixels);
+      setMaskRevision(r=>r+1);
+      zoomToMark(bigger);
+      say('Previous photo restored. Check the wider selection and repair again, or Redo to keep your result.');
+      showStageNotice('Edges widened by 2 px. Ready to repair.');
+    }
+  }
+
+  const triggerFilePicker = () => fileInputRef.current?.click();
 
   const isRunning = phase === 'running';
   const isAiRemoving = isRunning && (runMode === 'ai_standard' || runMode === 'ai_pro_hd');
@@ -1477,14 +1620,15 @@ export default function Editor({
       data-state={phase}
       onDragOver={(e) => {
         e.preventDefault();
-        if (!dragActive) setDragActive(true);
+        if (!review && !dragActive) setDragActive(true);
       }}
       onDragLeave={(e) => {
-        if (e.currentTarget === e.target) setDragActive(false);
+        if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setDragActive(false);
       }}
       onDrop={(e) => {
         e.preventDefault();
         setDragActive(false);
+        if (review) return;
         const f = e.dataTransfer.files[0];
         if (f) void loadPhoto(f, undefined, 'drop');
       }}
@@ -1496,6 +1640,7 @@ export default function Editor({
         className="sr-only"
         data-tool-input="photo"
         name="photo"
+        tabIndex={-1}
         type="file"
         accept={acceptPhotos}
         aria-label="Upload a JPEG, PNG, or WebP photo"
@@ -1577,89 +1722,10 @@ export default function Editor({
 
       {/* ===== EMPTY / LANDING STATE ===== */}
       {!image && phase !== 'loading' && (
-        <div className="studio-hero-grid">
-          <div className="studio-hero-left">
-            <div className="hero-eyebrow">
-              <span className="hero-eyebrow-dot" aria-hidden="true" />
-              <span>Free local manual repair · Optional Cloud AI</span>
-            </div>
-
-            <h1 className="hero-title">{heroTitle}</h1>
-            <p className="hero-lede">{heroText}</p>
-
-            <div
-              className={`studio-dropzone ${dragActive ? 'is-drag-over' : ''}`}
-              role="region"
-              aria-label="Upload photo dropzone"
-              onClick={triggerFilePicker}
-            >
-              <div className="dropzone-icon" aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
-                  <polyline points="17 8 12 3 7 8" strokeLinecap="round" strokeLinejoin="round" />
-                  <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <button
-                type="button"
-                className="dropzone-upload-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  triggerFilePicker();
-                }}
-              >
-                Upload Photo
-              </button>
-              <p className="dropzone-hint">
-                Drop an image here, or press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>V</kbd> to paste
-              </p>
-              <p className="dropzone-hint">Free manual repair. No account or credits needed.</p>
-              <div className="dropzone-formats" aria-label="Supported formats">
-                <span>JPEG</span>
-                <span>PNG</span>
-                <span>WebP</span>
-              </div>
-            </div>
-
-            {phase === 'invalid' && (
-              <p role="alert" className="dropzone-error">
-                {message}
-              </p>
-            )}
-
-            <div className="sample-strip" aria-label="Try a sample image">
-              <span className="sample-strip-label">No photo handy? Try one click:</span>
-              <div className="sample-cards-grid">
-                {SAMPLE_PHOTOS.map((sample) => (
-                  <button
-                    key={sample.id}
-                    type="button"
-                    className="sample-card"
-                    data-sample-id={sample.id}
-                    onClick={() => void loadPhoto(undefined, sample)}
-                  >
-                    <img
-                      src={sample.thumb}
-                      alt={`${sample.label} example with ${sample.tag.toLowerCase()}`}
-                      width={160}
-                      height={100}
-                      className="sample-card-thumb"
-                      decoding="async"
-                    />
-                    <span className="sample-card-meta">
-                      <strong>{sample.label}</strong>
-                      <small>{sample.tag}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="studio-hero-right">
-            <HeroBeforeAfter />
-          </div>
-        </div>
+        <StudioCover title={heroTitle} description={heroText} drag={dragActive}
+          samples={SAMPLE_PHOTOS} onChoose={triggerFilePicker} error={phase === 'invalid' ? message : undefined}
+          onSample={sample => void loadPhoto(undefined, sample)}
+        />
       )}
 
       {/* ===== LOADING TRANSITION ===== */}
@@ -1691,8 +1757,9 @@ export default function Editor({
                 className="studio-ghost-btn"
                 disabled={isRunning || Boolean(pendingAiJob)}
                 onClick={triggerFilePicker}
+                data-use-own={activeSample && repairedCanvas ? '' : undefined}
               >
-                Replace
+                {activeSample && repairedCanvas ? 'Try my photo' : 'Replace'}
               </button>
             </div>
 
@@ -1777,7 +1844,9 @@ export default function Editor({
           )}
           <div className="studio-mobile-actions">
             <button type="button" className="studio-secondary-btn" onClick={showTools}>{t.uxEditingTools} ↓</button>
-            {repairedCanvas && !isRunning && (
+            {activeTab === 'manual' && selectedPixels > 0 && !isRunning && !pendingAiJob ? (
+              <button type="button" className="ai-cta" data-quick-repair="" onClick={() => void handleRepair()}>Repair Selection</button>
+            ) : repairedCanvas && !isRunning && (
               <button type="button" className="ai-cta" onClick={() => void handleDownload()}>{t.uxDownloadResult}</button>
             )}
           </div>
@@ -1787,11 +1856,13 @@ export default function Editor({
             {/* LEFT: Main Canvas with Seamless Integrated Top Controls */}
             <div ref={canvasColRef} className="studio-canvas-col">
               <EditorCanvas
+                key={generation.current}
                 originalImage={image}
                 repairedCanvas={repairedCanvas}
                 mask={maskRef.current}
                 maskRevision={maskRevision}
                 hasMask={selectedPixels > 0}
+                showMark={showMark}
                 tool={tool}
                 brushSize={brushSize}
                 zoom={zoom}
@@ -1941,14 +2012,38 @@ export default function Editor({
                 onZoomChange={handleZoomChange}
                 onPanChange={setPan}
               />
-              {activeTab === 'manual' && selectedPixels > 0 && !isRunning && !pendingAiJob && (
-                <div className="studio-mobile-actions">
-                  <button type="button" className="studio-secondary-btn" onClick={() => {
-                    repairButtonRef.current?.scrollIntoView({ block: 'center' });
-                    repairButtonRef.current?.focus({ preventScroll: true });
-                  }}>Go to Repair Selection</button>
+              {!isRunning && !pendingAiJob && (
+                <div className="photo-finish-bar" role="group" aria-label="Watermark tools">
+                  {activeTab === 'manual' && selectedPixels > 0 ? <>
+                    <button type="button" data-zoom-mark="" onClick={()=>zoomToMark(maskRef.current)}>
+                      <StudioIcon name="zoom-in" size={18}/>Zoom to mark
+                    </button>
+                    <button type="button" data-fit-letters="" onClick={() => adjustMask('letters')}>
+                      <StudioIcon name="scan-text" size={18}/>Fit to text
+                    </button>
+                    <button type="button" data-grow-mask="" onClick={() => adjustMask('grow')}>
+                      <StudioIcon name="expand" size={17}/>Expand 2 px
+                    </button>
+                  </> : repairedCanvas ? <>
+                    <button type="button" data-finish="detail" onClick={() => setReview('detail')}>
+                      <StudioIcon name="scan-search" size={18}/>Check detail
+                    </button>
+                    {canRetry && <button type="button" data-retry-edges="" onClick={retryEdges}>
+                      <StudioIcon name="rotate-ccw" size={17}/>Retry wider
+                    </button>}
+                    <button type="button" data-finish="share" onClick={() => setReview('share')}>
+                      <StudioIcon name="share-2" size={17}/>Share result
+                    </button>
+                  </> : activeTab === 'manual' ? <>
+                    <span className="mark-hint">Brush over the watermark or draw a box around it.</span>
+                    <button type="button" data-quick-mask="" onClick={()=>selectTool(tool==='rect'?'brush':'rect')}>
+                      <StudioIcon name={tool==='rect'?'brush':'square-dashed'} size={17}/>
+                      {tool==='rect' ? 'Use brush' : 'Draw a box'}
+                    </button>
+                  </> : <span className="mark-hint">Cloud AI uses credits. Switch to Manual for free removal.</span>}
                 </div>
               )}
+
             </div>
 
             {/* RIGHT: Fixed 340px Control Sidebar */}
@@ -2244,7 +2339,7 @@ export default function Editor({
                     className="studio-panel-stack"
                   >
                     <div className="manual-free-pill">
-                      <span>Free · On-device · Unlimited</span>
+                      <StudioIcon name="lock" size={14}/><span>On this device · No credits</span>
                     </div>
 
                     <div className="manual-tools-grid" role="group" aria-label="Selection tools">
@@ -2341,7 +2436,6 @@ export default function Editor({
                     <button
                       type="button"
                       className="primary-cta studio-full-btn"
-                      ref={repairButtonRef}
                       data-manual-repair=""
                       disabled={selectedPixels === 0 || isRunning || Boolean(pendingAiJob)}
                       onClick={() => void handleRepair()}
@@ -2418,6 +2512,15 @@ export default function Editor({
             </aside>
           </div>
 
+          {review && repairedCanvas && <Suspense fallback={<p role="status">Opening comparison…</p>}>
+            <RepairReview photo={image} result={repairedCanvas} attributed={!!activeSample?.attribution}
+              aiEdited={hasAiProvenance} tab={review} onTab={setReview}
+              demo={activeSample?.id === 'cat' ? 'date' : activeSample?.id === 'coffee' ? 'logo' : 'text'}
+              focus={focusAreas.current.get(repairedCanvas)} onRetry={canRetry ? retryEdges : undefined}/>
+          </Suspense>}
+          {(activeSample?.id === 'coast' || activeSample?.id === 'cat') && (
+            <p className="credit studio-sample-credit">AI-generated practice photo with a test mark added.</p>
+          )}
           {activeSample?.attribution && (
             <p className="credit studio-sample-credit">
               Example photo:{' '}

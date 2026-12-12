@@ -1,6 +1,6 @@
 {
-  "title": "Free Watermark Remover for Photos | DeWatermarkNow",
-  "description": "Remove watermarks from photos with free manual repair in your browser. No sign-up required. Save as PNG, JPEG or WebP, or try optional cloud AI.",
+  "title": "Free Watermark Remover for Text, Dates & Logos | DeWatermarkNow",
+  "description": "Remove watermarks, text, logos and date stamps from photos. Refine the selection, check the edges and download at full size. Free manual removal, no sign-up.",
   "brandName": "DeWatermarkNow",
   "domain": "dewatermarknow.com",
   "language": "en",
@@ -9,8 +9,8 @@
     {
       "path": "/",
       "contentKey": "home",
-      "title": "Free Watermark Remover for Photos | DeWatermarkNow",
-      "description": "Remove watermarks from photos with free manual repair in your browser. No sign-up required. Save as PNG, JPEG or WebP, or try optional cloud AI.",
+      "title": "Free Watermark Remover for Text, Dates & Logos | DeWatermarkNow",
+      "description": "Remove watermarks, text, logos and date stamps from photos. Refine the selection, check the edges and download at full size. Free manual removal, no sign-up.",
       "index": true,
       "canonical": "/",
       "navLabel": "Remove Watermarks",
@@ -42,7 +42,7 @@
       "copyContractRef": "copy:68aa02ef5f50f3f42a449e64f6caaa4615f5ebcee4437220578dda685dad37ec",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-11"
+      "lastModified": "2026-12-12"
     },
     {
       "path": "/pricing/",
@@ -840,10 +840,8 @@
     "ga4": "G-TJC3TGDBL0",
     "clarity": "zq8dp6oajd"
   },
-  "fontLinks": [
-    "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&display=swap"
-  ],
-  "ogImage": "/images/catalog-bag.jpg",
+  "fontLinks": [],
+  "ogImage": "/studio/watermark-remover.jpg",
   "brandLogo": "/brand/logo.svg",
   "footerGroups": [
     {

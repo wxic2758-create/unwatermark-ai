@@ -1,5 +1,8 @@
 'use client';
+import type { Focus } from './selection';
 import {
+  useImperativeHandle,
+  type Ref,
   useCallback,
   useEffect,
   useMemo,
@@ -206,6 +209,7 @@ export function effectiveBrushRadius(brushSize: number, w: number, h: number): n
 }
 
 type EditorCanvasProps = {
+  showMark?: Ref<(region: Focus) => void>;
   originalImage: HTMLImageElement;
   repairedCanvas: HTMLCanvasElement | null;
   mask: Uint8Array;
@@ -235,6 +239,7 @@ type EditorCanvasProps = {
 };
 
 export function EditorCanvas({
+  showMark,
   originalImage,
   repairedCanvas,
   mask,
@@ -268,6 +273,7 @@ export function EditorCanvas({
   const stageRef = useRef<HTMLDivElement>(null);
   const topControlsRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const loupeRef = useRef<HTMLCanvasElement>(null);
   const maskLayerRef = useRef<HTMLCanvasElement | null>(null);
 
   const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 800, h: 480 });
@@ -433,6 +439,17 @@ export function EditorCanvas({
     },
     [W, H, fitScale, stageSize.w, stageSize.h, topInset],
   );
+
+  useImperativeHandle(showMark, () => (region: Focus) => {
+    const availableWidth = Math.max(120, stageSize.w - 2 * padSide);
+    const availableHeight = Math.max(120, stageSize.h - topInset - padBottom);
+    const scale = Math.min(availableWidth / (region.w * W), availableHeight / (region.h * H));
+    const target = clamp(Math.round(76 * scale / fitScale) / 100, 1, 4);
+    onZoomChange(target, clampPan({
+      x: (0.5 - region.x) * W * fitScale * target,
+      y: (0.5 - region.y) * H * fitScale * target,
+    }, target));
+  }, [W,H,stageSize,fitScale,topInset,clampPan,onZoomChange]);
 
   // Synchronized ref for high-frequency wheel events (trackpad pinch & 2-finger pan)
   const viewRef = useRef({
@@ -672,6 +689,51 @@ export function EditorCanvas({
     setCursorPos({ x: clientX - r.left, y: clientY - r.top, visible: true });
   };
 
+  // The loupe is a small, transient crop of the on-screen canvas. It is never
+  // copied to the repair mask, exported, persisted or sent to a service.
+  function showLoupe(pt: { x: number; y: number }) {
+    const loupe = loupeRef.current;
+    const source = canvasRef.current;
+    const stage = stageRef.current;
+    if (!loupe || !source || !stage) return;
+    const g = loupe.getContext('2d');
+    if (!g) return;
+    const side = loupe.width;
+    const area = Math.max(14, 44 * W / dispW);
+    const screenX = (stage.clientWidth - dispW) / 2 + pan.x + pt.x * dispW / W;
+    loupe.style.left = screenX > stage.clientWidth * 0.5 ? '12px' : 'auto';
+    loupe.style.right = screenX > stage.clientWidth * 0.5 ? 'auto' : '12px';
+    loupe.style.top = (topInset + 5) + 'px';
+    g.fillStyle = '#233931';
+    g.fillRect(0, 0, side, side);
+    g.drawImage(source, pt.x - area/2, pt.y - area/2, area, area, 0, 0, side, side);
+    g.beginPath();
+    g.arc(side/2, side/2, effectiveTool === 'rect' ? 6 : Math.min(side/2-4, radiusPx*side/area), 0, Math.PI*2);
+    g.strokeStyle = '#102e23';
+    g.lineWidth = 5;
+    g.stroke();
+    g.lineWidth = 2.5;
+    g.strokeStyle = '#fff';
+    g.stroke();
+    loupe.hidden = false;
+  }
+
+  function cancelTouchMark() {
+    if (loupeRef.current) loupeRef.current.hidden = true;
+    const previous = preStrokeMaskRef.current;
+    if (strokeActive.current && previous && previous.length === mask.length) {
+      mask.set(previous);
+      rebuildMaskLayer();
+      renderCanvas();
+    }
+    strokeActive.current = false;
+    strokeSnapshotted.current = false;
+    preStrokeMaskRef.current = null;
+    lastImgPt.current = null;
+    rectStart.current = null;
+    setDraftRect(null);
+  }
+
   const handleStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (locked || splitDragging.current) return;
     if (e.target instanceof Element && e.target.closest('[data-canvas-controls]')) return;
@@ -680,11 +742,8 @@ export function EditorCanvas({
     if (e.pointerType === 'touch') {
       activeTouches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activeTouches.current.size === 2) {
-        // Cancel any in-progress stroke and enter pinch zoom
-        strokeActive.current = false;
-        preStrokeMaskRef.current = null;
-        rectStart.current = null;
-        setDraftRect(null);
+        // A first touch can become a pinch. Restore the pixels and leave undo/redo unchanged.
+        cancelTouchMark();
         const pts = Array.from(activeTouches.current.values());
         pinchStart.current = {
           dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
@@ -731,6 +790,7 @@ export function EditorCanvas({
 
     if (effectiveTool === 'rect') {
       rectStart.current = pt;
+      if (e.pointerType === 'touch') showLoupe(pt);
       setDraftRect(boxFromPoints(pt, pt));
       return;
     }
@@ -746,20 +806,24 @@ export function EditorCanvas({
       preStrokeMaskRef.current = cloneMask(mask);
       const changed = paintBrushStroke(mask, W, H, pt.x, pt.y, pt.x, pt.y, radiusPx, 0);
       if (changed > 0) {
-        onStrokeStart(preStrokeMaskRef.current);
+        if (e.pointerType !== 'touch') {
+          onStrokeStart(preStrokeMaskRef.current);
+          preStrokeMaskRef.current = null;
+        }
         strokeSnapshotted.current = true;
-        preStrokeMaskRef.current = null;
         paintLayerSegment(pt.x, pt.y, pt.x, pt.y, 'eraser');
         renderCanvas();
       }
     } else {
-      preStrokeMaskRef.current = null;
-      onStrokeStart();
+      const touch = e.pointerType === 'touch';
+      preStrokeMaskRef.current = touch ? cloneMask(mask) : null;
+      if (!touch) onStrokeStart();
       strokeSnapshotted.current = true;
       paintBrushStroke(mask, W, H, pt.x, pt.y, pt.x, pt.y, radiusPx, 1);
       paintLayerSegment(pt.x, pt.y, pt.x, pt.y, 'brush');
       renderCanvas();
     }
+    if (e.pointerType === 'touch') showLoupe(pt);
   };
 
   const handleStagePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -806,6 +870,7 @@ export function EditorCanvas({
 
     if (rectStart.current) {
       const pt = clientToImage(e.clientX, e.clientY);
+      if (e.pointerType === 'touch') showLoupe(pt);
       setDraftRect(boxFromPoints(rectStart.current, pt));
       return;
     }
@@ -828,9 +893,11 @@ export function EditorCanvas({
       if (mode === 'eraser') {
         if (changed > 0) {
           if (!strokeSnapshotted.current) {
-            onStrokeStart(preStrokeMaskRef.current ?? undefined);
+            if (e.pointerType !== 'touch') {
+              onStrokeStart(preStrokeMaskRef.current ?? undefined);
+              preStrokeMaskRef.current = null;
+            }
             strokeSnapshotted.current = true;
-            preStrokeMaskRef.current = null;
           }
           paintLayerSegment(lastImgPt.current.x, lastImgPt.current.y, pt.x, pt.y, 'eraser');
           renderCanvas();
@@ -840,11 +907,14 @@ export function EditorCanvas({
         renderCanvas();
       }
       lastImgPt.current = pt;
+      if (e.pointerType === 'touch') showLoupe(pt);
     }
   };
 
   const finishInteraction = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'touch') {
+      if (loupeRef.current) loupeRef.current.hidden = true;
+      if (e.type === 'pointercancel') cancelTouchMark();
       activeTouches.current.delete(e.pointerId);
       if (activeTouches.current.size < 2) {
         pinchStart.current = null;
@@ -881,6 +951,9 @@ export function EditorCanvas({
       const mode = strokeModeRef.current;
       strokeActive.current = false;
       lastImgPt.current = null;
+      if (strokeSnapshotted.current && preStrokeMaskRef.current && e.pointerType === 'touch') {
+        onStrokeStart(preStrokeMaskRef.current);
+      }
       preStrokeMaskRef.current = null;
       if (strokeSnapshotted.current) {
         strokeSnapshotted.current = false;
@@ -1014,6 +1087,7 @@ export function EditorCanvas({
         </div>
       )}
 
+      <canvas ref={loupeRef} className="touch-loupe" width={208} height={208} hidden aria-hidden="true" />
       {showBrushRing && (
         <div
           aria-hidden="true"

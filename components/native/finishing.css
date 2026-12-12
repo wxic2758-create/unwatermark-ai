@@ -1,0 +1,187 @@
+/* Active studio: keep the photograph and all high-frequency actions in view. */
+.repair-site .studio-workspace {gap:14px;scroll-margin-top:84px;}
+.repair-site .studio-topbar {
+  background:transparent;padding:0;border:0;box-shadow:none;border-radius:0;gap:12px;
+}
+.repair-site .studio-topbar .studio-ghost-btn, .repair-site .studio-topbar .studio-credits-cta {
+  padding:6px 13px;min-height:40px;border-radius:20px;background:white;
+  border:1px solid #d9e0d9;font-size:14px;font-weight:570;gap:7px;
+}
+.repair-site .studio-topbar .studio-ghost-btn:hover {background:#e5f0e8;}
+.repair-site .studio-topbar .studio-ghost-btn[data-use-own] {background:var(--mint);border-color:transparent;color:#0e392d;}
+.repair-site .studio-topbar .studio-ghost-btn[data-use-own]:hover {background:#84e8bc;}
+.repair-site .studio-topbar .studio-dims-chip {background:none;color:#52645e;font-weight:540;font-size:14px;padding-inline:0;}
+.repair-site .studio-topbar .studio-credits-cta {background:#e3efe7;border:0;}
+.repair-site .studio-split {grid-template-columns:minmax(0,1fr) clamp(336px,26vw,390px);gap:18px;}
+.repair-site .studio-split .studio-canvas-col {gap:0;align-self:start;}
+.repair-site .studio-canvas-col .editor-stage {
+  background:#172621;
+  height:clamp(418px, calc(100dvh - 242px), 760px);
+  border-radius:20px 20px 0 0;
+  border:0;
+}
+.repair-site .studio-canvas-col .editor-stage-topbar {padding:12px 14px 4px;}
+.repair-site .editor-canvas-frame {
+  border-radius:2px;box-shadow:0 6px 30px #09171155;
+  background-color:white;background-image:conic-gradient(#e8ece8 25%,transparent 0 50%,#e8ece8 0 75%,transparent 0);background-size:18px 18px;
+}
+.repair-site .studio-canvas-bar .tool-group {background:#2a3b34; box-shadow:none;backdrop-filter:none; border:1px solid #ffffff15;border-radius:11px;padding:2px;}
+.repair-site .studio-canvas-bar :is(.tool-btn,.zoom-readout) {color:#fffdf6; font-weight:550;}
+.repair-site .studio-canvas-bar .tool-btn:disabled{opacity:.57;}
+.repair-site .studio-canvas-bar .tool-btn:focus-visible {outline-color:var(--mint);}
+.repair-site .studio-canvas-bar .tool-btn:is(.is-active,:hover:not(:disabled)) {background:var(--mint);color:#0d3729;}
+.repair-site .studio-canvas-bar .compact-compare-slider {accent-color:var(--mint);}
+.repair-site .photo-finish-bar {
+  display:flex;align-items:stretch;justify-content:center;gap:12px;padding:11px 12px;
+  border-radius:0 0 20px 20px; background:#172621;
+}
+.repair-site .photo-finish-bar button {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  border-radius:24px;padding:9px 19px;min-height:43px;background:#ffffff0a;
+  color:#fffdf6;border:1px solid #ffffff3b; font-size:14px;font-weight:590;
+}
+.repair-site .photo-finish-bar button:focus-visible {outline-color:var(--mint);}
+.repair-site .photo-finish-bar button:hover, .repair-site .photo-finish-bar button[data-finish="detail"] {background:var(--mint);color:#103a2e;border-color:transparent;}
+.repair-site .photo-finish-bar button[data-finish="detail"]:hover {background:#d5ffe9;}
+.repair-site .studio-sidebar {border-radius:20px;box-shadow:0 4px 20px #17262105;}
+.repair-site .studio-sidebar .studio-tabs {background:white;gap:5px;padding:10px 12px;border:0;}
+.repair-site .studio-tab {border-radius:24px;background:#f1f3ef;min-height:44px;}
+.repair-site .studio-tab.is-active {background:var(--text);color:#fff;box-shadow:none;}
+.repair-site .studio-tab.is-active .tab-free-tag {background:var(--mint);color:#153f33;}
+.repair-site .studio-feedback {margin:0 13px;padding:11px 14px; border:0; border-radius:12px;background:#e7f5ed;font-size:14px;}
+.repair-site .studio-panel-body {padding:16px;}
+.repair-site .manual-free-pill {display:flex;padding:2px 0;gap:6px;background:transparent;color:#405e52;align-items:center;justify-content:flex-start;font-weight:560;font-size:13px;border:0;}
+.repair-site .manual-tool-card {min-height:65px; border-radius:12px;border-color:#d8ded8; font-weight:560;font-size:13px;}
+.repair-site .manual-tool-card svg {width:20px;height:20px;}
+.repair-site .manual-tool-card.is-active {background:#e2f5eb;color:#0e513c;border-color:#4c9078;box-shadow:inset 0 0 0 1px #4c9078;}
+.repair-site .sidebar-slider-block {background:#f5f6f3;padding:12px 14px;border:0;border-radius:12px;}
+.repair-site .studio-sidebar .primary-cta, .repair-site .studio-mobile-actions :is(.studio-secondary-btn,.ai-cta) {
+  min-height:46px;border-radius:40px;font-weight:650;box-shadow:none;letter-spacing:-.01em;
+}
+.repair-site .studio-mobile-actions .ai-cta {color:white;background:#0f5a4a;}
+.repair-site .studio-export-footer {padding:16px 18px;gap:12px;background:#f7faf6;}
+.repair-site .studio-export-footer .format-pill {min-height:32px;padding-inline:12px;}
+.repair-site .studio-export-footer .download-cta:not(:disabled) {background:var(--text);color:white;}
+.repair-site .studio-export-footer .download-cta:hover:not(:disabled) {background:var(--accent);}
+.repair-site .studio-sample-credit {text-align:center;color:var(--text-muted);font-size:12px;}
+.repair-site .studio-shell.is-workspace-active + .studio-journal {margin-top:64px;}
+.repair-site .studio-shell.is-workspace-active + .studio-journal [data-studio-action="sample"] {display:none;}
+.repair-site .studio-shell.is-workspace-active + .studio-journal .last-frame {display:none;}
+
+/* A non-destructive, keyboard-dismissable finishing surface. No form submission or persistence. */
+html:has(dialog.finish-room[open]) {overflow:hidden;}
+.repair-site .finish-room {
+  position:fixed;inset:0; width:min(1050px,94vw); max-width:100%; max-height:94dvh;
+  padding:0; margin:auto; overflow:auto; overscroll-behavior:contain;
+  border-radius:24px;border:0;background:#fffefb;color:var(--text);
+  box-shadow:0 28px 100px #03171055;
+}
+.repair-site .finish-room::backdrop {background:#061a16b8;backdrop-filter:blur(6px);}
+.repair-site .finish-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:22px 28px 10px;position:sticky;top:0;z-index:3;background:#fffefb;
+}
+.repair-site .finish-heading h2 {font-size:27px;letter-spacing:-.045em;line-height:1.14;font-weight:600;margin:0;}
+.repair-site .finish-heading button {display:flex;align-items:center;gap:6px;}
+.repair-site .finish-heading button {background:#f0f2ed;border-radius:50%;width:43px;height:43px;justify-content:center;}
+.repair-site .finish-heading button:hover {background:#e2e9df;}
+.repair-site .finish-grid {display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:30px;padding:0 28px;align-items:stretch;}
+.repair-site .finish-controls {padding:12px 0 10px;align-self:center;min-width:0;}
+.repair-site .finish-controls h3 {margin:0 0 5px;font-weight:540;font-size:25px;letter-spacing:-.04em;line-height:1.22;}
+.repair-site .finish-controls p {margin:0;font-size:14px;color:var(--text-muted);line-height:1.52;}
+.repair-site .inspection-foot {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.repair-site .text-action {display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:14px;font-weight:620;color:var(--accent);}
+.repair-site .text-action:hover {text-decoration:underline;}
+.repair-site .finish-controls .finish-primary {width:100%;margin-top:16px;gap:9px;}
+.repair-site .finish-secondary {display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:44px;background:#e1f5eb;color:#0e503b;font-weight:630;}
+.repair-site .detail-pair {display:grid;grid-template-columns:1fr 1fr;gap:3px;align-content:center;border-radius:16px;background:#182a25;overflow:hidden;}
+.repair-site .detail-pair figure {position:relative;margin:0;}
+.repair-site .detail-pair canvas {width:100%;height:auto;}
+.repair-site .detail-pair figcaption {position:absolute;top:10px;left:10px;background:#0b231edb;color:white;font-size:13px;padding:4px 11px;border-radius:21px;}
+.repair-site button.inspect-map {display:block;position:relative;overflow:hidden;margin:16px auto 5px;touch-action:none;cursor:crosshair;}
+.repair-site .inspect-map canvas {display:block;width:100%;height:auto;}
+.repair-site .inspect-map span {position:absolute;box-shadow:0 0 0 100vmax #0006;border:2px solid var(--mint);cursor:move;}
+.repair-site .inspect-zoom {display:flex;align-items:center;gap:16px;margin:9px 0;}
+.repair-site .inspection-foot {font-size:13px;}
+
+@media(max-width:1024px) {
+  .repair-site .studio-split {grid-template-columns:minmax(0,1fr);}
+  .repair-site .studio-canvas-col .editor-stage {height:clamp(300px,46dvh,490px);}
+  .repair-site .studio-topbar {row-gap:6px;}
+  .repair-site .studio-workspace {gap:10px;}
+  .repair-site .finish-grid {grid-template-columns:minmax(0,1fr) 300px;gap:20px;}
+}
+@media(max-width:780px) {
+  .repair-site .finish-room {width:min(96vw,560px);max-height:94dvh;border-radius:18px;}
+  .repair-site .finish-grid {grid-template-columns:minmax(0,1fr); gap:14px; padding:0 18px;}
+  .repair-site .finish-heading {padding:12px 18px 7px;}
+  .repair-site .finish-heading h2 {font-size:23px;}
+  .repair-site .finish-controls {padding:0 1px;}
+  .repair-site .finish-controls h3 {font-size:21px;}
+  .repair-site .detail-pair figcaption {font-size:11px;left:6px;top:6px;}
+  .repair-site .inspect-map {max-width:300px;}
+}
+@media(max-width:640px) {
+  .repair-site .studio-canvas-col .editor-stage {height:clamp(270px,39dvh,370px);border-radius:15px 15px 0 0;}
+  .repair-site .studio-canvas-col .editor-stage-topbar {padding:7px 7px 0;}
+  .repair-site .studio-topbar .studio-ghost-btn,.repair-site .studio-topbar .studio-credits-cta {min-height:38px;font-size:12px;padding:5px 9px;gap:4px;}
+  .repair-site .studio-topbar .studio-ghost-btn svg {width:13px;}
+  .repair-site .studio-topbar .studio-dims-chip,.repair-site .studio-topbar .pill-badge {font-size:12px;}
+  .repair-site .studio-topbar-left {gap:5px;}
+  .repair-site .studio-topbar-center {order:3;flex:1 0 100%;justify-content:center;gap:7px;}
+  .repair-site .studio-workspace {gap:7px;}
+  .repair-site .studio-split {gap:12px;}
+  .repair-site .studio-split .studio-canvas-col {gap:0;}
+  .repair-site .photo-finish-bar {gap:5px;border-radius:0 0 15px 15px;padding:8px 10px 11px;}
+  .repair-site .photo-finish-bar button {padding:6px 9px;min-height:43px;gap:5px;font-size:13px;}
+  .repair-site .photo-finish-bar button svg {width:16px;height:16px;}
+  .repair-site .photo-finish-bar:has([data-finish=detail],[data-fit-letters]) button {flex:1;flex-direction:column;gap:3px;min-width:0;font-size:12px;line-height:1.3;border-radius:10px;padding:6px 2px;}
+  .repair-site .studio-sidebar {border-radius:16px;}
+  .repair-site .studio-mobile-actions {flex-wrap:nowrap;}
+  .repair-site .studio-mobile-actions button {min-height:44px;padding-inline:7px;font-size:13px;}
+  .repair-site .studio-tabs .studio-tab {min-height:42px;}
+  .repair-site .studio-panel-body {padding:12px;}
+  .repair-site .manual-tool-card {min-height:57px;}
+  .repair-site .studio-sidebar .studio-feedback {font-size:13px;}
+  .repair-site .studio-canvas-bar .tool-btn {font-size:12px;padding:5px 7px;}
+  .repair-site .studio-canvas-bar .tool-btn.icon-only {min-width:28px;font-size:16px;}
+  .repair-site .studio-canvas-bar .zoom-readout {min-width:35px;font-size:12px;}
+  .repair-site .studio-sample-credit {font-size:12px;}
+  .repair-site .studio-shell.is-workspace-active + .studio-journal {margin-top:32px;}
+}
+@media(max-width:370px) {
+  .repair-site .studio-topbar .studio-ghost-btn svg {display:none;}
+  .repair-site .studio-topbar .studio-credits-cta {padding-inline:7px;}
+}
+.repair-site .touch-loupe:not([hidden]) {
+  position:absolute; width:104px; height:104px; pointer-events:none; z-index:22; display:block;
+  background:#233931; border-radius:50%; border:2px solid white; box-shadow:0 4px 22px #13231d66;
+}
+
+.repair-site .mark-hint {display:flex;align-items:center;color:#e5f0e8;font-size:14px;line-height:1.4;}
+.repair-site .photo-finish-bar [data-quick-mask] {flex-shrink:0;}
+.repair-site .finish-heading {padding-bottom:22px;}
+.repair-site .finish-heading h2 {letter-spacing:-.04em;}
+.repair-site .review-bottom,.repair-site .share-proof {margin:22px 28px;padding-top:18px;border-top:1px solid #dedfd6;}
+.repair-site .review-bottom,.repair-site .review-bottom p,.repair-site .review-actions {display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.repair-site .review-bottom {justify-content:space-between;}
+.repair-site .review-bottom p,.repair-site .share-proof p {font-size:14px;color:var(--text-muted);line-height:1.5;margin:0;}
+.repair-site .review-actions :is(button,select) {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0;padding:8px 17px;font-size:14px;font-weight:600;border-radius:28px;}
+.repair-site .review-actions select {font-weight:550;border:1px solid #b6c8bc;color:var(--text);padding-inline:14px;}
+.repair-site .review-actions .finish-secondary {background:#e3f3eb;color:#0b483a;}
+.repair-site .review-actions .finish-secondary:hover {background:#c9ebdc;}
+.repair-site .share-proof {display:grid;grid-template-columns:1fr 1fr;gap:5px 48px;}
+.repair-site .share-proof h3 {font-size:20px;letter-spacing:-.03em;font-weight:610;margin-bottom:4px;}
+.repair-site .share-proof .review-actions {margin:13px 0 6px;}
+.repair-site .share-proof input {max-width:100%;width:100%;padding:8px;font-size:14px;border:1px solid var(--line);border-radius:10px;}
+.repair-site .review-status {grid-column:1/-1;color:#0f5947;font-size:14px;}
+@media (max-width:780px){
+  .repair-site .finish-heading {padding:11px 14px;}
+  .repair-site .finish-heading h2 {font-size:21px;}
+  .repair-site .review-bottom,.repair-site .share-proof {margin:14px 18px;padding-top:14px;}
+  .repair-site .review-bottom {justify-content:center;}
+  .repair-site .share-proof {grid-template-columns:1fr;gap:15px;}
+  .repair-site .share-proof>div+div {padding-top:12px;border-top:1px solid var(--line);}
+  .repair-site .review-actions :is(button,select) {font-size:13px;padding-inline:13px;}
+  .repair-site .mark-hint {font-size:12px;}
+}

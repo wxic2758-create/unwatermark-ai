@@ -3,6 +3,8 @@ import type { PageContent, PageSection } from '../../lib/content';
 import { AccountArea } from '../AccountArea';
 import { AnalyticsTracker } from '../AnalyticsTracker';
 import './layout.css';
+import './studio.css';
+import './finishing.css';
 
 export function renderInlineLinks(text: string) {
   return text.split(/(\[[^\]]+\]\([^)]+\))/g).map((segment, i) => {
@@ -52,6 +54,9 @@ function normalizePath(path?: string): string {
 }
 
 const NAV_ITEMS = [
+  { label: 'How it works', href: '/#repair-and-save' },
+  { label: 'Examples', href: '/#watermark-types' },
+  { label: 'Batch', href: '/#batch' },
   { label: 'Pricing', href: '/pricing/' },
   { label: 'Support', href: '/contact/' },
 ];
@@ -80,7 +85,7 @@ export function Layout({
       <header className="site-header">
         <div className="site-header-inner">
           <a href="/" className="brand" aria-label="DeWatermarkNow home">
-            <BrandLogo size={30} />
+            <BrandLogo size={34} />
             <span className="brand-wordmark">DeWatermarkNow</span>
           </a>
           <div className="header-actions">
@@ -90,8 +95,8 @@ export function Layout({
                 return (
                   <a
                     key={item.href}
-                    href={item.href}
-                    className={`nav-link ${isCurrent ? 'is-current' : ''}`}
+                    href={active === '/' && item.href.includes('#') ? item.href.slice(1) : item.href}
+                    className={`nav-link ${item.href.includes("#") ? "nav-section" : ""} ${isCurrent ? 'is-current' : ''}`}
                     aria-current={isCurrent ? 'page' : undefined}
                   >
                     {item.label}
@@ -122,14 +127,16 @@ export function Layout({
               <span className="brand-wordmark">DeWatermarkNow</span>
             </a>
             <p className="footer-tagline">
-              Clean watermarks from photos you own with one-click AI or free unlimited on-device
-              manual repair.
+              Remove text, logos and dates from photos you own or have permission to edit.
             </p>
           </div>
           <div className="footer-links-grid">
             <div className="footer-col">
               <span className="footer-col-title">Product</span>
               <a href="/">Remove Watermarks</a>
+              <a href="/#watermark-types">Watermark examples</a>
+              <a href="/#examples-and-limits">Before and after</a>
+              <a href="/#batch">Batch review</a>
               <a href="/pricing/">Pricing</a>
             </div>
             <div className="footer-col">
@@ -149,7 +156,7 @@ export function Layout({
         </div>
         <div className="site-footer-bottom">
           <span>DeWatermarkNow · dewatermarknow.com</span>
-          <span>Independent photo repair studio</span>
+          <span>Photo watermark remover</span>
         </div>
       </footer>
     </div>
