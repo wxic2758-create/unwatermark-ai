@@ -73,7 +73,7 @@ export default function NotFound() {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {/* A 404 is never indexable; links on it still are. */}
         <meta name="robots" content="noindex, follow" />
-        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+        <link rel="icon" href="/favicon.ico" sizes="16x16 24x24 32x32 48x48" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/site.webmanifest" />
@@ -88,7 +88,7 @@ export default function NotFound() {
         {/* A starter 404 with the site's language: its skip link and its look are the site's to add.
             The brand link sits in a header, so a visitor can go on from it (shared/not-found-page.ts). */}
         <header>
-          <a href="/"><img src="/brand/logo-ivory.svg" width="38" height="38" alt="" />{siteConfig.brandName}</a>
+          <a href="/"><img src="/brand/logo-ivory.svg" width="20" height="25" alt="" />{siteConfig.brandName}</a>
         </header>
         <main id="main">
           <h1>{copy.heading}</h1>

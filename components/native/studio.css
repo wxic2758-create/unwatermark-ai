@@ -26,9 +26,11 @@
   -webkit-backdrop-filter:none;position:relative;border:0;
 }
 .repair-site .site-header-inner {min-height:78px;padding:0 var(--gutter);max-width:1520px;}
-.repair-site .site-header .brand,.repair-site .footer-brand {gap:.36em;font-size:24px;}
-.repair-site .brand-logo {width:1.62em;height:auto;}
-.repair-site .brand-wordmark {font-size:inherit;color:var(--ivory);font-weight:600;letter-spacing:-.038em;line-height:1.2;}
+.repair-site .site-header .brand,.repair-site .footer-brand {gap:.39em;font-size:24px;}
+.repair-site .site-header .brand {min-height:max(44px,1.62em);min-width:10.22em;}
+.repair-site .footer-brand {min-height:44px;margin-block:calc(.81em - 22px);}
+.repair-site .brand-logo {height:clamp(22px,1.115em,36px);width:auto;}
+.repair-site .brand-wordmark {font-size:inherit;color:var(--ivory);font-weight:530;letter-spacing:-.038em;line-height:1.2;}
 .repair-site .header-actions,.repair-site .site-header nav {flex-wrap:nowrap;gap:2.65em;}
 .repair-site .site-header .nav-link,
 .repair-site .site-header [data-shipsite-google-login] {

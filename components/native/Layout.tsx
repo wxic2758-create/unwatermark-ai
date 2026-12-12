@@ -22,7 +22,7 @@ export function renderInlineLinks(text: string) {
 
 function BrandLogo() {
   return <>
-    <img className="brand-logo" src="/brand/logo-ivory.svg" width="48" height="48" alt="" draggable={false} />
+    <img className="brand-logo" src="/brand/logo-ivory.svg" width="26" height="32" alt="" draggable={false} />
     <span className="brand-wordmark">DeWatermarkNow</span>
   </>;
 }

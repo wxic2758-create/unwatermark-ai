@@ -61,4 +61,4 @@
 .missing-photo-page p { margin-bottom: 1.5rem; }
 .missing-photo-page main a { text-decoration: underline; text-underline-offset: .25em; color: #f8f7f4; }
 .missing-photo-page nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
-.missing-photo-page header a {display: inline-flex; align-items: center; gap: 9px; font-size: 22px; font-weight: 600;}
+.missing-photo-page header a {display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin-block: -3px; font-size: 22px; font-weight: 530;}
