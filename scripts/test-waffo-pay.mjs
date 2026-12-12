@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createSign, generateKeyPairSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import sharp from 'sharp';
 import { api, CREDIT_PACKS } from '../backend/api.mjs';
@@ -109,6 +110,17 @@ function createMockD1() {
       }
     },
   };
+}
+
+function installEventTables(db) {
+  for (const name of ['0004_events.sql', '0008_privacy_retention.sql']) {
+    db.exec(readFileSync(new URL('../migrations/' + name, import.meta.url), 'utf8'));
+  }
+}
+
+function assertNoCheckoutAnalytics(db) {
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM shipsite_events').get().n, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM analytics_event_retention').get().n, 0);
 }
 
 async function callApi(
@@ -439,7 +451,7 @@ async function runTests() {
       assert.equal(mockWaffo.createdProducts.length, 3);
       assert.equal(mockWaffo.addedWebhooks.length, 1);
 
-      // Verify payment_orders row and checkout_started event
+      // A first checkout stores order and session references without initializing analytics.
       const orderRow = db._db.prepare('SELECT * FROM payment_orders WHERE id = ?').get(co1.orderId);
       assert.equal(orderRow.user_id, 'google-user-alice');
       assert.equal(orderRow.pack_id, 'value');
@@ -448,22 +460,22 @@ async function runTests() {
       assert.equal(orderRow.waffo_session_id, co1.sessionId);
       assert.equal(orderRow.status, 'pending');
 
-      const startedEvents = db._db.prepare("SELECT * FROM shipsite_events WHERE event = 'checkout_started'").all();
-      assert.equal(startedEvents.length, 1);
-      assert.equal(JSON.parse(startedEvents[0].props).orderId, co1.orderId);
-      const eventRetention = db._db.prepare('SELECT expires_at FROM analytics_event_retention WHERE event_id=?').get(startedEvents[0].id);
-      assert.equal(eventRetention.expires_at, Date.parse(startedEvents[0].created_at) + 86400000);
+      assert.equal(db._db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('shipsite_events', 'analytics_event_retention')").get().n, 0);
 
       // 4b. Second checkout uses D1 cache (0 extra store/product/webhook calls)
+      installEventTables(db._db);
       const callsBefore = mockWaffo.calls.length;
       const coRes2 = await callApi('/api/pay/checkout', {
         method: 'POST',
         env,
         cookie: userACookie,
+        extraHeaders: { 'Sec-GPC': '1', DNT: '1' },
         body: { packId: 'starter' },
       });
       assert.equal(coRes2.status, 200);
       const co2 = await coRes2.json();
+      assert.equal(db._db.prepare('SELECT waffo_session_id FROM payment_orders WHERE id = ?').get(co2.orderId).waffo_session_id, co2.sessionId);
+      assertNoCheckoutAnalytics(db._db);
       const newCalls = mockWaffo.calls.slice(callsBefore).map((c) => c.path);
       assert.deepEqual(newCalls.sort(), [
         '/v1/actions/auth/issue-session-token',
@@ -679,6 +691,8 @@ async function runTests() {
       });
       assert.equal(refRes2.status, 200);
       assert.deepEqual(await refRes2.json(), { message: 'success', duplicate: true });
+      assert.deepEqual(db._db.prepare('SELECT event FROM shipsite_events ORDER BY event').all().map(r => r.event), ['purchase', 'refund']);
+      assert.equal(db._db.prepare('SELECT COUNT(*) n FROM analytics_event_retention').get().n, 0);
       console.log('  [PASS] Refund webhook claws back unused credits idempotently with floor at 0');
 
       // 4i. Insufficient credits (balance=0) -> 402 -> purchase Starter (50 credits) -> AI Pro HD (3 credits) succeeds with 202
@@ -780,6 +794,7 @@ async function runTests() {
       const db = createMockD1();
       const mockProd = createMockWaffoFetch({ mode: 'prod', storeId: DWN_PROD_STORE_ID });
       globalThis.fetch = mockProd.handler;
+      installEventTables(db._db);
 
       const envProd = {
         SESSION_SECRET: SECRET,
@@ -793,9 +808,12 @@ async function runTests() {
         method: 'POST',
         env: envProd,
         cookie: userACookie,
+        extraHeaders: { 'X-Analytics-Consent': 'allow-v1' },
         body: { packId: 'pro' },
       });
       assert.equal(res.status, 200);
+      assertNoCheckoutAnalytics(db._db);
+      console.log('  [PASS] Checkout never writes checkout_started or a retention marker, even with analytics consent');
       assert.equal(mockProd.publishedProductIds.length, 3, 'Prod mode must publish all 3 credit pack products');
       assert.equal(mockProd.addedWebhooks.length, 1);
       assert.equal(mockProd.addedWebhooks[0].testMode, false);

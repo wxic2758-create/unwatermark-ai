@@ -1093,8 +1093,6 @@ export async function api(request, env, url) {
     try {
       await ensureAiTables(env);
       await ensurePaymentTables(env);
-      await ensureEventsTable(env);
-      await ensurePrivacyRetention(env);
       client = createWaffoClient(env);
       catalog = await ensureWaffoCatalog(env, client, mode);
     } catch (e) {
@@ -1158,23 +1156,6 @@ export async function api(request, env, url) {
     await env.DB.prepare(
       "UPDATE payment_orders SET waffo_session_id = ?, updated_at = ? WHERE id = ?",
     ).bind(checkoutSession.sessionId || null, updatedIso, orderId).run().catch(() => {});
-
-    const eventId = crypto.randomUUID();
-    await env.DB.batch([env.DB.prepare(
-      "INSERT INTO shipsite_events (id, event, path, props, referrer, created_at) VALUES (?, 'checkout_started', '/pricing/', ?, '', ?)",
-    ).bind(
-      eventId,
-      JSON.stringify({
-        provider: "waffo",
-        mode,
-        packId: packSpec.id,
-        credits: packSpec.credits,
-        amountUsd: packSpec.amountUsd,
-        orderId,
-        sessionId: checkoutSession.sessionId || null,
-      }),
-      updatedIso,
-    ), prepareAnalyticsRetentionRecord(env, eventId, updatedIso)]).catch(() => {});
 
     return reply({
       checkoutUrl: checkoutSession.checkoutUrl,
