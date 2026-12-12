@@ -1,9 +1,10 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { accountNow, refreshAccount, useAccount } from '../AccountArea';
+import { refreshAccount, useAccount } from '../AccountArea';
 import { captureAnalytics, trackEvent } from '../../lib/analytics';
 import { formatMessage, formatNumber, uiStringsFor, type UiStrings } from '../../lib/ui-strings';
 import { lazy, Suspense } from 'react';
+import { usePhotoDrop } from './usePhotoDrop';
 import { StudioCover } from './StudioCover';
 import { StudioIcon } from './StudioIcon';
 import { boxToMask } from './inpaint';
@@ -87,17 +88,21 @@ export type SamplePhoto = {
   hint: string;
   attribution?: boolean;
   area?: typeof examples.coast;
+  patch?: string;
+  description?: string;
 };
 
 const SAMPLE_PHOTOS: SamplePhoto[] = [
   {
     id: 'coast', label: 'Text', tag: 'Selected watermark',
     src: '/studio/coast.webp', thumb: '/studio/coast-thumb.webp', area: examples.coast,
+    patch: '/studio/coast-patch.webp', description: 'A traveler above a sunlit bay with SAMPLE on the water',
     hint: 'The sample mark is selected. Choose Repair Selection to try it.',
   },
   {
     id: 'cat', label: 'Date', tag: 'Selected date stamp',
     src: '/studio/cat.webp', thumb: '/studio/cat-thumb.webp', area: examples.cat,
+    patch: '/studio/cat-patch.webp', description: 'An orange cat in the sun with a date on the left',
     hint: 'The sample date is selected. Choose Repair Selection to try it.',
   },
   {
@@ -106,7 +111,9 @@ const SAMPLE_PHOTOS: SamplePhoto[] = [
     tag: 'Corner mark',
     src: '/images/coffee-example.jpg',
     thumb: '/images/sample-coffee-thumb.webp',
-    hint: 'Brush the small diamond logo at the upper left or draw a rectangle around it.',
+    patch: '/studio/coffee-patch.webp', description: 'A white coffee cup on a wooden table with a diamond in the upper left',
+    area: examples.coffee,
+    hint: 'The diamond is selected. Choose Repair Selection to remove it.',
     attribution: true,
   },
   {
@@ -205,14 +212,13 @@ export default function Editor({
   const focusAreas = useRef(new WeakMap<HTMLCanvasElement, Focus>());
   const photoRequest = useRef(0);
   const [activeSample, setActiveSample] = useState<SamplePhoto | null>(null);
-  const [dragActive, setDragActive] = useState(false);
+
 
   // Apply the default once, at successful decode. A mask-driven tab change
   // only applies to that image; an explicit choice follows the editor tab.
-  const [activeTab, setActiveTab] = useState<StudioTab>('ai');
+  const [activeTab, setActiveTab] = useState<StudioTab>('manual');
   const initializedMode = useRef(false);
   const chosenMode = useRef<StudioTab | null>(null);
-  const aiSessionSignedIn = useRef(false);
   const [lastCompletedMode, setLastCompletedMode] = useState<string>('local');
   // Provenance belongs to the current image, not just its most recent edit.
   // A local repair of AI-edited pixels must retain the AI disclosure.
@@ -236,6 +242,7 @@ export default function Editor({
   const [brushSize, setBrushSize] = useState(28);
   const showMark = useRef<((region: Focus) => void) | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [mobileZoom, showZoom] = useState(false);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [stageNotice, setStageNotice] = useState<string | null>(null);
   const stageNoticeTimerRef = useRef<number | null>(null);
@@ -314,7 +321,6 @@ export default function Editor({
         packs: Array.isArray(data.packs) && data.packs.length > 0 ? data.packs : DEFAULT_PACKS,
         globalLimited: Boolean(data.globalLimited),
       };
-      aiSessionSignedIn.current = data.signedIn === true;
       setAiStatus(nextStatus);
       setAiStatusFailed(false);
       if (data.signedIn) {
@@ -323,7 +329,6 @@ export default function Editor({
       setInsufficientNotice((prev) => (prev && balance >= prev.required ? null : prev));
       return nextStatus;
     } catch {
-      aiSessionSignedIn.current = false;
       setAiStatusFailed(true);
       setAiStatus((prev) =>
         prev ?? {
@@ -586,6 +591,8 @@ export default function Editor({
       setInsufficientNotice(null);
       setRunMode(null);
       setActiveSample(sample ?? null);
+      showZoom(false);
+      setTool('brush');
       setReview(null);
       maskRef.current = new Uint8Array(0);
     };
@@ -593,7 +600,13 @@ export default function Editor({
     if (!file && !sample) {
       resetPhoto();
       setPhase('empty');
+      if (demoType(location.hash)) history.replaceState(history.state, '', location.href.split('#')[0]);
       say('Ready to edit.');
+      requestAnimationFrame(() => {
+        const tool = fileInputRef.current?.closest('#tool');
+        tool?.scrollIntoView({ block: 'start' });
+        tool?.querySelector<HTMLElement>('.studio-dropzone')?.focus({ preventScroll: true });
+      });
       return;
     }
 
@@ -618,26 +631,16 @@ export default function Editor({
       setMaskRevision((r) => r + 1);
       const area = sample?.area && img.naturalWidth === sample.area.width && img.naturalHeight === sample.area.height
         ? sample.area : undefined;
-      let tab = stateRef.current.activeTab;
       if (!initializedMode.current) {
         try {
           const saved = sessionStorage.getItem('dwn.editor.mode');
           if (saved === 'manual' || saved === 'ai') chosenMode.current = saved;
         } catch { /* Storage may be unavailable. */ }
-        // Decide at decode, even when status requests are slow or unavailable.
-        // A late sign-in response must not switch a photo already being edited.
-        const signedIn = accountNow().status === 'signed-in' || aiSessionSignedIn.current;
-        tab = chosenMode.current ?? (signedIn && !area ? 'ai' : 'manual');
-        setActiveTab(tab);
         initializedMode.current = true;
-      } else if (chosenMode.current) {
-        tab = chosenMode.current;
-        setActiveTab(tab);
       }
-      if (area && !chosenMode.current) {
-        tab = 'manual';
-        setActiveTab(tab);
-      }
+      // Sign-in and credit status are independent of the user's chosen editing mode.
+      const tab = chosenMode.current ?? 'manual';
+      setActiveTab(tab);
       if (area && tab === 'manual') {
         maskRef.current = boxToMask(area.width, area.height, area);
         stateRef.current.selectedPixels = area.w * area.h;
@@ -645,7 +648,10 @@ export default function Editor({
       }
       setImage(img);
       requestAnimationFrame(() => {
-        if (id === generation.current) fileInputRef.current?.closest('#tool')?.scrollIntoView({block:'start'});
+        if (id !== generation.current) return;
+        const tool = fileInputRef.current?.closest('#tool');
+        tool?.scrollIntoView({ block: 'start' });
+        tool?.querySelector<HTMLElement>('.studio-workspace')?.focus({ preventScroll: true });
       });
       setPhase('ready');
       report('image_selected', {
@@ -663,17 +669,23 @@ export default function Editor({
       if (interrupted()) return;
       if (replace) {
         say('Could not open that file. Your current photo and edits are still here.');
+        showStageNotice('Unable to open this file. Your edits are safe.');
         return;
       }
       setPhase('invalid');
-      say('Could not read this photo. Please choose a JPEG, PNG, or WebP file.');
+      say(sample ? 'Sample unavailable. Try another photo.' :
+        'Can’t open this file. Try a JPEG, PNG or WebP.');
+      fileInputRef.current?.closest('#tool')?.scrollIntoView({ block: 'start' });
     }
-  }, [clearStageNotice, commitHistory]);
+  }, [clearStageNotice, commitHistory, showStageNotice]);
+
+  const dropPhoto = useCallback((file: File) => { void loadPhoto(file, undefined, 'drop'); }, [loadPhoto]);
+  const dragActive = usePhotoDrop(!image, !!review || phase === 'running' || !!pendingAiJob, dropPhoto);
 
   // A public demonstration link selects an included fixture only. It cannot
   // carry a file, select a URL to fetch, overwrite an edit or start a cloud job.
   useEffect(() => {
-    function open(action?: Demo | 'open') {
+    function open(action?: Demo | 'open' | 'bag' | 'pottery' | 'coffee') {
       if (!action) return;
       const s = stateRef.current;
       if (s.image || s.phase === 'running' || s.phase === 'loading' || pendingAiJobRef.current) {
@@ -682,10 +694,10 @@ export default function Editor({
       }
       if (action === 'open') fileInputRef.current?.click();
       else {
-        const sample = SAMPLE_PHOTOS.find(item => item.id === demos[action]);
-        if (sample) void loadPhoto(undefined, action === 'logo' ? {
-          ...sample, area: {width:1200,height:646,x:113,y:47,w:40,h:40},
-          hint: 'The diamond is selected. Choose Repair Selection to remove it.',
+        const id = action === 'bag' || action === 'pottery' || action === 'coffee' ? action : demos[action];
+        const sample = SAMPLE_PHOTOS.find(item => item.id === id);
+        if (sample) void loadPhoto(undefined, action === 'coffee' ? {
+          ...sample, area: undefined, hint: 'Brush or box the diamond at the upper left.',
         } : sample);
       }
     }
@@ -700,10 +712,16 @@ export default function Editor({
     };
   }, [loadPhoto]);
 
+  // The native label can open the picker while the JS bundle is still loading.
+  useEffect(() => {
+    const earlyFile = fileInputRef.current?.files?.[0];
+    if (earlyFile) void loadPhoto(earlyFile);
+  }, [loadPhoto]);
+
   // Clipboard paste support
   useEffect(() => {
     const paste = (event: ClipboardEvent) => {
-      if (review || (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable], dialog'))) return;
+      if (review || (event.target instanceof Element && event.target.closest('input:not([type=range]), textarea, [contenteditable], dialog'))) return;
       const f = event.clipboardData?.files[0];
       if (f) {
         event.preventDefault();
@@ -886,6 +904,7 @@ export default function Editor({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    clearStageNotice();
     setPhase('running');
     setRunMode('local');
     setProgress(0.02);
@@ -948,7 +967,7 @@ export default function Editor({
         say('Cannot repair this area. Leave surrounding unmasked pixels visible.');
       }
     }
-  }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot, commitHistory, showCanvasOnMobile]);
+  }, [image, phase, selectedPixels, repairedCanvas, pushUndoSnapshot, commitHistory, clearStageNotice, showCanvasOnMobile]);
 
   const runAiTask = useCallback(
     async (opts: AiRunOptions, resumeExisting = false) => {
@@ -1464,11 +1483,15 @@ export default function Editor({
         format: exportFormat,
         mode: lastCompletedMode,
       });
+      showStageNotice('Download started');
       say(
         `Download started for dewatermarknow-repaired.${ext} (${repairedCanvas.width} × ${repairedCanvas.height} px).`,
       );
     } catch {
-      say(`Could not create the ${exportFormat.toUpperCase()} file. Please retry.`);
+      if (id !== generation.current) return;
+      const error = `Could not create the ${exportFormat.toUpperCase()} file. Please retry.`;
+      showStageNotice(error);
+      say(error);
     }
   };
 
@@ -1608,6 +1631,7 @@ export default function Editor({
     !aiGlobalLimited &&
     (Boolean(insufficientNotice) || aiBalance < selectedTierCost);
   const googleSignInHref = `/api/auth/google/start?returnTo=${encodeURIComponent(returnPath || '/')}`;
+  const editingStep = selectedPixels ? 'marked' : repairedCanvas ? 'result' : 'select';
   const isSplitCompareOn = Boolean(repairedCanvas) && compare < 100;
 
   return (
@@ -1618,20 +1642,7 @@ export default function Editor({
       data-operation="repair-photo"
       data-tool="repair-photo"
       data-state={phase}
-      onDragOver={(e) => {
-        e.preventDefault();
-        if (!review && !dragActive) setDragActive(true);
-      }}
-      onDragLeave={(e) => {
-        if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setDragActive(false);
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragActive(false);
-        if (review) return;
-        const f = e.dataTransfer.files[0];
-        if (f) void loadPhoto(f, undefined, 'drop');
-      }}
+      data-drag-active={dragActive || undefined}
     >
       {/* Visually hidden native file input — preserves keyboard a11y & automation hooks with zero raw browser chrome */}
       <input
@@ -1661,9 +1672,7 @@ export default function Editor({
       >
         <div className="hd-upscale-dialog-body" data-upscale-original={String(!repairedCanvas)}>
           <div className="hd-upscale-dialog-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-            </svg>
+            <StudioIcon name="maximize-2" size={24}/>
           </div>
           <h2 id="hd-upscale-dialog-title">{repairedCanvas ? t.hdUpscaleTitle : t.hdUpscaleOriginalTitle}</h2>
           <div id="hd-upscale-dialog-description" className="hd-upscale-dialog-copy">
@@ -1691,9 +1700,7 @@ export default function Editor({
           data-payment-success-banner=""
         >
           <div className="payment-success-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-              <polyline points="20 6 9 17 4 12" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <StudioIcon name="check" size={18}/>
           </div>
           <div className="payment-success-copy">
             <strong>
@@ -1721,24 +1728,17 @@ export default function Editor({
       )}
 
       {/* ===== EMPTY / LANDING STATE ===== */}
-      {!image && phase !== 'loading' && (
+      {!image && (
         <StudioCover title={heroTitle} description={heroText} drag={dragActive}
-          samples={SAMPLE_PHOTOS} onChoose={triggerFilePicker} error={phase === 'invalid' ? message : undefined}
+          samples={SAMPLE_PHOTOS.filter(item => item.patch)} loading={phase === 'loading'}
+          onChoose={triggerFilePicker} error={phase === 'invalid' ? message : undefined}
           onSample={sample => void loadPhoto(undefined, sample)}
         />
       )}
 
-      {/* ===== LOADING TRANSITION ===== */}
-      {phase === 'loading' && (
-        <div className="studio-loading-card" role="status" aria-live="polite">
-          <span className="studio-spinner" aria-hidden="true" />
-          <span>Opening photo in studio…</span>
-        </div>
-      )}
-
       {/* ===== ACTIVE STUDIO WORKSPACE MODE ===== */}
       {image && (
-        <div className="studio-workspace" data-studio-workspace="active">
+        <div className="studio-workspace" data-studio-workspace="active" data-step={editingStep} data-mode={activeTab} tabIndex={-1} aria-label="Photo editor" role="region">
           <h1 className="sr-only">{heroTitle}</h1>
 
           {/* Compact Studio Top Bar */}
@@ -1750,7 +1750,7 @@ export default function Editor({
                 disabled={isRunning || Boolean(pendingAiJob)}
                 onClick={() => void loadPhoto()}
               >
-                ← New photo
+                <StudioIcon name="arrow-left" size={19}/>New photo
               </button>
               <button
                 type="button"
@@ -1759,7 +1759,7 @@ export default function Editor({
                 onClick={triggerFilePicker}
                 data-use-own={activeSample && repairedCanvas ? '' : undefined}
               >
-                {activeSample && repairedCanvas ? 'Try my photo' : 'Replace'}
+                <StudioIcon name="image-plus" size={18}/>{activeSample && repairedCanvas ? 'Try my photo' : 'Replace'}
               </button>
             </div>
 
@@ -1773,11 +1773,7 @@ export default function Editor({
               {repairCount > 0 && hasAiProvenance && (
                 <span className="pill-badge" data-ai-output-disclosure="">AI-edited</span>
               )}
-              {selectedPixels > 0 && (
-                <span className="pill-badge pill-badge-mask">
-                  {selectedPixels.toLocaleString('en-US')} px marked
-                </span>
-              )}
+
             </div>
 
             <div className="studio-topbar-right">
@@ -1842,15 +1838,6 @@ export default function Editor({
               </div>
             </div>
           )}
-          <div className="studio-mobile-actions">
-            <button type="button" className="studio-secondary-btn" onClick={showTools}>{t.uxEditingTools} ↓</button>
-            {activeTab === 'manual' && selectedPixels > 0 && !isRunning && !pendingAiJob ? (
-              <button type="button" className="ai-cta" data-quick-repair="" onClick={() => void handleRepair()}>Repair Selection</button>
-            ) : repairedCanvas && !isRunning && (
-              <button type="button" className="ai-cta" onClick={() => void handleDownload()}>{t.uxDownloadResult}</button>
-            )}
-          </div>
-
           {/* Two-Column Desktop Split: Canvas Left (~70%) + Fixed Sidebar Right (340px) */}
           <div className="studio-split">
             {/* LEFT: Main Canvas with Seamless Integrated Top Controls */}
@@ -1882,7 +1869,11 @@ export default function Editor({
                     role="toolbar"
                     aria-label="Canvas view and history"
                   >
-                    <div className="tool-group" role="group" aria-label="Zoom controls">
+                    {repairedCanvas && <button type="button" className="tool-btn zoom-toggle"
+                      onClick={() => showZoom(value => !value)} aria-label="Zoom controls" aria-expanded={mobileZoom}>
+                      <StudioIcon name="zoom-in" size={19}/>
+                    </button>}
+                    <div className="tool-group zoom-group" data-open={mobileZoom} role="group" aria-label="Zoom controls">
                       <button
                         type="button"
                         className="tool-btn icon-only"
@@ -1891,7 +1882,7 @@ export default function Editor({
                         aria-label="Zoom out"
                         title="Zoom out"
                       >
-                        −
+                        <StudioIcon name="minus" size={19}/>
                       </button>
                       <span className="zoom-readout" aria-live="polite">
                         {Math.round(zoom * 100)}%
@@ -1904,7 +1895,7 @@ export default function Editor({
                         aria-label="Zoom in"
                         title="Zoom in"
                       >
-                        +
+                        <StudioIcon name="plus" size={19}/>
                       </button>
                       <button
                         type="button"
@@ -1933,9 +1924,11 @@ export default function Editor({
                           className={`tool-btn ${isSplitCompareOn ? 'is-active' : ''}`}
                           aria-pressed={isSplitCompareOn}
                           disabled={isRunning}
+                          aria-label="Split compare"
+                          title="Split compare"
                           onClick={() => setCompare(isSplitCompareOn ? 100 : 50)}
                         >
-                          Split compare
+                          <StudioIcon name="split-square-horizontal" size={18}/><span>Split compare</span>
                         </button>
                         {isSplitCompareOn && (
                           <input
@@ -1962,13 +1955,15 @@ export default function Editor({
                           }}
                           onPointerUp={() => setHoldingOriginal(false)}
                           onPointerCancel={() => setHoldingOriginal(false)}
+                          onLostPointerCapture={() => setHoldingOriginal(false)}
+                          aria-pressed={holdingOriginal} aria-label="Hold original"
                           onKeyDown={(e) => {
                             if (e.key === ' ' || e.key === 'Enter') setHoldingOriginal(true);
                           }}
                           onKeyUp={() => setHoldingOriginal(false)}
                           onBlur={() => setHoldingOriginal(false)}
                         >
-                          Hold original
+                          <StudioIcon name="eye" size={19}/><span><span className="hold-verb">Hold </span>original</span>
                         </button>
                       </div>
                     )}
@@ -1979,27 +1974,27 @@ export default function Editor({
                         className="tool-btn"
                         disabled={!canUndo}
                         onClick={handleUndo}
-                        title="Undo (Cmd/Ctrl+Z)"
+                        aria-label="Undo" title="Undo (Cmd/Ctrl+Z)"
                       >
-                        Undo
+                        <StudioIcon name="undo-2" size={18}/><span>Undo</span>
                       </button>
                       <button
                         type="button"
                         className="tool-btn"
                         disabled={!canRedo}
                         onClick={handleRedo}
-                        title="Redo (Cmd/Ctrl+Shift+Z)"
+                        aria-label="Redo" title="Redo (Cmd/Ctrl+Shift+Z)"
                       >
-                        Redo
+                        <StudioIcon name="redo-2" size={18}/><span>Redo</span>
                       </button>
                       <button
                         type="button"
                         className="tool-btn"
                         disabled={!canReset}
                         onClick={handleResetOriginal}
-                        title="Reset to original photo"
+                        aria-label="Reset" title="Reset to original photo"
                       >
-                        Reset
+                        <StudioIcon name="rotate-ccw" size={17}/><span>Reset</span>
                       </button>
                     </div>
                   </div>
@@ -2044,23 +2039,23 @@ export default function Editor({
                 </div>
               )}
 
+              <div className="studio-mobile-actions">
+                <button type="button" className="studio-secondary-btn" onClick={showTools}><StudioIcon name="sliders-horizontal" size={17}/>{t.uxEditingTools}</button>
+                {activeTab === 'manual' && selectedPixels > 0 && !isRunning && !pendingAiJob ? (
+                  <button type="button" className="ai-cta" data-quick-repair="" onClick={() => void handleRepair()}>Repair Selection</button>
+                ) : repairedCanvas && !isRunning && (
+                  <button type="button" className="ai-cta" onClick={() => void handleDownload()}><StudioIcon name="download" size={17}/>{t.uxDownloadResult}</button>
+                )}
+              </div>
             </div>
 
-            {/* RIGHT: Fixed 340px Control Sidebar */}
+            {/* Editing controls and export */}
             <aside ref={sidebarRef} tabIndex={-1} className="studio-sidebar" aria-label="Watermark removal controls">
               {/* Two-Tab Segmented Switcher */}
+              <button type="button" className="back-to-photo" onClick={showCanvasOnMobile}>
+                <StudioIcon name="arrow-left" size={17}/>Back to photo
+              </button>
               <div className="studio-tabs" role="tablist" aria-label="Removal mode">
-                <button
-                  type="button"
-                  role="tab"
-                  id="tab-ai-auto"
-                  aria-selected={activeTab === 'ai'}
-                  aria-controls="panel-ai-auto"
-                  className={`studio-tab ${activeTab === 'ai' ? 'is-active' : ''}`}
-                  onClick={() => chooseMode('ai')}
-                >
-                  <span>Cloud AI</span>
-                </button>
                 <button
                   type="button"
                   role="tab"
@@ -2072,6 +2067,17 @@ export default function Editor({
                 >
                   <span>Manual</span>
                   <span className="tab-free-tag">Free</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-ai-auto"
+                  aria-selected={activeTab === 'ai'}
+                  aria-controls="panel-ai-auto"
+                  className={`studio-tab ${activeTab === 'ai' ? 'is-active' : ''}`}
+                  onClick={() => chooseMode('ai')}
+                >
+                  <span>Cloud AI</span>
                 </button>
               </div>
 
@@ -2181,17 +2187,7 @@ export default function Editor({
                         disabled={aiControlsLocked}
                         onClick={handleAiAutoRemove}
                       >
-                        <svg
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          aria-hidden="true"
-                        >
-                          <path d="M12 3 9.5 9.5 3 12l6.5 2.5L12 21l2.5-6.5L21 12l-6.5-2.5L12 3Z" />
-                        </svg>
+                        <StudioIcon name="sparkles" size={16}/>
                         <span>
                           {isAiRemoving
                             ? `${progressLabel || 'Working…'} ${Math.round(progress * 100)}%`
@@ -2211,17 +2207,7 @@ export default function Editor({
                         aria-describedby="hd-upscale-hint"
                         title={t.hdUpscaleHint}
                       >
-                        <svg
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          aria-hidden="true"
-                        >
-                          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                        </svg>
+                        <StudioIcon name="maximize-2" size={16}/>
                         <span>
                           {isAiUpscaling
                             ? `Enhancing to HD… ${Math.round(progress * 100)}%`
@@ -2338,6 +2324,8 @@ export default function Editor({
                     aria-labelledby="tab-manual-free"
                     className="studio-panel-stack"
                   >
+                    <h2 className="edit-step-title">{editingStep === 'result' ? 'Review your photo' :
+                      editingStep === 'marked' ? 'Refine the selection' : 'Select the watermark'}</h2>
                     <div className="manual-free-pill">
                       <StudioIcon name="lock" size={14}/><span>On this device · No credits</span>
                     </div>
@@ -2351,10 +2339,7 @@ export default function Editor({
                         onClick={() => selectTool('brush')}
                         title="Brush tool (B) — paint over a watermark"
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                          <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
-                          <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
-                        </svg>
+                        <StudioIcon name="brush" size={20}/>
                         <span>Brush</span>
                       </button>
 
@@ -2366,11 +2351,7 @@ export default function Editor({
                         onClick={() => selectTool('eraser')}
                         title="Erase mask (E) — remove painted or boxed selection areas"
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                          <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
-                          <path d="M22 21H7" />
-                          <path d="m5 11 9 9" />
-                        </svg>
+                        <StudioIcon name="eraser" size={20}/>
                         <span>Erase mask</span>
                       </button>
 
@@ -2379,12 +2360,10 @@ export default function Editor({
                         className={`manual-tool-card ${tool === 'rect' ? 'is-active' : ''}`}
                         aria-pressed={tool === 'rect'}
                         disabled={isRunning || Boolean(pendingAiJob)}
-                        onClick={() => selectTool('rect')}
+                        onClick={() => { selectTool('rect'); showCanvasOnMobile(); }}
                         title="Rectangle selection (R) — box a logo or stamp"
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                          <rect x="3" y="5" width="18" height="14" rx="2" strokeDasharray="4 2" />
-                        </svg>
+                        <StudioIcon name="square-dashed" size={20}/>
                         <span>Rectangle</span>
                       </button>
                     </div>
@@ -2418,7 +2397,7 @@ export default function Editor({
                     )}
 
                     <div className="manual-selection-row">
-                      <span className="manual-selection-count">
+                      <span className="manual-selection-count" data-mask-active={selectedPixels > 0 || undefined}>
                         {selectedPixels > 0
                           ? `${selectedPixels.toLocaleString('en-US')} px selected`
                           : 'Paint or box over a mark on the photo'}
@@ -2445,16 +2424,15 @@ export default function Editor({
                         : 'Repair Selection'}
                     </button>
 
-                    <p className="ai-privacy-note">
-                      Manual repair runs in your browser. Pinch or ⌘/Ctrl+scroll to
-                      zoom, two-finger scroll or hold Space to pan when zoomed, and ⌘/Ctrl+Z to undo.
-                    </p>
+                    <details className="studio-tips">
+                      <summary>Zoom and shortcuts <StudioIcon name="chevron-down" size={16}/></summary>
+                      <p>Pinch or use ⌘/Ctrl + scroll to zoom. Pan with two fingers or hold Space and drag. Use ⌘/Ctrl + Z to undo.</p>
+                    </details>
                   </div>
                 )}
               </div>
 
-              {/* Pinned Bottom Export Section */}
-              <div className="studio-export-footer" aria-label="Export options">
+              {repairedCanvas && <div className="studio-export-footer" aria-label="Export options">
                 <div className="export-row-head">
                   <span className="export-label">Export</span>
                   <div className="format-segmented" role="group" aria-label="Export format">
@@ -2500,15 +2478,11 @@ export default function Editor({
                   disabled={!repairedCanvas || isRunning}
                   onClick={() => void handleDownload()}
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
-                    <polyline points="7 10 12 15 17 10" strokeLinecap="round" strokeLinejoin="round" />
-                    <line x1="12" y1="15" x2="12" y2="3" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <StudioIcon name="download" size={20}/>
                   <span>Download Photo ({exportFormat.toUpperCase()})</span>
                 </button>
 
-              </div>
+              </div>}
             </aside>
           </div>
 

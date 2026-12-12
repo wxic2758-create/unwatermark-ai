@@ -69,18 +69,37 @@ try {
     await writeFile(join(out, id+'.webp'), input);
     await writeFile(join(folder, id+'-result.png'), output);
     await sharp(input).resize(240,160,{ position: id === 'coast' ? 'right' : 'center' }).webp({quality:82}).toFile(join(out,id+'-thumb.webp'));
-    if (id === 'coast') {
-      // Use a small, lossless replacement patch so the unmodified pixels never jump.
-      await sharp(output).extract({left:area.x,top:area.y,width:area.w,height:area.h})
-        .webp({lossless:true}).toFile(join(out, 'coast-patch.webp'));
-    }
+    // Use small, lossless replacement patches so unmodified pixels never jump.
+    await sharp(output).extract({left:area.x,top:area.y,width:area.w,height:area.h})
+      .webp({lossless:true}).toFile(join(out, id+'-patch.webp'));
     await sharp(input).extract({left:Math.round(area.x+area.w/2-184),top:Math.round(area.y+area.h/2-88),width:368,height:176})
       .resize(500,240).webp({quality:90}).toFile(join(out, (id==='coast'?'text':'date')+'-detail.webp'));
     boxes[id] = area;
     const hash = (b) => createHash('sha256').update(b).digest('hex');
     console.log({id, ...area,source:hash(source),input:hash(input),result:hash(output)});
   }
-  await sharp('public/images/coffee-example.jpg').extract({left:0,top:0,width:368,height:176})
+  const coffee = await readFile('public/images/coffee-example.jpg');
+  const area = { width:1200, height:646, x:113, y:47, w:40, h:40 };
+  const result = await page.evaluate(async ({source, area}) => {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const { width, height } = image;
+    if (width !== area.width || height !== area.height) throw Error('Coffee fixture dimensions have changed');
+    const canvas = Object.assign(document.createElement('canvas'), {width, height});
+    const c = canvas.getContext('2d');
+    c.drawImage(image,0,0);
+    const mask = window.exports.boxToMask(width, height, area);
+    const rgba = await window.exports.inpaintImageDataAsync(c.getImageData(0,0,width,height).data, width, height, mask);
+    c.putImageData(new ImageData(rgba, width, height), 0, 0);
+    return canvas.toDataURL();
+  }, { source:'data:image/jpeg;base64,'+coffee.toString('base64'), area });
+  const output = Buffer.from(result.split(',')[1], 'base64');
+  await writeFile(join(folder,'coffee-result.png'),output);
+  await sharp(output).extract({left:area.x,top:area.y,width:area.w,height:area.h})
+    .webp({lossless:true}).toFile(join(out,'coffee-patch.webp'));
+  boxes.coffee = area;
+  await sharp(coffee).extract({left:0,top:0,width:368,height:176})
     .resize(500,240).webp({quality:90}).toFile(join(out,'logo-detail.webp'));
   await writeFile('components/native/studio-examples.json', JSON.stringify(boxes, null, 2)+'\n');
 } finally {

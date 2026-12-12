@@ -171,7 +171,7 @@ async function checkScreen(width,height) {
     await compare.locator('img[src$="/shore-fit.webp"][aria-hidden=false]').waitFor();
     await btn('Open sky',compare).click();
     await compare.locator('img[src$="/sky-before.webp"][aria-hidden=false]').waitFor();
-    await el('[data-sample-id="coast"]').click();
+    await btn('Try this sample').click();
     await el('#tab-manual-free[aria-selected=true]').waitFor();
     await el('.studio-shell[data-state="ready"]').waitFor();
     await page.waitForTimeout(220);

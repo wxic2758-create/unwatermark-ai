@@ -227,10 +227,10 @@
   "navGroups": [],
   "navMore": [],
   "design": {
-    "background": "#d0e9df",
-    "surface": "#ffffff",
-    "text": "#132e2a",
-    "accent": "#10584d",
+    "background": "#141414",
+    "surface": "#1e1e1f",
+    "text": "#f8f7f4",
+    "accent": "#f8f7f4",
     "font": "system-ui, sans-serif"
   },
   "visual": {
@@ -244,15 +244,15 @@
     "contentMeasure": 72,
     "maxWidth": 1216,
     "colors": {
-      "background": "#d0e9df",
-      "surface": "#ffffff",
-      "text": "#132e2a",
-      "accent": "#10584d",
-      "secondary": "#588579",
+      "background": "#141414",
+      "surface": "#1e1e1f",
+      "text": "#f8f7f4",
+      "accent": "#f8f7f4",
+      "secondary": "#c8c8c6",
       "gradient": {
         "angle": 180,
-        "from": "#b9d8cd",
-        "to": "#96beb3"
+        "from": "#141414",
+        "to": "#141414"
       },
       "font": "'DM Sans', sans-serif",
       "headingFont": "'DM Sans', sans-serif"

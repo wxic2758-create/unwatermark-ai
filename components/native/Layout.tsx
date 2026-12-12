@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PageContent, PageSection } from '../../lib/content';
+import { StudioIcon } from './StudioIcon';
 import { AccountArea } from '../AccountArea';
 import { AnalyticsTracker } from '../AnalyticsTracker';
 import './layout.css';
@@ -19,32 +20,11 @@ export function renderInlineLinks(text: string) {
   });
 }
 
-export function BrandLogo({ size = 28 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      fill="none"
-      className="brand-logo"
-      aria-hidden="true"
-    >
-      <rect width="64" height="64" rx="16" fill="#0F5A4A" />
-      <rect x="13" y="15" width="38" height="34" rx="7" stroke="#FFFFFF" strokeWidth="3.2" />
-      <path
-        d="M18 42l9-10 7 7 6-6 6 9"
-        stroke="#FFFFFF"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="24.5" cy="24.5" r="3" fill="#7DE2C6" />
-      <path
-        d="M47 10l2.1 5.4L54.5 17.5l-5.4 2.1L47 25l-2.1-5.4-5.4-2.1 5.4-2.1L47 10z"
-        fill="#7DE2C6"
-      />
-    </svg>
-  );
+function BrandLogo() {
+  return <>
+    <img className="brand-logo" src="/brand/logo-ivory.svg" width="48" height="48" alt="" draggable={false} />
+    <span className="brand-wordmark">DeWatermarkNow</span>
+  </>;
 }
 
 function normalizePath(path?: string): string {
@@ -55,10 +35,7 @@ function normalizePath(path?: string): string {
 
 const NAV_ITEMS = [
   { label: 'How it works', href: '/#repair-and-save' },
-  { label: 'Examples', href: '/#watermark-types' },
-  { label: 'Batch', href: '/#batch' },
   { label: 'Pricing', href: '/pricing/' },
-  { label: 'Support', href: '/contact/' },
 ];
 
 export function Layout({
@@ -85,8 +62,7 @@ export function Layout({
       <header className="site-header">
         <div className="site-header-inner">
           <a href="/" className="brand" aria-label="DeWatermarkNow home">
-            <BrandLogo size={34} />
-            <span className="brand-wordmark">DeWatermarkNow</span>
+            <BrandLogo />
           </a>
           <div className="header-actions">
             <nav aria-label="Primary navigation">
@@ -104,7 +80,10 @@ export function Layout({
                 );
               })}
             </nav>
-            <AccountArea billingModel="credits" />
+            <div className="account-link">
+              <AccountArea billingModel="credits" />
+              <StudioIcon name="arrow-up-right" size={24} />
+            </div>
           </div>
         </div>
       </header>
@@ -123,8 +102,7 @@ export function Layout({
         <div className="site-footer-inner">
           <div className="footer-brand-col">
             <a href="/" className="brand footer-brand">
-              <BrandLogo size={26} />
-              <span className="brand-wordmark">DeWatermarkNow</span>
+              <BrandLogo />
             </a>
             <p className="footer-tagline">
               Remove text, logos and dates from photos you own or have permission to edit.
@@ -234,7 +212,7 @@ export function Questions({ c, heading }: { c: PageContent; heading?: string }) 
           <details key={q.question} className="faq-item">
             <summary className="faq-summary">
               <span>{q.question}</span>
-              <span className="faq-toggle" aria-hidden="true" />
+              <span className="faq-toggle"><StudioIcon name="plus" size={20} /></span>
             </summary>
             <div className="faq-answer">
               <p>{renderInlineLinks(q.answer)}</p>

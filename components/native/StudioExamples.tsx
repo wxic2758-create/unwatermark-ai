@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { type PageSection } from '../../lib/content';
 import { StudioIcon } from './StudioIcon';
 
-type Action = 'open' | 'text' | 'date' | 'logo';
+type Action = 'open' | 'text' | 'date' | 'logo' | 'coffee' | 'bag' | 'pottery';
 export function OpenStudio({ action, label }: { action: Action; label: string }) {
   return <button type="button" className="chapter-link" data-studio-action={action} onClick={()=>{
     window.dispatchEvent(new CustomEvent('studio-open', {detail: {action}}));
@@ -57,7 +57,6 @@ export function FieldTest({ section }: { section: PageSection }) {
 export function WatermarkGuide({section}: {section: PageSection}) {
   const demos = ['text', 'date', 'logo'] as const;
   return <section id={section.id} className="mark-guide">
-    <div className="chapter-label">Try the remover</div>
     <h2>{section.title}</h2>
     <div className="mark-lessons">
       {section.items?.map((item,i)=><article key={item.title}>
@@ -67,6 +66,19 @@ export function WatermarkGuide({section}: {section: PageSection}) {
         <p>{item.body}</p>
         <OpenStudio action={demos[i]} label={'Try '+['text removal','date removal','logo removal'][i]}/>
       </article>)}
+    </div>
+    <div className="practice-photos">
+      <h3>Practice without a selection</h3>
+      {([
+        ['coffee','Coffee','/images/sample-coffee-thumb.webp'],
+        ['bag','Bag','/images/sample-bag-thumb.webp'],
+        ['pottery','Mugs','/images/sample-pottery-thumb.webp'],
+      ] as const).map(([action, name, src]) =>
+        <button key={action} type="button" className="film-frame" data-sample-id={action}
+          onClick={() => window.dispatchEvent(new CustomEvent('studio-open', {detail:{action}}))}>
+          <img src={src} alt="" width="55" height="42" loading="lazy" draggable={false} />{name}
+        </button>
+      )}
     </div>
     <p className="test-credit">{section.body}{' '}
       <a href="https://commons.wikimedia.org/wiki/File:Coffee_cup.jpg" target="_blank" rel="noreferrer">Coffee cup</a> by Egien · <a href="https://creativecommons.org/licenses/by/2.5/" target="_blank" rel="noreferrer">CC BY 2.5</a>

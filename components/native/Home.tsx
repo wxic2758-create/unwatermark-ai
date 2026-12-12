@@ -13,16 +13,17 @@ export default function Home({ content: c, route, config }: NativeRouteProps) {
       <Editor heroTitle={c.h1} heroText={c.heroText} t={uiStringsFor(config.language)} language={config.language} />
       <div className="studio-journal">
         <section id={guide.id} className="repair-guide">
-          <div>
-            <div className="chapter-label">How it works</div>
+          <div className="guide-heading">
             <h2>{guide.title}</h2>
+            <span>JPEG, PNG and WebP</span>
+          </div>
+          <div>
             <p>{guide.body}</p>
             <ol>{guide.steps?.map((step,index)=><li key={step.title}>
               <span aria-hidden="true">0{index+1}</span>
               <div><h3>{step.title}</h3><p>{step.body}</p></div>
             </li>)}</ol>
             <OpenStudio action="text" label="Try removing text"/>
-            <p className="practice-note">The sea and cat are AI-generated practice photos. We added the marks and used the same free remover you can try here.</p>
           </div>
           <FieldTest section={sections['examples-and-limits']} />
         </section>

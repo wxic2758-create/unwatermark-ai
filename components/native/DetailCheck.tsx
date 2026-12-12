@@ -48,7 +48,7 @@ export function DetailCheck({ original, result, focus, before, after }: {
       </div>
       <div className="finish-controls">
         <h3>Check the edges</h3>
-        <p>Tap a spot or move the box to compare the same area. Watch for a broken line or a patch of repeated texture.</p>
+        <p>Move the box to check for broken lines or repeating patterns.</p>
         <button className="inspect-map" aria-label="Choose an area to inspect. Use arrow keys to move the box."
           type="button" style={{ width: 'min(100%, ' + (178 * w / h) + 'px)' }}
           onPointerDown={e => {

@@ -2,6 +2,12 @@
 
 This change targets a single difficult watermark in a photo the user is allowed to edit. The editor still uses the existing Manual inpainting engine. Batch review, optional Cloud AI and download formats retain their separate controls.
 
+## Entering the editor
+
+Selecting, dropping or pasting a single photo opens Manual locally. An explicit mode choice in the current tab and existing cloud task recovery still take precedence. The cover accepts file drags across the page. In the editor, replacement is limited to the workspace and preserves the current image and history until decoding succeeds. The Batch picker continues to handle groups separately.
+
+On desktop, hold the dune comparison or use Space or Enter. Releasing restores the marked photo. On touchscreens, tap to switch and tap again to restore. The three practice photos below it open with their own selections. Blank practice images remain available under the guide.
+
 ## What changes pixels
 
 - **Zoom to mark** centers the selected pixels, up to 4× the fitted view. It does not change the selection.
@@ -17,8 +23,9 @@ The invitation is a separate action. Only `#try=text`, `#try=date` or `#try=logo
 
 ## Asset record
 
-- Coast and cat are original AI-generated practice scenes, with no embedded mark in their source PNGs. A synthetic diagonal SAMPLE and a camera date were drawn locally. The first-screen comparison replaces exactly the selected pixels with a lossless patch cut from the real Manual output. The social preview uses that same result. No generated "after" image is used.
-- To recreate these two practice images from the original PNGs, pass the private fixture directory with `coast.png` and `cat.png` to `node scripts/prepare-studio-examples.mjs /path/to/fixtures`. The script is for maintainers and uses Playwright Chromium. It also makes the coffee thumbnail crop. Fonts and browser encoders can differ by platform. The public inputs and matching patch are committed together so the build does not need a local source directory.
+- Coast and cat are original AI-generated practice scenes, with no embedded mark in their source PNGs. A synthetic diagonal SAMPLE and a camera date were drawn locally. The bay, date and logo comparisons each use a lossless patch from a Manual download.
+- The full-bleed dune scenes are AI practice images. A local fixture drew SAMPLE into each before encoding WebP. At native resolution the centres are (1352,776) on 1585 × 992 and (209,734) on 830 × 1896. Rectangle, Fit to text and Repair Selection in the free editor produced the downloaded PNGs. Both lossless 296 × 98 patches are cut from these outputs at (1204,727) and (61,685). The warm-white social preview uses the wide result with the new brand mark.
+- To recreate these two practice images from the original PNGs, pass the private fixture directory with `coast.png` and `cat.png` to `node scripts/prepare-studio-examples.mjs /path/to/fixtures`. The script uses Playwright Chromium and also prepares the coffee thumbnail crop and Manual patch. Fonts and browser encoders can differ by platform. The public inputs and matching patch are committed together so the build does not need a local source directory.
 - The small diamond lesson uses the existing resized and marked [Coffee cup](https://commons.wikimedia.org/wiki/File:Coffee_cup.jpg) by Egien, [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/). The lesson uses a further crop. The dialogue and comparison export include attribution.
 - The two real date examples are [Views from Rechelkopf](https://commons.wikimedia.org/wiki/File:20210313_Views_from_Rechelkopf_03.jpg) and [Playa de Los Abriguitos](https://commons.wikimedia.org/wiki/File:20250703_Playa_de_Los_Abriguitos_02.jpg), both by Flocci Nivis under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each was resized, marked for testing, edited using the running Manual tool and cropped. The photographer did not endorse the mark or the edits. Both modified examples retain the same attribution and license. Each trio is encoded as lossless WebP from aligned RGB crops.
 
@@ -34,6 +41,8 @@ The box result is the PNG downloaded directly after a rectangle repair. For Fit 
 
 ## Local verification
 
-Run the existing export and SEO checks, then `node scripts/test-editor-ux.mjs` and `node scripts/test-studio.mjs` with `PLAYWRIGHT_MODULE` pointing to the Playwright ESM entry. The latter blocks external networking and stubs the OS share sheet, clipboard and account responses. Set `STUDIO_ENGINE=webkit` for the optional second engine. Set `STUDIO_CAPTURE` to a private output directory for screenshots and test downloads. Chromium checks the exact hero patch against a fresh Manual result. Different browser engines need not encode an identical file.
+Run `node scripts/test-noir.mjs` against the isolated loopback preview identified by `NOIR_URL` (default `http://127.0.0.1:4197`). It requires the preview's mock login landing page and noindex header. The suite exercises touch, drag and drop, keyboard interaction, file decoding, error recovery, local repair and download in Chromium and WebKit. Use `NOIR_CAPTURE` for optional screenshots.
+
+Run the existing export and SEO checks, then `node scripts/test-editor-ux.mjs` and `node scripts/test-studio.mjs` with `PLAYWRIGHT_MODULE` pointing to the Playwright ESM entry. The latter blocks external networking and stubs the OS share sheet, clipboard and account responses. Set `STUDIO_ENGINE=webkit` for the optional second engine. Set `STUDIO_CAPTURE` to a private output directory for screenshots and test downloads. Chromium checks the bay patch against a fresh Manual result. Different browser engines need not encode an identical file.
 
 Use authorized samples with known clean originals to evaluate the refinement. For each sample, compare two repairs from exactly the same rectangular selection. Report RGB absolute error separately for changed pixels and surrounding texture, check outside pixels and retain adverse cases. A synthetic mark benchmark does not estimate the chance of success for a customer.

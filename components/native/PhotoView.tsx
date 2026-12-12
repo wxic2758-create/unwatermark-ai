@@ -1,4 +1,5 @@
 'use client';
+import { StudioIcon } from './StudioIcon';
 import type { Focus } from './selection';
 import {
   useImperativeHandle,
@@ -402,8 +403,8 @@ export function EditorCanvas({
     };
   }, [locked]);
 
-  const padSide = 16;
-  const padBottom = 16;
+  const padSide = stageSize.w <= 640 ? 0 : 12;
+  const padBottom = 12;
 
   // Compute displayed canvas dimensions for current fitScale * zoom
   const fitScale = useMemo(() => {
@@ -1059,7 +1060,7 @@ export function EditorCanvas({
             aria-hidden="true"
           >
             <span className="split-handle" title="Drag to compare before and after">
-              ↔
+              <StudioIcon name="chevrons-left-right" size={18}/>
             </span>
           </div>
         )}

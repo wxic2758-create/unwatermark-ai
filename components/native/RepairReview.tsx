@@ -25,7 +25,7 @@ async function comparison(before: HTMLCanvasElement, after: HTMLCanvasElement, c
   canvas.height = credit ? 752 : 712;
   const g = canvas.getContext('2d');
   if (!g) throw Error('Cannot draw comparison');
-  g.fillStyle = '#102f2a';
+  g.fillStyle = '#141414';
   g.fillRect(0,0,canvas.width,canvas.height);
   g.font = '600 28px "DM Sans", sans-serif';
   for (const [i,side] of [before,after].entries()) {
@@ -33,7 +33,7 @@ async function comparison(before: HTMLCanvasElement, after: HTMLCanvasElement, c
     g.fillStyle = '#e7e9e4';
     g.fillRect(x,24,600,600);
     g.drawImage(side,x,24);
-    g.fillStyle = i ? '#a9f3ce' : '#fffdf4';
+    g.fillStyle = i ? '#f8f7f4' : '#c8c8c6';
     g.fillText(i ? 'After' : 'Before',x,679);
   }
   if (credit) {
@@ -65,7 +65,10 @@ export default function RepairReview({photo,result,focus,aiEdited,attributed,dem
     return ()=>{ if (el.open) el.close(); };
   },[]);
   useLayoutEffect(()=>{
-    dialog.current?.scrollTo(0,0);
+    const el = dialog.current;
+    if (!el) return;
+    el.querySelector<HTMLElement>('.finish-heading button')?.focus({ preventScroll: true });
+    el.scrollTop = 0;
     setStatus('');
     setFallback('');
   },[tab]);
@@ -116,7 +119,7 @@ export default function RepairReview({photo,result,focus,aiEdited,attributed,dem
     } finally {setBusy(false);}
   }
   return (
-    <dialog ref={dialog} className="finish-room" aria-labelledby="review-title"
+    <dialog ref={dialog} className="finish-room" data-review={tab} aria-labelledby="review-title"
       onCancel={e=>{e.preventDefault(); onTab(null);}}
       onClick={e=>{if(e.target===e.currentTarget) {
         const r=e.currentTarget.getBoundingClientRect();
@@ -129,8 +132,11 @@ export default function RepairReview({photo,result,focus,aiEdited,attributed,dem
       <DetailCheck original={photo} result={result} focus={focus} before={before} after={after}/>
       {share ? <div className="share-proof">
         <div>
-          <h3>Your two crops</h3>
-          <p>Only the two views above go into the PNG. Check both for private details before sharing.</p>
+          <div className="share-title">
+            <h3>Your two crops</h3>
+            <button type="button" className="text-action" onClick={()=>onTab('detail')}>Adjust area</button>
+          </div>
+          <p>The PNG includes only these two views. Check both for private details before sharing.</p>
           <div className="review-actions">
             <button type="button" className="finish-primary" disabled={busy} onClick={()=>void send(false)}>
               <StudioIcon name="download" size={16}/>Save comparison
@@ -143,8 +149,9 @@ export default function RepairReview({photo,result,focus,aiEdited,attributed,dem
           {credit && <p>{credit}</p>}
         </div>
         <div>
-          <h3>Let a friend try it</h3>
-          <p>Share a ready-to-remove example. Your own photo stays out of the link.</p>
+          <h3>Share a practice photo</h3>
+          <p>{local ? 'Preview a public example on this device. Your photo stays private.' :
+            'Copy a link to a public example. It includes no personal photos or details.'}</p>
           <div className="review-actions">
             <select aria-label="Example for a friend" value={chosenDemo} onChange={e=>{
               setDemo(e.target.value as Demo); setStatus('');setFallback('');

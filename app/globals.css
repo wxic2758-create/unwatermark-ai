@@ -47,3 +47,18 @@
   --radius-panel: var(--radius);
   --radius-control: var(--radius-control);
 }
+
+.missing-photo-page {
+  background: #141414;
+  color: #f8f7f4;
+  font: 16px/1.6 system-ui,sans-serif;
+  max-width: 72rem;
+  padding: 1.5rem;
+  margin: auto;
+}
+.missing-photo-page main { margin-block: 14vh; }
+.missing-photo-page h1 { font-size: clamp(2rem,6vw,4rem); font-weight: 700; letter-spacing: -.05em; }
+.missing-photo-page p { margin-bottom: 1.5rem; }
+.missing-photo-page main a { text-decoration: underline; text-underline-offset: .25em; color: #f8f7f4; }
+.missing-photo-page nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+.missing-photo-page header a {display: inline-flex; align-items: center; gap: 9px; font-size: 22px; font-weight: 600;}
