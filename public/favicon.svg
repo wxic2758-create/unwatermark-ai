@@ -1,12 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" fill="#141414">
   <title>DeWatermarkNow</title>
   <style>
-    @media (prefers-color-scheme:dark){svg{fill:#F8F7F4}}
+    @media (prefers-color-scheme:dark){svg{fill:#F8F7F4}.ridge{fill:#F1975F}}
     .small,.tiny{display:none}
     @media (max-height:24px){.standard{display:none}.small{display:inline}}
     @media (max-height:16px){.small{display:none}.tiny{display:inline}}
   </style>
-  <path class="standard" transform="translate(6.9375 3) scale(.65625)" d="M0 55V2.8A2.8 2.8 0 0 1 2.8 0H18C38.8 0 52 13.5 52 32S38.8 64 18 64H4.5L9.8 59.45H18C35.8 59.45 47.1 48.1 47.1 32S35.8 4.55 18 4.55H4.9V44.5C13.75 35.65 29.35 35.2 40.5 21.25C34.12 36.15 13.4 37 0 55Z"/>
-  <path class="small" transform="translate(6 2) scale(2)" d="M0 18.6V1Q0 0 1 0H6.15C13.42 0 18 4.61 18 11S13.42 22 6.15 22H1.5L3.58 20.32H6.15C12.28 20.32 16.2 16.49 16.2 11S12.28 1.68 6.15 1.68H1.8V14.94C4.9 12.18 9.87 11.96 13.97 7.08C11.86 12.51 4.97 12.39 0 18.6Z"/>
-  <path class="tiny" transform="translate(6 3) scale(3)" d="M0 11.8V.8Q0 0 .8 0H4.2C9.1 0 12 2.85 12 7C12 11.2 9.05 14 4.2 14H.95L2.6 12.64H4.2C8.2 12.64 10.53 10.43 10.53 7S8.2 1.36 4.2 1.36H1.42V9C3.75 7.28 6.43 7.29 9 4.44C7.92 7.9 3.38 8.09 0 11.8Z"/>
+  <g class="standard" transform="translate(6.9375 3) scale(.65625)">
+    <path d="M0 55V2.8A2.8 2.8 0 0 1 2.8 0H18C38.8 0 52 13.5 52 32S38.8 64 18 64H4.6L11.45 58.02H18C34.75 58.02 45.48 47.5 45.48 32S34.75 5.98 18 5.98H6.52V42.25L9.8 41.5V44.1L6.52 47.92Q2.95 51 0 55Z"/>
+    <path class="ridge" fill="#B35424" d="M6.52 42.25C15.65 34.13 29.02 34.25 40.1 20.65C34.85 35.65 17.78 38.26 6.52 47.92Z"/>
+  </g>
+  <g class="small" transform="translate(6 2) scale(2)">
+    <path d="M0 18.6V1Q0 0 1 0H6.15C13.42 0 18 4.61 18 11S13.42 22 6.15 22H1.5L3.94 19.98H6.15C12.01 19.98 15.82 16.33 15.82 11S12.01 2.02 6.15 2.02H2.18V14.32L3.47 14V14.82L2.18 16.28Q1 17.29 0 18.6Z"/>
+    <path class="ridge" fill="#B35424" d="M2.18 14.32C5.27 11.48 9.83 11.68 13.83 6.96C11.93 12.23 6.1 12.95 2.18 16.28Z"/>
+  </g>
+  <g class="tiny" transform="translate(6 3) scale(3)">
+    <path d="M0 11.8V.8Q0 0 .8 0H4.2C9.1 0 12 2.85 12 7C12 11.2 9.05 14 4.2 14H.95L2.76 12.49H4.2C7.97 12.49 10.38 10.34 10.38 7S7.97 1.51 4.2 1.51H1.62V8.72L2.7 8.53V9.1L1.62 10.24Q.73 10.95 0 11.8Z"/>
+    <path class="ridge" fill="#B35424" d="M1.62 8.72C3.96 7.04 6.34 7.01 9 4.35C7.93 7.77 4.26 8.09 1.62 10.24Z"/>
+  </g>
 </svg>
