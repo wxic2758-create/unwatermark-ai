@@ -112,24 +112,24 @@ export function prepareAiImageDataUrl(
 }
 
 export async function decodePhoto(blob: Blob) {
+  return (await decodePhotoWithFormat(blob)).image;
+}
+
+export async function decodePhotoWithFormat(blob: Blob) {
   const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
   const head = String.fromCharCode(...bytes);
-  if (
-    !(
-      (bytes[0] === 255 && bytes[1] === 216) ||
-      head.startsWith('\x89PNG\r\n\x1a\n') ||
-      (head.startsWith('RIFF') && head.endsWith('WEBP'))
-    )
-  ) {
-    throw Error('Unsupported photo');
-  }
+  let format: 'jpeg' | 'png' | 'webp';
+  if (bytes[0] === 255 && bytes[1] === 216) format = 'jpeg';
+  else if (head.startsWith('\x89PNG\r\n\x1a\n')) format = 'png';
+  else if (head.startsWith('RIFF') && head.endsWith('WEBP')) format = 'webp';
+  else throw Error('Unsupported photo');
   const url = URL.createObjectURL(blob);
   const img = new Image();
   try {
     img.src = url;
     await img.decode();
     if (!img.naturalWidth || !img.naturalHeight) throw Error('Empty image');
-    return img;
+    return { image: img, format };
   } finally {
     URL.revokeObjectURL(url);
   }

@@ -1386,17 +1386,46 @@ async function runTests() {
       console.log('  [PASS] Payment credit packs (503 when disconnected + idempotent credit grant helper)');
     }
 
+    // Exercise the real Worker router with a local-only database and synthetic events.
+    {
+      const worker = (await import('../worker.mjs')).default;
+      const db = createMockD1();
+      const env = { DB: db, NEXT_PUBLIC_SITE_URL: ORIGIN, SHIPSITE_ENVIRONMENT: 'production' };
+      const send = (method, overrides={}, bindings=env, origin=ORIGIN) => worker.fetch(
+        new Request(origin + '/api/_site/events', {
+          method, headers: { Origin: origin, 'Content-Type':'application/json','X-Analytics-Consent':'allow-v1', ...overrides },
+          ...(method === 'POST' ? {body:JSON.stringify({event:'task_complete',path:'/',props:{mode:'local',durationMs:24}})} : {}),
+        }), bindings);
+      for(const [headers,bindings,origin] of [
+        [{'X-Analytics-Consent':''},env,ORIGIN],[{'X-Analytics-Consent':'deny-v1'},env,ORIGIN],
+        [{'Sec-GPC':'1'},env,ORIGIN],[{DNT:'1'},env,ORIGIN],[{}, {...env,SHIPSITE_ENVIRONMENT:'preview'},ORIGIN],
+        [{}, {...env,NEXT_PUBLIC_SITE_URL:'https://fixture.invalid'},ORIGIN],[{},env,'https://fixture.invalid'],
+      ]) {
+        assert.equal((await send('HEAD',headers,bindings,origin)).headers.get('X-Analytics-Consent'),null);
+        assert.equal((await send('POST',headers,bindings,origin)).status,403);
+      }
+      assert.equal((await send('HEAD')).headers.get('X-Analytics-Consent'),'allow-v1');
+      const normal=await send('POST');
+      assert.equal(normal.status,200);assert.equal(normal.headers.get('X-Analytics-Plausible'),null);
+      const opened=await send('POST',{}, {...env,ANALYTICS_PLAUSIBLE_ENABLED:'true'});
+      assert.equal(opened.headers.get('X-Analytics-Plausible'),'enabled-v1');
+      const aggregate=db._db.prepare("SELECT COUNT(*) n FROM shipsite_events WHERE props=? AND referrer=''").get('{"mode":"local"}');
+      assert.equal(aggregate.n,2);assert.equal(db._db.prepare('SELECT COUNT(*) n FROM shipsite_events').get().n,2);
+      console.log('  [PASS] Worker route applies deployment, consent and HTTP signals before storage; external test switch is explicit');
+    }
+
     // 14. First-party funnel events endpoint persists into shipsite_events
     {
       const db = createMockD1();
-      const envEvents = { SESSION_SECRET: SECRET, DB: db };
+      const envEvents = { SHIPSITE_ENVIRONMENT: 'production', NEXT_PUBLIC_SITE_URL: ORIGIN, DB: db };
+      const consentHeaders = { 'X-Analytics-Consent': 'allow-v1' };
 
       const badMethod = await callApi('/api/_site/events', { method: 'GET', env: envEvents });
       assert.equal(badMethod.status, 405);
 
       const badEvent = await callApi('/api/_site/events', {
         method: 'POST',
-        env: envEvents,
+        env: envEvents, extraHeaders: consentHeaders,
         body: { event: 'INVALID EVENT!', path: '/' },
       });
       assert.equal(badEvent.status, 400);
@@ -1410,7 +1439,7 @@ async function runTests() {
       ]) {
         const res = await callApi('/api/_site/events', {
           method: 'POST',
-          env: envEvents,
+          env: envEvents, extraHeaders: consentHeaders,
           body: payload,
         });
         assert.equal(res.status, 200);

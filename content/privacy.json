@@ -2,13 +2,13 @@
   "title": "Privacy Policy | DeWatermarkNow",
   "description": "How your photos, accounts, credit purchases, safety checks, support messages and site analytics are handled by DeWatermarkNow.",
   "h1": "Privacy Policy",
-  "heroText": "This policy explains the information used to operate DeWatermarkNow, including optional cloud AI processing, moderation, payments and analytics. Last updated December 11, 2026.",
+  "heroText": "This policy explains the information used to operate DeWatermarkNow, including optional cloud AI processing, moderation, payments and analytics. Last updated December 12, 2026.",
   "ctas": [],
   "sections": [
     {
       "id": "operator-privacy-contact",
       "title": "Operator and privacy contact",
-      "body": "DeWatermarkNow is an independent photo-editing service operated from China. For requests about your data or this policy, contact the site operator at [hello@dewatermarknow.com](mailto:hello@dewatermarknow.com) or through the [support form](/contact/)."
+      "body": "DeWatermarkNow is an independent photo-editing service. For requests about your data or this policy, contact the site operator at [hello@dewatermarknow.com](mailto:hello@dewatermarknow.com) or through the [support form](/contact/)."
     },
     {
       "id": "data-categories",
@@ -23,7 +23,7 @@
     {
       "id": "service-providers",
       "title": "Third-party services",
-      "body": "We use service providers to operate the website and carry out requested functions. Depending on your activity, our providers may receive or process the information necessary for those functions. They may process data in jurisdictions different from yours. Their published privacy information sets out their respective data practices. These include [Cloudflare](https://www.cloudflare.com/privacypolicy/) for hosting, [Google](https://policies.google.com/privacy) for sign-in and Google Analytics, [Waffo Pancake](https://www.waffo.ai/privacy) for checkout and payment services, [fal](https://fal.ai/legal/privacy-policy) for cloud image processing, and [SeeAPI](https://www.seeapi.com/docs/data-handling/) for image moderation. Waffo Prompt Sift, separately described below, screens fixed text editing instructions."
+      "body": "We use service providers to operate the website and carry out requested functions. Depending on your activity, our providers may receive or process the information necessary for those functions. They may process data in jurisdictions different from yours. Their published privacy information sets out their respective data practices. These include [Cloudflare](https://www.cloudflare.com/privacypolicy/) for hosting, [Google](https://policies.google.com/privacy) for sign-in, [Waffo Pancake](https://www.waffo.ai/privacy) for checkout and payment services, [fal](https://fal.ai/legal/privacy-policy) for cloud image processing, and [SeeAPI](https://www.seeapi.com/docs/data-handling/) for image moderation. Waffo Prompt Sift, separately described below, screens fixed text editing instructions."
     },
     {
       "id": "rights-contact",
@@ -33,7 +33,7 @@
     {
       "id": "cookies",
       "title": "Cookies and site analytics",
-      "body": "We use account cookies to keep you signed in and manage authentication. On the live site, we also use Plausible Analytics, Google Analytics 4, and Microsoft Clarity to understand site use and improve the experience. Our own service records page views and product events, including page paths, referring pages, timestamps, and event details such as which editing mode is used. Analytics providers may use cookies or similar storage, device or session identifiers, and browser and interaction information. Microsoft Clarity may record page structure and interactions for session replay; these replays are not video screen recordings. Clarity uses masking for sensitive information, but you should not enter passwords or private information in non-required page fields. Browser privacy settings may affect analytics. This analytics activity is separate from photo processing. For more information, see [Plausible Analytics data practices](https://plausible.io/data-policy), [Google’s privacy policy](https://policies.google.com/privacy), [Microsoft’s privacy statement](https://www.microsoft.com/en-US/privacy/privacystatement) and [Clarity’s data collection information](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-data)."
+      "body": "Account cookies support sign-in. Optional site analytics starts off. Choose Analytics preferences on any page to accept or reject analytics on this browser, or withdraw consent at any time. Your choice is stored locally as a preference without an identifier. Global Privacy Control and Do Not Track turn optional analytics off, as does unavailable preference storage. Accepting does not send earlier activity or a page view for the current page. After acceptance, we count future visits, editing actions and clicks on credit pack purchase buttons on our production site to understand tool use and failures. We collect the public page path, receipt time and limited categories such as input method, mode, repair outcome or requested export format. Only an entry page view can include a recognized referring service and limited campaign hints. An export request measures intent, and a browser download handoff cannot confirm a file was saved. Our analytics requests omit account credentials, file names, photos, selections and full referring URLs. Servers receiving connections can see the network IP address and browser user agent. Google Analytics 4, Microsoft Clarity session replay and automatic Plausible tracking are paused. The separate option to send limited events to Plausible is also off. Withdrawing consent stops new optional analytics requests. Requests already transmitted or processed may not be reversible. It does not erase past data or remove cookies already set by third parties. Historical data held by providers follows their own retention practices. See [Plausible’s data policy](https://plausible.io/data-policy), [Google’s privacy policy](https://policies.google.com/privacy) and [Microsoft’s privacy statement](https://www.microsoft.com/en-US/privacy/privacystatement)."
     },
     {
       "id": "non-affiliation",
@@ -53,7 +53,7 @@
     {
       "id": "data-retention",
       "title": "Data retention and image availability",
-      "body": "For new cloud AI jobs created under this policy, access to the resulting image through our service expires 24 hours after the job is created. Download any result you want to keep before that deadline. An hourly cleanup removes stored image URL references for finished jobs after expiry. Unfinished jobs that have exceeded the deadline are closed when their status is checked, without further generation by our service, and any deducted credits are restored. Pending references may remain until the job is resolved. We ask fal not to retain input and output payloads in its request history and request a 24-hour media lifecycle for cloud processing. These measures do not guarantee physical deletion of all copies within 24 hours, including copies held by providers or in logs and backups. SeeAPI’s separate retention practices are described below. Newly collected nonessential first-party site analytics and product events, including checkout initiation events but not the corresponding payment records, become eligible for removal after 24 hours and are removed through an hourly cleanup. The automatic expiry and cleanup policies apply to new jobs and events collected under this policy, not historical records collected before it. Third-party analytics providers have their own retention policies. Account, payment, credit, safety and support records are retained as necessary to provide the service, resolve requests and disputes, prevent abuse, and meet applicable financial and legal requirements; they are not subject to the same automatic 24-hour expiry. We keep support cases while they remain unresolved."
+      "body": "For new cloud AI jobs created under this policy, access to the resulting image through our service expires 24 hours after the job is created. Download any result you want to keep before that deadline. An hourly cleanup removes stored image URL references for finished jobs after expiry. Unfinished jobs that have exceeded the deadline are closed when their status is checked, without further generation by our service, and any deducted credits are restored. Pending references may remain until the job is resolved. We ask fal not to retain input and output payloads in its request history and request a 24-hour media lifecycle for cloud processing. These measures do not guarantee physical deletion of all copies within 24 hours, including copies held by providers or in logs and backups. SeeAPI’s separate retention practices are described below. New optional first-party analytics events become eligible for removal after 24 hours through hourly cleanup. We keep order, payment and refund records independently of optional analytics. Order records can include a checkout session reference. Creating a checkout session does not generate a separate site analytics event. The automatic expiry and cleanup policies apply to new jobs and events collected under this policy, not historical records collected before it. Third-party analytics providers have their own retention policies. Account, payment, credit, safety and support records are retained as necessary to provide the service, resolve requests and disputes, prevent abuse, and meet applicable financial and legal requirements; they are not subject to the same automatic 24-hour expiry. We keep support cases while they remain unresolved."
     },
     {
       "id": "ai-safety-records",
@@ -65,6 +65,6 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": "Privacy Policy",
-    "dateModified": "2026-12-11"
+    "dateModified": "2026-12-12"
   }
 }

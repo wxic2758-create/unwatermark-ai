@@ -1,7 +1,8 @@
 'use client';
 import { useRef, useState } from 'react';
+import { captureAnalytics } from '../../lib/analytics';
 import { PhotoView } from './PhotoView';
-import { acceptPhotos, decodePhoto, inpaintBoxAsync, mapBox, paintFirst, type Box } from './photo';
+import { acceptPhotos, decodePhotoWithFormat, inpaintBoxAsync, mapBox, paintFirst, type Box } from './photo';
 
 type Shot = { name: string; image: HTMLImageElement; box: Box | null; approved: boolean };
 
@@ -19,6 +20,7 @@ export default function Batch() {
   const approved = shots.filter((p) => p.approved).length;
 
   async function load(files: File[]) {
+    const report = captureAnalytics();
     const id = ++revision.current;
     setBusy(true);
     setReview(false);
@@ -28,12 +30,17 @@ export default function Batch() {
     say('Opening photos…');
     try {
       const next: Shot[] = [];
+      const formats: string[] = [];
       for (const f of files) {
-        const image = await decodePhoto(f);
+        const { image, format } = await decodePhotoWithFormat(f);
         if (id !== revision.current) return;
+        formats.push(format);
         next.push({ name: f.name, image, box: null, approved: false });
       }
       setShots(next);
+      for (const format of formats) {
+        report('image_selected', { workspace: 'batch', source: 'picker', mode: 'local', format });
+      }
       say('Mark the area to reuse across these photos.');
     } catch {
       if (id === revision.current) {
@@ -51,12 +58,14 @@ export default function Batch() {
   }
 
   async function render(list: Shot[], i: number) {
+    const report = captureAnalytics();
     const id = ++revision.current;
     at(i);
     show(null);
     split(100);
     setBusy(true);
     say('Repairing selected pixels…');
+    report('task_start', { workspace: 'batch', mode: 'local' });
     await paintFirst();
     if (id !== revision.current) return;
     try {
@@ -70,9 +79,11 @@ export default function Batch() {
       });
       if (id !== revision.current) return;
       show(repaired);
+      report('task_complete', { workspace: 'batch', mode: 'local' });
       say('Inspect the repair. Drag to adjust the selection if needed.');
     } catch {
       if (id === revision.current) {
+        report('repair_failed', { workspace: 'batch', mode: 'local', reason: 'local' });
         say('No surrounding pixels available. Select a smaller area and try again.');
       }
     } finally {

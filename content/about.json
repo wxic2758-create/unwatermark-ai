@@ -47,7 +47,7 @@
     {
       "id": "owner",
       "title": "Who runs it",
-      "body": "DeWatermarkNow is an independent photo-editing service operated from China. Email [hello@dewatermarknow.com](mailto:hello@dewatermarknow.com) or use the [support form](/contact/) if you have a question about the service."
+      "body": "DeWatermarkNow is an independent photo-editing service. Email [hello@dewatermarknow.com](mailto:hello@dewatermarknow.com) or use the [support form](/contact/) if you have a question about the service."
     }
   ],
   "schema": {
@@ -55,6 +55,6 @@
     "@type": "Article",
     "headline": "About DeWatermarkNow",
     "url": "https://dewatermarknow.com/about/",
-    "dateModified": "2026-12-11"
+    "dateModified": "2026-12-12"
   }
 }

@@ -1,0 +1,27 @@
+.repair-site .analytics-preferences {
+  grid-column: 1 / -1;
+  color: var(--text);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+.repair-site .analytics-preferences button {
+  min-height: 44px;
+  cursor: pointer;
+  color: #19332b;
+  background: #fff;
+  border: 1px solid #678378;
+  border-radius: .45rem;
+  padding: .45rem .75rem;
+  font: inherit;
+}
+.repair-site .analytics-preferences button:focus-visible,
+.repair-site .analytics-preferences a:focus-visible { outline: 3px solid #167a57; outline-offset: 2px; }
+.repair-site .analytics-preferences section {
+  width: min(100%, 24rem);
+  margin-top: .5rem;
+  background: #fff;
+  border: 1px solid #678378;
+  border-radius: .65rem;
+  padding: .85rem;
+}
+.repair-site .analytics-preferences section p { margin: .4rem 0; }
+.repair-site .analytics-preferences section div { display: flex; flex-wrap: wrap; gap: .45rem; margin: .65rem 0; }
