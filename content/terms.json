@@ -2,7 +2,7 @@
   "title": "Terms of Service | DeWatermarkNow",
   "description": "Terms for authorized photo editing, acceptable use and content safety, one-time AI credit packs, and refunds.",
   "h1": "Terms of Service",
-  "heroText": "These Terms of Service include our Acceptable Use Policy for local photo repair and cloud AI editing. Last updated December 11, 2026.",
+  "heroText": "These Terms of Service include our Acceptable Use Policy for local photo repair and cloud AI editing. Last updated December 12, 2026.",
   "ctas": [],
   "sections": [
     {
@@ -121,6 +121,6 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": "Terms of Service",
-    "dateModified": "2026-12-11"
+    "dateModified": "2026-12-12"
   }
 }
