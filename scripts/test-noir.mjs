@@ -123,7 +123,7 @@ async function journey(browser,width,height,mobile,coverChoice) {
     const card=await visible(invite,'privacy choices');
     assert.equal(await invite.evaluate(e=>e.parentElement===document.body && getComputedStyle(e).position==='fixed'),true);
     assert.ok(card.x + card.width / 2 > width / 2 && card.x + card.width > width * .8,'right aligned');
-    assert.deepEqual(await invite.locator('button, a, [tabindex]').allTextContents(),['Allow analytics','No thanks']);
+    assert.deepEqual(await invite.locator('button, a, [tabindex]').allTextContents(),['No thanks','Allow analytics']);
     const plane=await loc('.dune-plane').boundingBox();
     const portrait=width<=height;
     const [x,y,w,h]=portrait?[640,490,36,80]:[1360,440,40,94];
@@ -136,7 +136,9 @@ async function journey(browser,width,height,mobile,coverChoice) {
     assert.equal(await invite.evaluate(e=>getComputedStyle(e).animationName),'none');
     await shot('first-visit');
     const accept=await visible(btn('Allow analytics'),'accept'),decline=await visible(btn('No thanks'),'decline');
-    assert.ok(accept.y+accept.height<=decline.y || accept.x+accept.width<=decline.x);
+    assert.ok(accept.y===decline.y && decline.x+decline.width<accept.x,'Allow analytics must be on the right');
+    assert.equal(await btn('Allow analytics').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(248, 247, 244)');
+    assert.ok(await invite.locator('button').evaluateAll(buttons=>buttons.every(el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight)));
     assert.ok(accept.height>=44 && accept.height===decline.height && Math.abs(accept.width-decline.width)<1);
     assert.equal(await page.evaluate(()=>localStorage.getItem('dwn.analytics.v1')),null);
     checks.push('nonblocking first visit, reduced motion, equal choices, no implied consent');

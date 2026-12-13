@@ -159,8 +159,8 @@ function AnalyticsInvite() {
         <span>Share tool usage. Photos are excluded.</span></p>
     </div>
     <div className="analytics-choices">
-      <button type="button" onClick={() => choose(true)}>Allow analytics</button>
       <button type="button" onClick={() => choose(false)}>No thanks</button>
+      <button type="button" className="analytics-allow" onClick={() => choose(true)}>Allow analytics</button>
     </div>
   </aside>;
 }

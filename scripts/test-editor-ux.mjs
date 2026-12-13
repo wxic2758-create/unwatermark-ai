@@ -588,10 +588,11 @@ try{
      assert.equal(await choice(),null);
      assert.equal(await page.evaluate(()=>document.activeElement===document.body),true);
      assert.equal(await page.locator('[aria-modal=true],dialog[open]').count(),0);
-     assert.deepEqual(await invite.locator('button, a, [tabindex]').allTextContents(),['Allow analytics','No thanks']);
+     assert.deepEqual(await invite.locator('button, a, [tabindex]').allTextContents(),['No thanks','Allow analytics']);
      await page.keyboard.press('Tab');
-     assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Allow analytics');
-     if(!accept)await page.keyboard.press('Tab');
+     assert.equal(await page.evaluate(()=>document.activeElement.textContent),'No thanks');
+     if(accept)await page.keyboard.press('Tab');
+     assert.equal(await page.evaluate(()=>document.activeElement.textContent),accept?'Allow analytics':'No thanks');
      assert.equal(await page.evaluate(()=>document.activeElement.matches(':focus-visible')),true);
      await page.keyboard.press('Enter');
      await invite.waitFor({state:'hidden'});
