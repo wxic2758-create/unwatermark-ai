@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { analyticsPreference, analyticsStatusChange, chooseAnalytics, invalidateAnalytics, trackEvent } from '../lib/analytics';
 import { consentKey } from '../lib/analytics-policy.mjs';
 import { StudioIcon } from './native/StudioIcon';
@@ -16,6 +16,7 @@ const AnalyticsContext = createContext<{
 export function AnalyticsTracker({ children }: { children: ReactNode }) {
   // Only offer a choice once we know there isn't one (or a privacy override).
   const [preference, setPreference] = useState<Preference | null>(null);
+  const [dismissed, setDismissed] = useState(false);
   const entered = useRef(false);
   function sync() { setPreference(analyticsPreference()); }
   useEffect(() => {
@@ -41,31 +42,84 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
     setPreference(next);
     return next;
   }
-  return <AnalyticsContext.Provider value={{ preference, choose, sync }}>{children}</AnalyticsContext.Provider>;
+  return <AnalyticsContext.Provider value={{ preference, choose, sync }}>
+    {preference === 'unset' && !dismissed && <AnalyticsInvite dismiss={() => setDismissed(true)} />}
+    {children}
+  </AnalyticsContext.Provider>;
 }
 
-// Reserve the card's space before first paint so the photo picker can't move
-// out from under a tap during hydration. This hint cannot enable analytics.
-const reserveSpace = `try {
-  if (!navigator.globalPrivacyControl && navigator.doNotTrack !== '1' && !localStorage.getItem('${consentKey}'))
-    document.currentScript.parentElement.hidden = false;
-} catch {}`;
-
-export function AnalyticsInvite({ floating = false }: { floating?: boolean }) {
-  const { preference, choose } = useContext(AnalyticsContext)!;
-  const [dismissed, setDismissed] = useState(false);
-  const pending = preference === null;
-  if (dismissed || (!pending && preference !== 'unset')) return null;
-  return <aside key={pending ? 'placeholder' : 'invite'} className="analytics-invite"
-    aria-labelledby="analytics-title" aria-describedby="analytics-description"
-    suppressHydrationWarning hidden={pending} inert={pending}
-    onKeyDown={event => { if (event.key === 'Escape') setDismissed(true); }}>
-    {pending && <script dangerouslySetInnerHTML={{ __html: reserveSpace }} />}
-    <strong id="analytics-title"><StudioIcon name="shield-check" size={21} />Help us improve your experience</strong>
-    {floating && <button className="analytics-dismiss" type="button" aria-label="Dismiss for now"
-      onClick={() => setDismissed(true)}><StudioIcon name="x" size={17} /></button>}
-    <p id="analytics-description">We use optional analytics to understand which tools are helpful. Your photos are never included in analytics.</p>
-    <div>
+// This is a sibling of the entire site, including its clipping and stacking
+// contexts. Only the floating element moves when the available space changes.
+function AnalyticsInvite({ dismiss }: { dismiss: () => void }) {
+  const { choose } = useContext(AnalyticsContext)!;
+  const panel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const card = panel.current!;
+    let hideAfter = 64;
+    function scroll() {
+      const away = window.scrollY > hideAfter;
+      if (away !== card.hidden) card.hidden = away;
+    }
+    function place() {
+      const cover = document.querySelector<HTMLElement>('.studio-cover');
+      const picker = cover?.querySelector('.studio-dropzone');
+      if (!cover || !picker || !card.offsetHeight) return;
+      const h = card.offsetHeight;
+      const w = card.offsetWidth;
+      const header = document.querySelector('.site-header')!.getBoundingClientRect();
+      const action = picker.getBoundingClientRect();
+      const compare = cover.querySelector('.dune-compare')?.getBoundingClientRect();
+      const floor = cover.querySelector('.cover-message')!.getBoundingClientRect().bottom + scrollY;
+      const navBottom = header.bottom + scrollY;
+      const sampleTop = compare ? compare.top + scrollY : innerHeight;
+      const sampleLeft = compare?.left ?? innerWidth;
+      let x = 24;
+      let y;
+      if (innerWidth <= innerHeight) {
+        // Keep both the sample and the upload action below the card.
+        y = navBottom + Math.max(4, Math.min(12, (sampleTop - navBottom - h) / 2));
+      } else if (innerHeight - floor >= h + 12) {
+        y = innerHeight - h - Math.min(24, (innerHeight - floor - h) / 2);
+      } else if (sampleLeft - action.right >= w + 76) {
+        x = action.right + 60;
+        y = innerHeight - h - 14;
+      } else {
+        x = document.documentElement.clientWidth - w - 14;
+        y = navBottom + 6;
+      }
+      card.style.setProperty('--invite-x', `min(${Math.round(x)}px, 100% - ${w}px - var(--edge-x))`);
+      card.style.setProperty('--invite-y', `min(${Math.round(y)}px, 100dvh - ${h}px - var(--edge-y))`);
+      // Yield before a sample scrolls under the fixed buttons.
+      const obstacle = y < sampleTop && x + w > sampleLeft ? sampleTop : cover.offsetHeight;
+      hideAfter = Math.max(0, obstacle - y - h - 4);
+      scroll();
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented && card.offsetHeight) dismiss();
+    }
+    place();
+    scroll();
+    const observer = new ResizeObserver(place);
+    observer.observe(card);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', scroll, { passive: true });
+    window.addEventListener('keydown', escape);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', scroll);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [dismiss]);
+  return <aside ref={panel} className="analytics-invite" aria-labelledby="analytics-title" aria-describedby="analytics-description">
+    <div className="analytics-copy">
+      <strong id="analytics-title"><StudioIcon name="shield-check" size={19} />Your privacy, your choice</strong>
+      <p id="analytics-description">Optional analytics help us improve our tools. They never include your photos.</p>
+    </div>
+    <button className="analytics-dismiss" type="button" aria-label="Dismiss for now" onClick={dismiss}>
+      <StudioIcon name="x" size={17} />
+    </button>
+    <div className="analytics-choices">
       <button type="button" onClick={() => choose(true)}>Accept</button>
       <button type="button" onClick={() => choose(false)}>Decline</button>
     </div>

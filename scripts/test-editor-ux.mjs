@@ -546,24 +546,56 @@ try{
      await expectEvents(()=>f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),['ai_pro_hd','ai_standard']);
    }finally{await f.ctx.close();}
  });
+ const homeGeometry = page => page.evaluate(() => {
+   const root=document.documentElement;
+   return [scrollX,scrollY,root.scrollWidth,root.scrollHeight,
+     ...['.studio-cover','.dune-image','.cover-message h1','.studio-dropzone','.dune-compare','.sample-section']
+       .map(selector => document.querySelector(selector).getBoundingClientRect().toJSON())];
+ });
+ await check('Dismissal leaves the home layout and optional analytics unchanged',async()=>{
+   const f=await fixture({signedIn:false,openSample:false,optIn:false,viewport:{width:390,height:844}});
+   const {page}=f;
+   try{
+     const card=page.locator('.analytics-invite');
+     for(const action of ['escape','close']){
+       await card.waitFor();
+       await page.evaluate(()=>document.fonts.ready);
+       const home=await homeGeometry(page);
+       if(action==='escape')await page.keyboard.press('Escape');
+       else await page.getByRole('button',{name:'Dismiss for now'}).click();
+       await card.waitFor({state:'detached'});
+       assert.deepEqual(await homeGeometry(page),home);
+       assert.equal(await page.evaluate(()=>localStorage.getItem('dwn.analytics.v1')),null);
+       if(action==='escape')await page.reload();
+     }
+     await page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
+     await expectMode(page,'manual-free');
+     assert.equal(f.analyticsChecks,0);
+     assert.deepEqual(f.events,[]);
+   }finally{await f.ctx.close();}
+ });
  for(const accept of [false,true]){
   await check('First visit: '+(accept?'accept':'decline')+' persists without replaying anything',async()=>{
    const f=await fixture({signedIn:false,openSample:false,optIn:false});
    const {page,ctx}=f;
    try{
-     const invite=page.getByRole('complementary',{name:'Help us improve your experience'});
+     const invite=page.getByRole('complementary',{name:'Your privacy, your choice'});
      const choice=()=>page.evaluate(()=>localStorage.getItem('dwn.analytics.v1'));
      await invite.waitFor();
+     await page.evaluate(()=>document.fonts.ready);
+     const home=await homeGeometry(page);
      assert.equal(await choice(),null);
      assert.equal(await page.evaluate(()=>document.activeElement===document.body),true);
      assert.equal(await page.locator('[aria-modal=true],dialog[open]').count(),0);
-     assert.deepEqual(await invite.getByRole('button').allTextContents(),['Accept','Decline']);
-     await page.locator('.studio-dropzone').focus();
+     assert.deepEqual(await invite.locator('.analytics-choices button').allTextContents(),['Accept','Decline']);
+     await page.keyboard.press('Tab');
+     assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Dismiss for now');
      await page.keyboard.press('Tab');
      assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Accept');
      if(!accept)await page.keyboard.press('Tab');
      await page.keyboard.press('Enter');
      await invite.waitFor({state:'hidden'});
+     assert.deepEqual(await homeGeometry(page),home);
      assert.equal(await choice(),accept?'allow-v1':'deny-v1');
      assert.equal(await page.evaluate(()=>scrollY),0);
      assert.equal(f.analyticsChecks,0);
@@ -594,7 +626,7 @@ try{
      await page.locator('.analytics-invite').waitFor();
      await page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
      await expectMode(page,'manual-free');
-     assert.equal(await page.locator('.analytics-invite').count(),0);
+     assert.equal(await page.locator('.analytics-invite').isVisible(),false);
      assert.equal(await page.evaluate(()=>localStorage.getItem('dwn.analytics.v1')),null);
      assert.equal(f.analyticsChecks,0);
      const launcher=page.getByRole('button',{name:'Analytics preferences'});

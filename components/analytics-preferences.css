@@ -26,146 +26,135 @@
 .repair-site .analytics-preferences section p { margin: .4rem 0; }
 .repair-site .analytics-preferences section div { display: flex; flex-wrap: wrap; gap: .45rem; margin: .65rem 0; }
 
-.repair-site .analytics-invite[inert] { visibility: hidden; }
-.repair-site .analytics-invite {
-  position: relative;
-  width: min(100%, 23rem);
-  padding: 18px;
+/* The invitation lives directly under body. Keep every layout, theme and
+   transition rule local to this surface. */
+.analytics-invite {
+  --edge-x: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --edge-y: max(6px, env(safe-area-inset-bottom));
+  position: fixed;
+  z-index: 50;
+  left: max(var(--edge-x), var(--invite-x, 22px));
+  bottom: max(var(--edge-y), 22px);
+  box-sizing: border-box;
+  width: min(344px, 100% - 2 * var(--edge-x));
+  max-height: calc(100dvh - var(--edge-y) - env(safe-area-inset-top) - 6px);
+  overflow: auto;
   border-radius: 18px;
-  border: 1px solid #f4dbc738;
-  background: linear-gradient(125deg, #302a26eb, #181716e8 70%);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 8px 28px #100b0626, inset 0 1px #ffffff08;
-  color: var(--ivory);
+  border: 1px solid #e2ebeb;
+  background: #f8fbfb;
+  box-shadow: 0 12px 38px #08192829, 0 2px 8px #07172812;
+  color: #172b32;
+  font: 14px/1.4 'DM Sans', system-ui, sans-serif;
   text-align: left;
-  text-shadow: none;
+  padding: 16px;
+  -webkit-font-smoothing: antialiased;
 }
-.repair-site .analytics-invite strong {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -.02em;
-  line-height: 1.3;
+.analytics-invite[hidden],
+body:has(.is-workspace-active, [data-drag-active], .batch-active-body, dialog[open],
+  .account-link [aria-expanded=true], .payment-success-banner, form:focus-within, #analytics-options,
+  .site-main > :not(.studio-shell) :focus-visible) .analytics-invite {
+  display: none;
 }
-.repair-site .analytics-invite svg { flex: none; color: #efb387; }
-.repair-site .analytics-invite p {
-  margin: 9px 0 16px;
-  font-size: .875rem;
-  line-height: 1.45;
-  color: #dedad6;
-  text-wrap: balance;
-}
-.repair-site .analytics-invite div { display: flex; gap: 10px; }
-.repair-site .analytics-invite button {
-  flex: 1;
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 1px solid #f1be966b;
-  border-radius: 10px;
-  font-size: .94rem;
-  font-weight: 600;
-  background: #efb38713;
-  color: #ffd2b0;
-  touch-action: manipulation;
-}
-.repair-site .analytics-invite button:hover { background: #efb3872b; }
-.repair-site .analytics-invite button:active { background: #efb38740; }
-.repair-site .analytics-invite button:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
-.repair-site .site-main > .analytics-invite { margin: 0 0 28px; }
-.repair-site .site-main > .analytics-invite strong { padding-right: 26px; }
-.repair-site .analytics-invite .analytics-dismiss {
-  position: absolute;
-  right: 4px;
-  top: 5px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  background: transparent;
-  border: none;
-}
-@media (min-width: 960px) and (min-height: 600px) {
-  .repair-site .site-main > .analytics-invite {
-    position: fixed;
-    z-index: 10;
-    left: max(24px, env(safe-area-inset-left));
-    bottom: max(24px, env(safe-area-inset-bottom));
-    margin: 0;
-  }
-  .repair-site:has(form:focus-within, .site-footer:focus-within, #analytics-options) .site-main > .analytics-invite {
-    display: none;
-  }
-}
-
-/* Anchor the invitation to the cover, not the viewport. The photo controls
-   and card share a column and scroll away together before the samples. */
-.repair-site .studio-cover:has(> .analytics-invite:not([hidden])) {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  height: auto;
-  min-height: max(100svh, 34vw);
-  padding-block: clamp(84px, 8vw, 130px) max(3svh, 20px, env(safe-area-inset-bottom));
-}
-.repair-site .studio-cover:has(> .analytics-invite:not([hidden])) .cover-message {
-  position: relative;
+body:has(.studio-cover) .analytics-invite {
+  top: max(env(safe-area-inset-top), var(--invite-y, 12px));
   bottom: auto;
 }
-.repair-site .studio-cover > .analytics-invite {
-  margin: clamp(20px, 4svh, 48px) max(4.85%, env(safe-area-inset-right)) 0 max(4.85%, env(safe-area-inset-left));
-  width: min(90.3%, 23rem);
+.analytics-invite strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 26px;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 650;
+  letter-spacing: -.02em;
 }
-@media (orientation: landscape) and (max-height: 570px) {
-  .repair-site .studio-cover:has(> .analytics-invite:not([hidden])) {
-    --scene: max(320px, 100svh);
+.analytics-invite strong svg { flex: none; color: #33776f; }
+.analytics-invite p {
+  margin: 7px 0 0;
+  color: #425860;
+  text-wrap: pretty;
+}
+.analytics-invite button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #bbcfcf;
+  background: #eef5f5;
+  border-radius: 11px;
+  cursor: pointer;
+  color: #204e51;
+  font: inherit;
+  font-weight: 600;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.analytics-invite .analytics-dismiss {
+  position: absolute;
+  right: 3px;
+  top: 4px;
+  width: 44px;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 50%;
+  color: #465e67;
+}
+.analytics-choices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin-top: 14px;
+}
+@media (hover: hover) {
+  .analytics-invite button:hover { background: #dceceb; border-color: #92b6b5; }
+}
+.analytics-invite button:active { background: #c7e1df; border-color: #61938d; }
+.analytics-invite button:focus-visible { outline: 2px solid #166e73; outline-offset: 2px; }
+.analytics-invite .analytics-dismiss:focus-visible { outline-offset: -5px; }
+
+@media (orientation: landscape) and (min-width: 960px) and (min-height: 720px) {
+  .analytics-invite {
+    width: 536px;
+    padding: clamp(10px, 3.5svh - 15px, 16px) 48px clamp(10px, 3.5svh - 15px, 16px) 18px;
     display: grid;
-    grid-template-columns: 100%;
-    grid-template-rows: var(--scene) auto;
-    padding-top: 0;
+    grid-template-columns: 1fr 168px;
+    gap: 16px;
+    align-items: center;
   }
-  .repair-site .studio-cover:has(> .analytics-invite:not([hidden])) .cover-message {
-    align-self: end;
-    bottom: 7%;
-  }
-  .repair-site .studio-cover:has(> .analytics-invite:not([hidden])) .dune-scene { height: var(--scene); }
+  .analytics-invite strong { font-size: 15px; line-height: 19px; margin: 0; }
+  .analytics-invite p { margin-top: 4px; font-size: 13px; line-height: 17px; }
+  .analytics-invite .analytics-dismiss { top: calc(50% - 22px); right: 1px; }
+  .analytics-choices { margin: 0; gap: 8px; }
 }
-@media (max-aspect-ratio: 1/1) {
-  .repair-site .studio-cover:has(> .analytics-invite:not([hidden])) {
-    /* Keep the portrait comparison above the headline, even when large
-       text or a short screen pushes part of the card below the fold. */
-    --scene: clamp(420px, 200svh - 860px, 100svh);
-    padding-top: calc(var(--scene) * .3872 + max(6vw, var(--scene) * .026) + 60px);
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
+@media (orientation: portrait), (max-height: 520px) {
+  .analytics-invite {
+    width: min(356px, 100% - 2 * var(--edge-x));
+    padding: 9px 14px;
+    border-radius: 15px;
   }
-  .repair-site .studio-cover:has(> .analytics-invite:not([hidden])) .dune-scene {
-    height: var(--scene);
-    mask-image: linear-gradient(black 72%, transparent);
-  }
-  .repair-site .studio-cover:has(> .analytics-invite:not([hidden])) .cover-action { margin-top: 20px; }
-  .repair-site .studio-cover > .analytics-invite {
-    margin: 18px 6% 0;
-    width: min(88%, 26.5625rem);
-    padding: 14px;
-  }
-  .repair-site .analytics-invite p { margin: 7px 0 12px; line-height: 1.36; }
+  .analytics-invite strong { font-size: 15px; line-height: 19px; }
+  .analytics-invite p { margin-top: 4px; font-size: 13px; line-height: 17px; }
+  .analytics-invite .analytics-dismiss { top: 0; min-height: 37px; width: 37px; }
+  .analytics-choices { margin-top: 8px; }
 }
-@media (orientation: portrait) and (max-height: 720px) {
-  .repair-site .studio-cover:has(> .analytics-invite:not([hidden])) .cover-lede { margin-top: 10px; }
-  .repair-site .studio-cover:has(> .analytics-invite:not([hidden])) .cover-action { margin-top: 14px; }
-  .repair-site .studio-cover:has(> .analytics-invite:not([hidden])) .cover-details { margin-top: 8px; }
-  .repair-site .studio-cover > .analytics-invite { margin-top: 12px; padding: 12px; }
+@media (orientation: landscape) and (max-width: 900px) {
+  .analytics-invite { width: min(300px, 44vw); padding-inline: 11px; }
 }
-@media (max-width: 400px) {
-  .repair-site .analytics-invite strong { font-size: .9375rem; gap: 7px; }
+@media (orientation: landscape) and (max-width: 615px) {
+  .analytics-invite strong { font-size: 14px; gap: 5px; }
 }
-@media (max-width: 350px) {
-  .repair-site .studio-cover > .analytics-invite { margin-inline: 12px; width: calc(100% - 24px); }
+@media (orientation: portrait) {
+  .analytics-invite { left: 50%; translate: -50% 0; }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .analytics-invite { padding-block: 7px; }
+  .analytics-choices { margin-top: 6px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .repair-site .analytics-invite:not([inert]) { animation: analytics-arrive .36s ease-out; }
-  @keyframes analytics-arrive {
-    from { opacity: 0; transform: translateY(8px); }
+  .analytics-invite { animation: privacy-arrive 260ms ease-out; }
+  .analytics-invite button { transition: background-color 140ms ease, border-color 140ms ease; }
+  @keyframes privacy-arrive {
+    from { opacity: 0; transform: translateY(4px); }
   }
 }

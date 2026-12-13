@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { PageContent, PageSection } from '../../lib/content';
 import { StudioIcon } from './StudioIcon';
 import { AccountArea } from '../AccountArea';
-import { AnalyticsInvite, AnalyticsPreferences, AnalyticsTracker } from '../AnalyticsTracker';
+import { AnalyticsPreferences, AnalyticsTracker } from '../AnalyticsTracker';
 import './layout.css';
 import './studio.css';
 import './finishing.css';
@@ -95,7 +95,6 @@ export function Layout({
             {c.heroText && <p className="lede">{renderInlineLinks(c.heroText)}</p>}
           </div>
         )}
-        {active !== '/' && <AnalyticsInvite floating />}
         {children}
       </main>
 

@@ -120,15 +120,17 @@ async function journey(browser,width,height,mobile) {
     await visible(loc('.compare-invite'),'eye');
     const invite=loc('.analytics-invite');
     await invite.waitFor();
-    const card=await invite.boundingBox();
-    assert.ok(card.y>chooser.y+chooser.height && card.x>=0 && card.x+card.width<=width,'invitation clear of photo picker');
+    const card=await visible(invite,'privacy choices');
+    assert.equal(await invite.evaluate(e=>e.parentElement===document.body && getComputedStyle(e).position==='fixed'),true);
+    for(const region of [chooser,await compare.boundingBox(),await loc('.compare-invite').boundingBox(),await loc('.site-header').boundingBox()]){
+      assert.ok(card.y>=region.y+region.height || card.y+card.height<=region.y ||
+        card.x>=region.x+region.width || card.x+card.width<=region.x,'privacy choices must leave the tool unobstructed');
+    }
     assert.equal(await invite.evaluate(e=>getComputedStyle(e).animationName),'none');
     await shot('first-visit');
-    if(card.y+card.height>height)await invite.scrollIntoViewIfNeeded();
     const accept=await visible(btn('Accept'),'accept'),decline=await visible(btn('Decline'),'decline');
     assert.equal(accept.y,decline.y);
     assert.ok(accept.height>=44 && decline.height>=44 && Math.abs(accept.width-decline.width)<1);
-    await page.evaluate(()=>window.scrollTo(0,0));
     assert.equal(await page.evaluate(()=>localStorage.getItem('dwn.analytics.v1')),null);
     checks.push('nonblocking first visit, reduced motion, equal choices, no implied consent');
     await fits('home');
