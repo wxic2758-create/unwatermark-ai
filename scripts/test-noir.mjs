@@ -86,6 +86,31 @@ async function journey(browser,width,height,mobile) {
   const bad={name:'fixture-never-send.png',mimeType:'image/png',buffer:Buffer.from([137,80,78,71,13,10,26,10,0,0])};
   page.setDefaultTimeout(7500);
   try {
+    // Run before any successful cover load. WebKit can reuse a decoded image
+    // from this page even when the next network response is intercepted.
+    if (width === 390) {
+      const avif = origin + '/studio/dune-portrait.avif';
+      const original = origin + '/studio/dune-portrait.webp';
+      await page.route(avif, route => route.fulfill({body:'broken', contentType:'image/avif'}));
+      await page.route(original, route => route.fulfill({body:'broken', contentType:'image/webp'}));
+      await page.goto(origin+'/?both-missing');
+      await loc('a[data-shipsite-google-login]').waitFor();
+      await compare.waitFor({state:'detached'});
+      await visible(cover, 'photo picker when both cover formats fail');
+      await page.unroute(original);
+      let fallbacks = 0;
+      const track = r => { if (r.url() === original) fallbacks++; };
+      page.on('request', track);
+      await page.goto(origin+'/?damaged-cover');
+      await visible(compare, 'portrait fallback');
+      assert.equal(await loc('.dune-image').evaluate(i=>i.currentSrc), original);
+      assert.equal(fallbacks, 1);
+      await compare.tap();
+      assert.equal(await compare.getAttribute('aria-pressed'), 'true');
+      page.off('request', track);
+      await page.unroute(avif);
+      checks.push('broken AVIF retries the original WebP once, double failure keeps the picker');
+    }
     const response=await page.goto(origin+'/');
     assert.match(response.headers()['x-robots-tag']||'',/noindex/);
     await loc('a[data-shipsite-google-login]').waitFor();

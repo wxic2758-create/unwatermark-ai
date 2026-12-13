@@ -9,8 +9,37 @@ export function HeroBeforeAfter({ sample }: { sample: SamplePhoto }) {
   const patch = useRef<HTMLImageElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const area = areaRef.current;
+    if (!area || !('IntersectionObserver' in window)) {
+      setNear(true);
+      return;
+    }
+    // Start the compressed practice file as its section approaches. Waiting
+    // for the image itself made a fast "Try this sample" tap pay for the
+    // entire download. Only the closer preview needs a decode and a patch.
+    const warm = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        void samplePhoto(sample, 'low').catch(() => {});
+        warm.disconnect();
+      }
+    }, { rootMargin: '160px' });
+    warm.observe(area.closest('.sample-section') ?? area);
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setNear(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '256px' });
+    observer.observe(area);
+    return () => { warm.disconnect(); observer.disconnect(); };
+  }, [sample]);
+
   const [photo, setPhoto] = useState<string | null>();
   useEffect(() => {
+    if (!near) return;
     let disposed = false;
     let url: string | undefined;
     void samplePhoto(sample).then(blob => {
@@ -22,21 +51,21 @@ export function HeroBeforeAfter({ sample }: { sample: SamplePhoto }) {
       disposed = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [sample]);
+  }, [near, sample]);
 
   // A clipped patch may never qualify for native lazy loading. Fetch this small
   // asset at low priority and only offer After when there are actual pixels.
   useEffect(() => {
     const image = patch.current;
     if (image?.complete) setState(image.naturalWidth ? 'ready' : 'failed');
-  }, []);
+  }, [near]);
 
   if (!sample.area || !sample.patch) return null;
   const { width, height, x, y, w, h } = sample.area;
   const ready = photo && state === 'ready';
   // Both layers use the same crop. Only the pixels changed by Manual are overlaid.
   return (
-    <div className="coast-compare" data-hero-compare={sample.id}
+    <div ref={areaRef} className="coast-compare" data-hero-compare={sample.id}
       style={{ '--position': value + '%', '--ratio': width / height } as CSSProperties}>
       <div className="coast-view">
         <div className="coast-plane">
@@ -47,10 +76,10 @@ export function HeroBeforeAfter({ sample }: { sample: SamplePhoto }) {
         </div>
         <div className="coast-after" aria-hidden="true" style={{ visibility: ready ? 'visible' : 'hidden' }}>
           <div className="coast-plane">
-            <img ref={patch} src={sample.patch} alt="" width={w} height={h} loading="eager"
+            {near && <img ref={patch} src={sample.patch} alt="" width={w} height={h} loading="eager"
               fetchPriority="low" onLoad={() => setState('ready')} onError={() => setState('failed')} draggable={false}
               style={{ left: x / width * 100 + '%', top: y / height * 100 + '%',
-                width: w / width * 100 + '%', height: h / height * 100 + '%' }} />
+                width: w / width * 100 + '%', height: h / height * 100 + '%' }} />}
           </div>
         </div>
       </div>

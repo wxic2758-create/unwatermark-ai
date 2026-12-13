@@ -702,9 +702,11 @@ export default function Editor({
     }
     function shortcut(event: Event) { open((event as CustomEvent).detail?.action); }
     function openDemo() { open(demoType(location.hash)); }
-    const early: { preview?: string; sample?: string; shortcut?: Parameters<typeof open>[0] } = {};
+    const early: { coast?: Promise<Response>; preview?: string; sample?: string; shortcut?: Parameters<typeof open>[0] } = {};
     document.dispatchEvent(new CustomEvent('studio-ready', { detail: early }));
     const input = fileInputRef.current;
+    const coast = SAMPLE_PHOTOS.find(item => item.id === 'coast');
+    if (early.coast && coast) void samplePhoto(coast, early.coast).catch(() => {});
     const preview = SAMPLE_PHOTOS.find(item => item.id === early.preview);
     if (preview) document.querySelector<HTMLButtonElement>(`[data-preview-id="${preview.id}"]`)?.click();
     const sample = SAMPLE_PHOTOS.find(item => item.id === early.sample);

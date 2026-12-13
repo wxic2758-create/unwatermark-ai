@@ -5,10 +5,11 @@ import type { SamplePhoto } from './Editor';
 // the first request is in flight. This document never caches a user's photo.
 const samples = new Map<string, Promise<Blob>>();
 
-export function samplePhoto({ src }: SamplePhoto): Promise<Blob> {
+export function samplePhoto({ src }: SamplePhoto, source?: Promise<Response> | 'low'): Promise<Blob> {
   const pending = samples.get(src);
   if (pending) return pending;
-  const bytes = fetch(src).then(response => {
+  const request = source && source !== 'low' ? source : fetch(src, { priority: source ?? 'auto' });
+  const bytes = request.then(response => {
     if (!response.ok) throw Error('Sample fetch failed');
     return response.blob();
   });

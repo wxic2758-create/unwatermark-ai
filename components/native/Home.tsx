@@ -6,16 +6,19 @@ import Batch from './Batch';
 import { uiStringsFor } from '../../lib/ui-strings';
 import { beforeEditor } from './beforeEditor';
 
-export default function Home({ content: c, route, config }: NativeRouteProps) {
+export default function Home({ content: c, config }: NativeRouteProps) {
+  return <HomeView c={c} t={uiStringsFor(config.language)} language={config.language} />;
+}
+export function HomeView({c, t, language}: {c: NativeRouteProps['content']; t: ReturnType<typeof uiStringsFor>; language: string}) {
   const sections = Object.fromEntries(c.sections.map(section => [section.id, section]));
   const guide = sections['repair-and-save'];
   return (
-    <Layout c={c} currentPath={route.path} hidePageHeader wide>
-      <link rel="preload" as="image" href="/studio/dune-portrait.webp" media="(max-aspect-ratio: 1/1)" fetchPriority="high" />
+    <Layout c={c} currentPath="/" hidePageHeader wide>
+      <link rel="preload" as="image" href="/studio/dune-portrait.avif" type="image/avif" media="(max-aspect-ratio: 1/1)" fetchPriority="high" />
       <link rel="preload" as="image" href="/studio/dune-wide.webp" media="(aspect-ratio > 1/1)" fetchPriority="high" />
       <link rel="preload" as="font" href="/studio/fonts/dm-sans.woff2" type="font/woff2" crossOrigin="anonymous" />
       <script dangerouslySetInnerHTML={{ __html: beforeEditor }} />
-      <Editor heroTitle={c.h1} heroText={c.heroText} t={uiStringsFor(config.language)} language={config.language} />
+      <Editor heroTitle={c.h1} heroText={c.heroText} t={t} language={language} />
       <div className="studio-journal">
         <section id={guide.id} className="repair-guide">
           <div className="guide-heading">

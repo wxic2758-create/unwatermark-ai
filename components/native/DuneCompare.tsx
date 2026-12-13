@@ -8,6 +8,7 @@ import { StudioIcon } from './StudioIcon';
 export function DuneCompare() {
   const [held, hold] = useState(false);
   const [pinned, pin] = useState(false);
+  const [avif, setAvif] = useState(true);
   const [failed, fail] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const scene = useRef<HTMLDivElement>(null);
@@ -15,15 +16,33 @@ export function DuneCompare() {
   const result = held || pinned;
 
   useEffect(() => {
-    // A cached image (including an error) can finish before hydration attaches onError.
+    // Either layer can already be loaded or broken before hydration.
     const images = Array.from(scene.current!.querySelectorAll('img'));
     function check() {
-      if (images.some(image => image.complete && !image.naturalWidth)) fail(true);
-      else setLoaded(images.every(image => image.complete && image.naturalWidth > 0));
+      const broken = images.find(image => image.complete && !image.naturalWidth);
+      if (!broken) {
+        setLoaded(images.every(image => image.complete && image.naturalWidth > 0));
+        return;
+      }
+      // A picture skips unsupported formats, but it does not fall back from
+      // an HTTP or decode error. Retry the same portrait once as WebP.
+      setLoaded(false);
+      if (broken.matches('.dune-image') && broken.currentSrc.endsWith('/dune-portrait.avif')
+        && scene.current?.querySelector('source[type="image/avif"]')) {
+        setAvif(false);
+      } else fail(true);
+    }
+    for (const image of images) {
+      image.addEventListener('load', check);
+      image.addEventListener('error', check);
     }
     check();
-    images.forEach(image => image.addEventListener('load', check));
-    return () => images.forEach(image => image.removeEventListener('load', check));
+    return () => {
+      for (const image of images) {
+        image.removeEventListener('load', check);
+        image.removeEventListener('error', check);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -39,9 +58,10 @@ export function DuneCompare() {
   return <div className="dune-scene" ref={scene} hidden={failed}>
     <div className="dune-plane">
       <picture>
+        {avif && <source media="(max-aspect-ratio: 1/1)" type="image/avif" srcSet="/studio/dune-portrait.avif" />}
         <source media="(max-aspect-ratio: 1/1)" srcSet="/studio/dune-portrait.webp" />
         <img className="dune-image" src="/studio/dune-wide.webp" alt="" draggable={false}
-          fetchPriority="high" width="1585" height="992" onError={() => fail(true)} />
+          fetchPriority="high" width="1585" height="992" />
       </picture>
       {!failed && <button type="button" className="dune-compare"
         style={{ visibility: loaded ? 'visible' : 'hidden' }}
@@ -78,7 +98,7 @@ export function DuneCompare() {
         <picture>
           <source media="(max-aspect-ratio: 1/1)" srcSet="/studio/dune-portrait-patch.webp" />
           <img className="dune-patch" src="/studio/dune-wide-patch.webp" width="296" height="98"
-            alt="" draggable={false} onError={() => fail(true)} />
+            alt="" draggable={false} />
         </picture>
         <span className="compare-invite">
           <StudioIcon name="eye" size={32} />

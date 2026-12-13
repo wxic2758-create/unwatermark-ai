@@ -13,7 +13,7 @@ const dist = resolve('dist');
 const save = process.env.STUDIO_CAPTURE;
 const fixture = process.env.STUDIO_FIXTURES;
 const examples = JSON.parse(await readFile('components/native/studio-examples.json','utf8'));
-const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.webp':'image/webp',
+const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.avif':'image/avif','.webp':'image/webp',
   '.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.svg':'image/svg+xml','.txt':'text/plain','.json':'application/json'};
 const roles = {
   '/api/auth/me':{signedIn:false}, '/api/auth/config':{sign_in_ready:true,provider:'google'},
@@ -156,6 +156,7 @@ async function checkScreen(width,height) {
       await page.evaluate(async()=>{await Promise.all([...document.images].map(img=>{img.loading='eager';return img.decode()}))});
       await captured('home-full',true);
     }
+    await el('.sample-viewer').scrollIntoViewIfNeeded();
     await btn('After').click();
     assert.equal(await el('.hero-compare-range').inputValue(),'0');
     await el('.hero-compare-range').press('ArrowRight');

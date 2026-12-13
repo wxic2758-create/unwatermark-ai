@@ -1,11 +1,19 @@
 // The static cover can be tapped before React has attached its handlers.
 // Remember only the last intent in this document. A file stays on its native
-// input and is validated by the editor. No storage, network or analytics here.
+// input and is validated by the editor. Only the built-in sample is fetched.
 export const beforeEditor = `(() => {
   const events = new AbortController();
   const options = { capture: true, signal: events.signal };
-  let preview, sample, shortcut;
+  let preview, sample, shortcut, coast;
   const input = () => document.getElementById('dewatermarknow-photo-input');
+  // If the cover arrives before hydration, use the available bandwidth
+  // for the shared practice file. The editor will reuse this exact request.
+  document.addEventListener('load', event => {
+    if (!(event.target instanceof HTMLImageElement) || !event.target.matches('.dune-image')) return;
+    if (coast || sample || shortcut || preview || input()?.files?.length) return;
+    coast = fetch('/studio/coast.webp', { priority: 'low' });
+    void coast.catch(() => { coast = undefined; });
+  }, options);
   function busy(active) {
     for (const node of document.querySelectorAll('.studio-dropzone,.try-sample')) {
       node.setAttribute('aria-busy', String(node.matches(active)));
@@ -36,6 +44,6 @@ export const beforeEditor = `(() => {
   }, options);
   document.addEventListener('studio-ready', event => {
     events.abort();
-    Object.assign(event.detail, { preview, sample, shortcut });
+    Object.assign(event.detail, { preview, sample, shortcut, coast });
   }, { once: true });
 })();`;

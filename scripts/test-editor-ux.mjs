@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 const root=resolve(process.cwd(),'dist');
 const image=await sharp({ create: { width:512, height:512, channels:3, background:'#347968' } }).png().toBuffer();
 const output=await mkdtemp(join(tmpdir(),'dwn-editor-ux-'));
-const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain'};
+const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.png':'image/png','.avif':'image/avif','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.txt':'text/plain'};
 // The browser sees the deployment origin, but every byte comes from disk or a fixture.
 const origin='https://dewatermarknow.com';
 const production=!(await readFile(join(root,'index.html'),'utf8')).match(/name="robots" content="[^"]*noindex/);
