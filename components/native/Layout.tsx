@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { PageContent, PageSection } from '../../lib/content';
 import { StudioIcon } from './StudioIcon';
 import { AccountArea } from '../AccountArea';
-import { AnalyticsTracker } from '../AnalyticsTracker';
+import { AnalyticsInvite, AnalyticsPreferences, AnalyticsTracker } from '../AnalyticsTracker';
 import './layout.css';
 import './studio.css';
 import './finishing.css';
@@ -53,7 +53,7 @@ export function Layout({
 }) {
   const active = normalizePath(currentPath);
 
-  return (
+  const site = (
     <div className={`repair-site ${wide ? 'is-wide' : ''}`}>
       <a href="#main" className="skip">
         Skip to content
@@ -95,6 +95,7 @@ export function Layout({
             {c.heroText && <p className="lede">{renderInlineLinks(c.heroText)}</p>}
           </div>
         )}
+        {active !== '/' && <AnalyticsInvite floating />}
         {children}
       </main>
 
@@ -129,7 +130,7 @@ export function Layout({
               <a href="/terms/">Terms of Service</a>
               <a href="/refunds/">Refunds</a>
             </div>
-            <AnalyticsTracker />
+            <AnalyticsPreferences />
           </div>
         </div>
         <div className="site-footer-bottom">
@@ -139,6 +140,7 @@ export function Layout({
       </footer>
     </div>
   );
+  return <AnalyticsTracker>{site}</AnalyticsTracker>;
 }
 
 export function Section({ s }: { s: PageSection }) {

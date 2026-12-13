@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { AnalyticsInvite } from '../AnalyticsTracker';
 import { DuneCompare } from './DuneCompare';
 import { HeroBeforeAfter } from './HeroBeforeAfter';
 import { StudioIcon } from './StudioIcon';
@@ -53,6 +54,7 @@ export function StudioCover({ title, description, drag, loading, error, samples,
             {error && !drag && <p className="dropzone-error" role="alert">{error}</p>}
           </div>
         </div>
+        <AnalyticsInvite />
       </div>
       <section className="sample-section" id="practice" aria-labelledby="practice-title">
         <div className="sample-copy">

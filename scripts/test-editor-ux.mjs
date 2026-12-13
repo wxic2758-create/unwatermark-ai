@@ -546,11 +546,57 @@ try{
      await expectEvents(()=>f.events.filter(e=>e.event==='mode_selected').map(e=>e.props.mode),['ai_pro_hd','ai_standard']);
    }finally{await f.ctx.close();}
  });
+ for(const accept of [false,true]){
+  await check('First visit: '+(accept?'accept':'decline')+' persists without replaying anything',async()=>{
+   const f=await fixture({signedIn:false,openSample:false,optIn:false});
+   const {page,ctx}=f;
+   try{
+     const invite=page.getByRole('complementary',{name:'Help us improve your experience'});
+     const choice=()=>page.evaluate(()=>localStorage.getItem('dwn.analytics.v1'));
+     await invite.waitFor();
+     assert.equal(await choice(),null);
+     assert.equal(await page.evaluate(()=>document.activeElement===document.body),true);
+     assert.equal(await page.locator('[aria-modal=true],dialog[open]').count(),0);
+     assert.deepEqual(await invite.getByRole('button').allTextContents(),['Accept','Decline']);
+     await page.locator('.studio-dropzone').focus();
+     await page.keyboard.press('Tab');
+     assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Accept');
+     if(!accept)await page.keyboard.press('Tab');
+     await page.keyboard.press('Enter');
+     await invite.waitFor({state:'hidden'});
+     assert.equal(await choice(),accept?'allow-v1':'deny-v1');
+     assert.equal(await page.evaluate(()=>scrollY),0);
+     assert.equal(f.analyticsChecks,0);
+     assert.deepEqual(f.events,[]);
+     const expected=[];
+     for(const path of ['/','/about/']){
+       if(path==='/')await page.reload();else await page.goto(origin+path);
+       await page.locator('.analytics-invite').waitFor({state:'detached'});
+       if(accept)expected.push(path);
+       await expectEvents(()=>f.events.map(e=>e.path),expected);
+       assert.equal(await choice(),accept?'allow-v1':'deny-v1');
+     }
+     await page.getByRole('button',{name:'Analytics preferences'}).click();
+     await page.getByRole('button',{name:accept?'Withdraw consent':'Accept analytics'}).click();
+     assert.equal(await choice(),accept?'deny-v1':'allow-v1');
+     await page.goto(origin+'/');
+     await page.locator('.analytics-invite').waitFor({state:'detached'});
+     if(!accept)expected.push('/');
+     await expectEvents(()=>f.events.map(e=>e.path),expected);
+     await expectCount(()=>f.analyticsChecks,expected.length);
+     assert.deepEqual(f.mirrors,[]);assert.deepEqual(f.errors,[]);assert.equal(f.external,0);
+   }finally{await ctx.close();}
+  });
+ }
  await check('Consent changes across tabs without losing the editor or replaying earlier activity',async()=>{
    const f=await fixture({signedIn:false,openSample:false,optIn:false});const {page,ctx}=f;
    try{
+     await page.locator('.analytics-invite').waitFor();
      await page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
      await expectMode(page,'manual-free');
+     assert.equal(await page.locator('.analytics-invite').count(),0);
+     assert.equal(await page.evaluate(()=>localStorage.getItem('dwn.analytics.v1')),null);
+     assert.equal(f.analyticsChecks,0);
      const launcher=page.getByRole('button',{name:'Analytics preferences'});
      await launcher.focus();await launcher.press('Enter');
      await page.getByRole('button',{name:'Reject analytics'}).click();
@@ -574,6 +620,10 @@ try{
     const f=await fixture({signedIn:false,openSample:false,optIn:false,privacy});
     try{
       const {page}=f;
+      if(['dnt','gpc','storage-read'].includes(privacy)){
+        await page.locator('.analytics-invite').waitFor({state:'detached'});
+        assert.equal(f.analyticsChecks,0);
+      }
       await page.getByRole('button',{name:'Analytics preferences'}).click();
       const accept=page.getByRole('button',{name:'Accept analytics'});
       if(privacy==='gpc'||privacy==='dnt')assert.ok(await accept.isDisabled());
