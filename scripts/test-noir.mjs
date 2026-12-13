@@ -236,6 +236,29 @@ async function journey(browser,width,height,mobile) {
     await page.getByRole('heading',{name:'Local preview'}).waitFor();
     await page.goto(origin+'/');await loc('a[data-shipsite-google-login]').waitFor();
     checks.push('all three practice images, range keyboard, editor, pricing and isolated sign-in');
+    if(width===390 || width===320) {
+      // Stop the JS bundles, leaving the native HTML and its early handlers
+      // available, as they are on a congested mobile connection.
+      slow=true;
+      const sample=width===320 ? 'cat' : 'coast';
+      const source='/studio/'+sample+'.webp';
+      let requests=0;
+      page.on('request',req=>{ if(new URL(req.url()).pathname===source)requests++; });
+      await page.goto(origin+'/?first-tap',{waitUntil:'commit'});
+      await cover.waitFor();
+      if (sample==='cat') await loc('[data-preview-id=cat]').tap();
+      await loc('.try-sample').tap();
+      await loc('.try-sample[aria-busy=true] .photo-pending').waitFor({timeout:2000});
+      release();
+      await manual(sample==='cat'?1536:1859);
+      assert.equal(requests,1,'reuse the preview and any in-flight request');
+      const initial=await loc('.manual-selection-count').textContent();
+      assert.equal(initial,sample==='cat'?'7,790 px selected':'20,768 px selected');
+      await loc('[data-selection-canvas]').tap({position:{x:45,y:45}});
+      await btn('Undo').tap();
+      assert.equal(await loc('.manual-selection-count').textContent(),initial);
+      checks.push('one early sample tap, exact selection after undo, no second photo request');
+    }
     if(chrome&&!mobile) {
       const seen=Promise.withResolvers(), gate=Promise.withResolvers();
       await page.route(origin+'/studio/coast-patch.webp',async route=>{
@@ -259,6 +282,7 @@ async function journey(browser,width,height,mobile) {
       offlineScene=false;slow=true;
       await page.goto(origin+'/?slow',{waitUntil:'commit'});
       await cover.waitFor();await pick(()=>cover.click(),fixtures[0]);
+      await loc('.studio-dropzone[aria-busy=true] .photo-pending').waitFor({timeout:2000});
       release();await manual(1585);
       checks.push('unavailable imagery, picker before JS hydration');
     }

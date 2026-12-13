@@ -12,8 +12,7 @@ export type Point = { x: number; y: number };
 export type Focus = Point & { w: number; h: number };
 export const middle: Point = { x: 0.5, y: 0.5 };
 
-// Use normalized image coordinates, including when HD changes the output dimensions.
-export function selectionFocus(mask: Uint8Array, width: number, height: number): Focus | undefined {
+export function selectionBounds(mask: Uint8Array, width: number, height: number) {
   const start = mask.indexOf(1);
   if (start < 0 || mask.length !== width * height) return;
   const end = mask.lastIndexOf(1);
@@ -28,10 +27,15 @@ export function selectionFocus(mask: Uint8Array, width: number, height: number):
     left = Math.min(left, x);
     right = Math.max(right, line.lastIndexOf(1));
   }
-  return {
-    x: (left + right + 1) / (2 * width), y: (top + bottom + 1) / (2 * height),
-    w: (right - left + 1) / width, h: (bottom - top + 1) / height,
-  };
+  return { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
+}
+
+// Use normalized image coordinates, including when HD changes the output dimensions.
+export function selectionFocus(mask: Uint8Array, width: number, height: number): Focus | undefined {
+  const box = selectionBounds(mask, width, height);
+  if (!box) return;
+  const { x, y, w, h } = box;
+  return { x: (x + w / 2) / width, y: (y + h / 2) / height, w: w / width, h: h / height };
 }
 
 export type Photo = HTMLImageElement | HTMLCanvasElement;

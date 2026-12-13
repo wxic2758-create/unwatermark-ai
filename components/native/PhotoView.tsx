@@ -1,6 +1,6 @@
 'use client';
 import { StudioIcon } from './StudioIcon';
-import type { Focus } from './selection';
+import { selectionBounds, type Focus } from './selection';
 import {
   useImperativeHandle,
   type Ref,
@@ -15,7 +15,6 @@ import {
 import {
   clamp,
   cloneMask,
-  countMaskPixels,
   paintBrushStroke,
   paintMaskRect,
   type Box,
@@ -215,7 +214,7 @@ type EditorCanvasProps = {
   repairedCanvas: HTMLCanvasElement | null;
   mask: Uint8Array;
   maskRevision: number;
-  hasMask: boolean;
+  selectedPixels: number;
   tool: EditorTool;
   brushSize: number;
   zoom: number;
@@ -245,7 +244,7 @@ export function EditorCanvas({
   repairedCanvas,
   mask,
   maskRevision,
-  hasMask,
+  selectedPixels,
   tool,
   brushSize,
   zoom,
@@ -276,6 +275,8 @@ export function EditorCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loupeRef = useRef<HTMLCanvasElement>(null);
   const maskLayerRef = useRef<HTMLCanvasElement | null>(null);
+  const layerVisible = useRef(false);
+  const strokeDelta = useRef(0);
 
   const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 800, h: 480 });
   const [topInset, setTopInset] = useState<number>(topControls ? 62 : 16);
@@ -472,7 +473,8 @@ export function EditorCanvas({
     onPanChange,
   };
 
-  // Rebuild offscreen mask tint canvas whenever mask is replaced wholesale
+  // Leave a blank photo uncomposited. Only materialize RGBA for the selected
+  // region and cap scratch space for marks that span a full-size photo.
   const rebuildMaskLayer = useCallback(() => {
     let layer = maskLayerRef.current;
     if (!layer || layer.width !== W || layer.height !== H) {
@@ -481,16 +483,27 @@ export function EditorCanvas({
       layer.height = H;
       maskLayerRef.current = layer;
     }
+    const box = selectionBounds(mask, W, H);
+    if (!box && !layerVisible.current) return;
     const ctx = layer.getContext('2d');
     if (!ctx) return;
-    const imgData = ctx.createImageData(W, H);
+    if (layerVisible.current) ctx.clearRect(0, 0, W, H);
+    layerVisible.current = !!box;
+    if (!box) return;
+    const { x, y, w, h } = box;
+    const rows = Math.min(h, Math.max(1, Math.floor(1_048_576 / w)));
+    const imgData = ctx.createImageData(w, rows);
     const data32 = new Uint32Array(imgData.data.buffer);
     // Little-endian ABGR for rgba(225, 68, 52, 138) => vivid translucent coral-red
     const tint = (138 << 24) | (52 << 16) | (68 << 8) | 225;
-    for (let i = 0; i < mask.length; i++) {
-      if (mask[i] > 0) data32[i] = tint;
+    for (let offset = 0; offset < h; offset += rows) {
+      const size = Math.min(rows, h - offset);
+      for (let row = 0; row < size; row++) {
+        const start = (y + offset + row) * W + x;
+        for (let i = 0; i < w; i++) data32[row * w + i] = mask[start + i] ? tint : 0;
+      }
+      ctx.putImageData(imgData, x, y + offset, 0, 0, w, size);
     }
-    ctx.putImageData(imgData, 0, 0);
   }, [W, H, mask]);
 
   // Composite base image + repaired split + mask overlay + live rectangle draft
@@ -521,7 +534,7 @@ export function EditorCanvas({
       }
     }
 
-    if (!holdingOriginal && maskLayerRef.current) {
+    if (!holdingOriginal && layerVisible.current && maskLayerRef.current) {
       g.drawImage(maskLayerRef.current, 0, 0);
     }
 
@@ -635,6 +648,7 @@ export function EditorCanvas({
     const ctx = layer.getContext('2d');
     if (!ctx) return;
     const r = Math.max(1, radiusPx);
+    layerVisible.current = true;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -776,7 +790,7 @@ export function EditorCanvas({
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
     // If user attempts to erase when no mask exists yet, show helpful hint and avoid no-op history
-    if (effectiveTool === 'eraser' && !hasMask) {
+    if (effectiveTool === 'eraser' && !selectedPixels) {
       onEmptyEraseAttempt?.();
       return;
     }
@@ -806,6 +820,7 @@ export function EditorCanvas({
     if (mode === 'eraser') {
       preStrokeMaskRef.current = cloneMask(mask);
       const changed = paintBrushStroke(mask, W, H, pt.x, pt.y, pt.x, pt.y, radiusPx, 0);
+      strokeDelta.current = -changed;
       if (changed > 0) {
         if (e.pointerType !== 'touch') {
           onStrokeStart(preStrokeMaskRef.current);
@@ -820,7 +835,7 @@ export function EditorCanvas({
       preStrokeMaskRef.current = touch ? cloneMask(mask) : null;
       if (!touch) onStrokeStart();
       strokeSnapshotted.current = true;
-      paintBrushStroke(mask, W, H, pt.x, pt.y, pt.x, pt.y, radiusPx, 1);
+      strokeDelta.current = paintBrushStroke(mask, W, H, pt.x, pt.y, pt.x, pt.y, radiusPx, 1);
       paintLayerSegment(pt.x, pt.y, pt.x, pt.y, 'brush');
       renderCanvas();
     }
@@ -891,6 +906,7 @@ export function EditorCanvas({
         radiusPx,
         val,
       );
+      strokeDelta.current += val ? changed : -changed;
       if (mode === 'eraser') {
         if (changed > 0) {
           if (!strokeSnapshotted.current) {
@@ -940,10 +956,10 @@ export function EditorCanvas({
       setDraftRect(null);
       if (!locked) {
         onStrokeStart();
-        paintMaskRect(mask, W, H, box, 1);
+        const changed = paintMaskRect(mask, W, H, box, 1);
         rebuildMaskLayer();
         renderCanvas();
-        onMaskCommit(countMaskPixels(mask), 'rect');
+        onMaskCommit(selectedPixels + changed, 'rect');
       }
       return;
     }
@@ -960,7 +976,7 @@ export function EditorCanvas({
         strokeSnapshotted.current = false;
         rebuildMaskLayer();
         renderCanvas();
-        onMaskCommit(countMaskPixels(mask), mode);
+        onMaskCommit(selectedPixels + strokeDelta.current, mode);
       }
     }
   };

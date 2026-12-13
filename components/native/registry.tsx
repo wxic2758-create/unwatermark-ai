@@ -1,5 +1,6 @@
 import Home from './Home';
-import Pricing from './Pricing';
+import PricingPage from './Pricing';
+import { uiStringsFor } from '../../lib/ui-strings';
 import About from './About';
 import Contact from './Contact';
 import Privacy from './Privacy';
@@ -36,5 +37,11 @@ export type NativeRouteProps = {
   content: PageContent;
   config: SiteConfig;
 };
+
+// Resolve the locale at export time, as Home and Contact do. Importing the
+// dictionaries in a client component would put them in the shared route JS.
+function Pricing(props: NativeRouteProps) {
+  return <PricingPage {...props} t={uiStringsFor(props.config.language)} />;
+}
 
 export const nativeRoutes: Record<string, ComponentType<NativeRouteProps>> = {"/":Home,"/pricing/":Pricing,"/about/":About,"/contact/":Contact,"/privacy/":Privacy,"/terms/":Terms,"/refunds/":Refunds};

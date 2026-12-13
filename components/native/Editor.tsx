@@ -1,8 +1,8 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { refreshAccount, useAccount } from '../AccountArea';
 import { captureAnalytics, trackEvent } from '../../lib/analytics';
-import { formatMessage, formatNumber, uiStringsFor, type UiStrings } from '../../lib/ui-strings';
+import { formatMessage, formatNumber, type UiStrings } from '../../lib/ui-strings';
 import { lazy, Suspense } from 'react';
 import { usePhotoDrop } from './usePhotoDrop';
 import { StudioCover } from './StudioCover';
@@ -10,6 +10,7 @@ import { StudioIcon } from './StudioIcon';
 import { boxToMask } from './inpaint';
 import { selectionFocus, expandMask, fitLettering, demos, demoType, type Focus, type Demo } from './selection';
 import examples from './studio-examples.json';
+import { discardSample, samplePhoto } from './samplePhoto';
 import { EditorCanvas, type EditorTool } from './PhotoView';
 import {
   acceptPhotos,
@@ -167,6 +168,7 @@ function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
 type HistorySnapshot = {
   canvas: HTMLCanvasElement | null;
   mask: Uint8Array;
+  selectedPixels: number;
   repairCount: number;
   lastCompletedMode: string;
   hasAiProvenance: boolean;
@@ -195,12 +197,12 @@ function formatCredits(n: number): string {
 export default function Editor({
   heroTitle = 'Remove Watermarks from Photos',
   heroText = 'Remove unwanted marks with free, private photo repair directly in your browser.',
-  t = uiStringsFor('en'),
+  t,
   language = 'en',
 }: {
   heroTitle?: string;
   heroText?: string;
-  t?: UiStrings;
+  t: UiStrings;
   language?: string;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -527,7 +529,9 @@ export default function Editor({
       const limit = maxHistoryForImage(s.image.naturalWidth, s.image.naturalHeight);
       const snap: HistorySnapshot = {
         canvas: s.repairedCanvas,
-        mask: cloneMask(maskOverride ?? maskRef.current),
+        // The canvas hands over its own pre-stroke copy and drops its reference.
+        mask: maskOverride ?? cloneMask(maskRef.current),
+        selectedPixels: s.selectedPixels,
         repairCount: s.repairCount,
         lastCompletedMode: s.lastCompletedMode,
         hasAiProvenance: s.hasAiProvenance,
@@ -616,19 +620,8 @@ export default function Editor({
     const interrupted = () => request !== photoRequest.current || stateRef.current.phase === 'running' ||
       !!abortRef.current || !!pendingAiJobRef.current;
     try {
-      let blob: Blob | undefined = file;
-      if (sample) {
-        const r = await fetch(sample.src);
-        if (!r.ok) throw Error('Sample fetch failed');
-        blob = await r.blob();
-      }
-      const { image: img, format } = await decodePhotoWithFormat(blob!);
+      const { image: img, format } = await decodePhotoWithFormat(sample ? await samplePhoto(sample) : file!);
       if (interrupted()) return;
-      const blank = createMask(img.naturalWidth, img.naturalHeight);
-      resetPhoto();
-      const id = generation.current;
-      maskRef.current = blank;
-      setMaskRevision((r) => r + 1);
       const area = sample?.area && img.naturalWidth === sample.area.width && img.naturalHeight === sample.area.height
         ? sample.area : undefined;
       if (!initializedMode.current) {
@@ -640,9 +633,14 @@ export default function Editor({
       }
       // Sign-in and credit status are independent of the user's chosen editing mode.
       const tab = chosenMode.current ?? 'manual';
+      const initialMask = area && tab === 'manual' ? boxToMask(area.width, area.height, area)
+        : createMask(img.naturalWidth, img.naturalHeight);
+      resetPhoto();
+      const id = generation.current;
+      maskRef.current = initialMask;
+      setMaskRevision((r) => r + 1);
       setActiveTab(tab);
       if (area && tab === 'manual') {
-        maskRef.current = boxToMask(area.width, area.height, area);
         stateRef.current.selectedPixels = area.w * area.h;
         setSelectedPixels(area.w * area.h);
       }
@@ -667,6 +665,7 @@ export default function Editor({
       );
     } catch {
       if (interrupted()) return;
+      if (sample) discardSample(sample);
       if (replace) {
         say('Could not open that file. Your current photo and edits are still here.');
         showStageNotice('Unable to open this file. Your edits are safe.');
@@ -684,7 +683,7 @@ export default function Editor({
 
   // A public demonstration link selects an included fixture only. It cannot
   // carry a file, select a URL to fetch, overwrite an edit or start a cloud job.
-  useEffect(() => {
+  useLayoutEffect(() => {
     function open(action?: Demo | 'open' | 'bag' | 'pottery' | 'coffee') {
       if (!action) return;
       const s = stateRef.current;
@@ -703,19 +702,22 @@ export default function Editor({
     }
     function shortcut(event: Event) { open((event as CustomEvent).detail?.action); }
     function openDemo() { open(demoType(location.hash)); }
-    openDemo();
+    const early: { preview?: string; sample?: string; shortcut?: Parameters<typeof open>[0] } = {};
+    document.dispatchEvent(new CustomEvent('studio-ready', { detail: early }));
+    const input = fileInputRef.current;
+    const preview = SAMPLE_PHOTOS.find(item => item.id === early.preview);
+    if (preview) document.querySelector<HTMLButtonElement>(`[data-preview-id="${preview.id}"]`)?.click();
+    const sample = SAMPLE_PHOTOS.find(item => item.id === early.sample);
+    if (sample) void loadPhoto(undefined, sample);
+    else if (early.shortcut) open(early.shortcut);
+    else if (input?.files?.[0]) void loadPhoto(input.files[0]);
+    else openDemo();
     window.addEventListener('hashchange', openDemo);
     window.addEventListener('studio-open', shortcut);
     return () => {
       window.removeEventListener('hashchange', openDemo);
       window.removeEventListener('studio-open', shortcut);
     };
-  }, [loadPhoto]);
-
-  // The native label can open the picker while the JS bundle is still loading.
-  useEffect(() => {
-    const earlyFile = fileInputRef.current?.files?.[0];
-    if (earlyFile) void loadPhoto(earlyFile);
   }, [loadPhoto]);
 
   // Clipboard paste support
@@ -741,6 +743,7 @@ export default function Editor({
     const currentSnap: HistorySnapshot = {
       canvas: s.repairedCanvas,
       mask: cloneMask(maskRef.current),
+      selectedPixels: s.selectedPixels,
       repairCount: s.repairCount,
       lastCompletedMode: s.lastCompletedMode,
       hasAiProvenance: s.hasAiProvenance,
@@ -750,7 +753,7 @@ export default function Editor({
     commitHistory(nextUndo, nextRedo);
 
     const restoredMask = cloneMask(prevSnap.mask);
-    const restoredPixels = countMaskPixels(restoredMask);
+    const restoredPixels = prevSnap.selectedPixels;
     maskRef.current = restoredMask;
     stateRef.current.repairedCanvas = prevSnap.canvas;
     stateRef.current.repairCount = prevSnap.repairCount;
@@ -781,6 +784,7 @@ export default function Editor({
     const currentSnap: HistorySnapshot = {
       canvas: s.repairedCanvas,
       mask: cloneMask(maskRef.current),
+      selectedPixels: s.selectedPixels,
       repairCount: s.repairCount,
       lastCompletedMode: s.lastCompletedMode,
       hasAiProvenance: s.hasAiProvenance,
@@ -790,7 +794,7 @@ export default function Editor({
     commitHistory(nextUndo, nextRedo);
 
     const restoredMask = cloneMask(nextSnap.mask);
-    const restoredPixels = countMaskPixels(restoredMask);
+    const restoredPixels = nextSnap.selectedPixels;
     maskRef.current = restoredMask;
     stateRef.current.repairedCanvas = nextSnap.canvas;
     stateRef.current.repairCount = nextSnap.repairCount;
@@ -1848,7 +1852,7 @@ export default function Editor({
                 repairedCanvas={repairedCanvas}
                 mask={maskRef.current}
                 maskRevision={maskRevision}
-                hasMask={selectedPixels > 0}
+                selectedPixels={selectedPixels}
                 showMark={showMark}
                 tool={tool}
                 brushSize={brushSize}

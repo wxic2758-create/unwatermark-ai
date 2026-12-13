@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DuneCompare } from './DuneCompare';
 import { HeroBeforeAfter } from './HeroBeforeAfter';
 import { StudioIcon } from './StudioIcon';
@@ -19,6 +19,11 @@ type CoverProps = {
 export function StudioCover({ title, description, drag, loading, error, samples, onChoose, onSample }: CoverProps) {
   const [heading, ending] = title.split(' from ');
   const [sample, select] = useState(samples[0]);
+  // The static cover may already have shown the pending state before hydration.
+  const [pending, setPending] = useState(() => typeof document !== 'undefined'
+    ? document.querySelector('.studio-dropzone[aria-busy=true],.try-sample[aria-busy=true]')?.className
+    : undefined);
+  useEffect(() => setPending(undefined), []);
   return (
     <>
       <div className="studio-cover" role="region" aria-label="Watermark remover">
@@ -28,7 +33,7 @@ export function StudioCover({ title, description, drag, loading, error, samples,
           <p className="cover-lede">{description}</p>
           <div className="cover-action">
             <label className="studio-dropzone" htmlFor="dewatermarknow-photo-input"
-              role="button" tabIndex={0} aria-busy={loading} aria-describedby="photo-hint"
+              role="button" tabIndex={0} aria-busy={loading || pending === 'studio-dropzone'} aria-describedby="photo-hint"
               onKeyDown={event => {
                 if (event.key === ' ' || event.key === 'Enter') {
                   event.preventDefault();
@@ -37,7 +42,8 @@ export function StudioCover({ title, description, drag, loading, error, samples,
               }}>
               <span className="dropzone-upload-btn">
                 <StudioIcon name="upload" size={40} />
-                {loading ? 'Opening photo…' : drag ? 'Drop to open' : 'Choose a photo'}
+                <span className="photo-prompt">{drag ? 'Drop to open' : 'Choose a photo'}</span>
+                <span className="photo-pending">Opening photo…</span>
               </span>
             </label>
             <p className="cover-details" id="photo-hint">
@@ -66,8 +72,11 @@ export function StudioCover({ title, description, drag, loading, error, samples,
               </button>
             )}
           </div>
-          <button type="button" className="try-sample" data-try-sample={sample.id} onClick={() => onSample(sample)}>
-            Try this sample <StudioIcon name="arrow-right" size={20} />
+          <button type="button" className="try-sample" aria-busy={loading || pending === 'try-sample'}
+            data-try-sample={sample.id} onClick={() => onSample(sample)}>
+            <span className="photo-prompt">Try this sample</span>
+            <span className="photo-pending">Opening photo…</span>
+            <StudioIcon name="arrow-right" size={20} />
           </button>
         </div>
         </div>

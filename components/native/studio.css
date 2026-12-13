@@ -281,6 +281,9 @@
   font-size:16px;color:var(--accent);font-weight:650;letter-spacing:-.018em;
 }
 .repair-site .try-sample:hover {text-decoration:underline;text-underline-offset:4px;}
+.repair-site .photo-pending,
+.repair-site :is(.studio-dropzone,.try-sample)[aria-busy=true] .photo-prompt {display:none;}
+.repair-site :is(.studio-dropzone,.try-sample)[aria-busy=true] .photo-pending {display:inline;}
 
 /* Reading, proof and returning to work. */
 .repair-site .studio-journal :is(section,figure) {scroll-margin-top:10px;}

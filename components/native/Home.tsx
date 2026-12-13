@@ -4,12 +4,17 @@ import { FieldTest, WatermarkGuide, OpenStudio } from './StudioExamples';
 import Editor from './Editor';
 import Batch from './Batch';
 import { uiStringsFor } from '../../lib/ui-strings';
+import { beforeEditor } from './beforeEditor';
 
 export default function Home({ content: c, route, config }: NativeRouteProps) {
   const sections = Object.fromEntries(c.sections.map(section => [section.id, section]));
   const guide = sections['repair-and-save'];
   return (
     <Layout c={c} currentPath={route.path} hidePageHeader wide>
+      <link rel="preload" as="image" href="/studio/dune-portrait.webp" media="(max-aspect-ratio: 1/1)" fetchPriority="high" />
+      <link rel="preload" as="image" href="/studio/dune-wide.webp" media="(aspect-ratio > 1/1)" fetchPriority="high" />
+      <link rel="preload" as="font" href="/studio/fonts/dm-sans.woff2" type="font/woff2" crossOrigin="anonymous" />
+      <script dangerouslySetInnerHTML={{ __html: beforeEditor }} />
       <Editor heroTitle={c.h1} heroText={c.heroText} t={uiStringsFor(config.language)} language={config.language} />
       <div className="studio-journal">
         <section id={guide.id} className="repair-guide">

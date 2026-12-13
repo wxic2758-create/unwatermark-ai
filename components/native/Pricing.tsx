@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAccount } from '../AccountArea';
 import type { NativeRouteProps } from './registry';
 import { trackEvent } from '../../lib/analytics';
-import { uiStringsFor, formatMessage, formatNumber } from '../../lib/ui-strings';
+import { type UiStrings, formatMessage, formatNumber } from '../../lib/ui-strings';
 import { Layout, Section, Questions } from './Layout';
 import './pricing.css';
 
@@ -64,8 +64,7 @@ const CREDIT_PACKS: PackCard[] = [
 
 const DEFAULT_LOGIN_URL = '/api/auth/google/start?returnTo=%2Fpricing%2F';
 
-export default function Pricing({ content: c, route, config }: NativeRouteProps) {
-  const t = uiStringsFor(config.language);
+export default function Pricing({ content: c, route, config, t }: NativeRouteProps & { t: UiStrings }) {
   const account = useAccount();
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [payMode, setPayMode] = useState<PayMode | null>(null);

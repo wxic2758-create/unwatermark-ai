@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { discardSample, samplePhoto } from './samplePhoto';
 import { StudioIcon } from './StudioIcon';
 import type { SamplePhoto } from './Editor';
 
@@ -7,6 +8,21 @@ export function HeroBeforeAfter({ sample }: { sample: SamplePhoto }) {
   const [value, setValue] = useState(56);
   const patch = useRef<HTMLImageElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+
+  const [photo, setPhoto] = useState<string | null>();
+  useEffect(() => {
+    let disposed = false;
+    let url: string | undefined;
+    void samplePhoto(sample).then(blob => {
+      if (disposed) return;
+      url = URL.createObjectURL(blob);
+      setPhoto(url);
+    }, () => { if (!disposed) setPhoto(null); });
+    return () => {
+      disposed = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [sample]);
 
   // A clipped patch may never qualify for native lazy loading. Fetch this small
   // asset at low priority and only offer After when there are actual pixels.
@@ -17,16 +33,19 @@ export function HeroBeforeAfter({ sample }: { sample: SamplePhoto }) {
 
   if (!sample.area || !sample.patch) return null;
   const { width, height, x, y, w, h } = sample.area;
+  const ready = photo && state === 'ready';
   // Both layers use the same crop. Only the pixels changed by Manual are overlaid.
   return (
     <div className="coast-compare" data-hero-compare={sample.id}
       style={{ '--position': value + '%', '--ratio': width / height } as CSSProperties}>
       <div className="coast-view">
         <div className="coast-plane">
-          <img src={sample.src} width={width} height={height} className="coast-image"
-            alt={sample.description} loading="lazy" draggable={false} />
+          {photo && <img src={photo} width={width} height={height} className="coast-image"
+            alt={sample.description} draggable={false} onError={() => { discardSample(sample); setPhoto(null); }} />}
+          <noscript><img src={sample.src} width={width} height={height} className="coast-image"
+            alt={sample.description} loading="lazy" draggable={false} /></noscript>
         </div>
-        <div className="coast-after" aria-hidden="true" style={{ visibility: state === 'ready' ? 'visible' : 'hidden' }}>
+        <div className="coast-after" aria-hidden="true" style={{ visibility: ready ? 'visible' : 'hidden' }}>
           <div className="coast-plane">
             <img ref={patch} src={sample.patch} alt="" width={w} height={h} loading="eager"
               fetchPriority="low" onLoad={() => setState('ready')} onError={() => setState('failed')} draggable={false}
@@ -35,8 +54,8 @@ export function HeroBeforeAfter({ sample }: { sample: SamplePhoto }) {
           </div>
         </div>
       </div>
-      {state !== 'ready' ? <span className="coast-status" role="status">
-        {state === 'loading' ? 'Loading comparison…' : 'Comparison unavailable'}
+      {!ready ? <span className="coast-status" role="status">
+        {state === 'failed' || photo === null ? 'Comparison unavailable' : 'Loading comparison…'}
       </span> : <div className="coast-controls">
         <input className="hero-compare-range" type="range" min="0" max="100" value={value}
           aria-label={'Compare ' + sample.label.toLowerCase() + ' before and after manual repair'}
