@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { analyticsPreference, analyticsStatusChange, chooseAnalytics, invalidateAnalytics, trackEvent } from '../lib/analytics';
 import { consentKey } from '../lib/analytics-policy.mjs';
-import { StudioIcon } from './native/StudioIcon';
 import './analytics-preferences.css';
 
 type Preference = ReturnType<typeof analyticsPreference>;
@@ -16,7 +15,6 @@ const AnalyticsContext = createContext<{
 export function AnalyticsTracker({ children }: { children: ReactNode }) {
   // Only offer a choice once we know there isn't one (or a privacy override).
   const [preference, setPreference] = useState<Preference | null>(null);
-  const [dismissed, setDismissed] = useState(false);
   const entered = useRef(false);
   function sync() { setPreference(analyticsPreference()); }
   useEffect(() => {
@@ -43,85 +41,126 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
     return next;
   }
   return <AnalyticsContext.Provider value={{ preference, choose, sync }}>
-    {preference === 'unset' && !dismissed && <AnalyticsInvite dismiss={() => setDismissed(true)} />}
+    {preference === 'unset' && <AnalyticsInvite />}
     {children}
   </AnalyticsContext.Provider>;
 }
 
 // This is a sibling of the entire site, including its clipping and stacking
 // contexts. Only the floating element moves when the available space changes.
-function AnalyticsInvite({ dismiss }: { dismiss: () => void }) {
+function AnalyticsInvite() {
   const { choose } = useContext(AnalyticsContext)!;
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const card = panel.current!;
-    let hideAfter = 64;
+    let hideAfter = 8;
     function scroll() {
       const away = window.scrollY > hideAfter;
       if (away !== card.hidden) card.hidden = away;
     }
     function place() {
       const cover = document.querySelector<HTMLElement>('.studio-cover');
-      const picker = cover?.querySelector('.studio-dropzone');
-      if (!cover || !picker || !card.offsetHeight) return;
-      const h = card.offsetHeight;
-      const w = card.offsetWidth;
-      const header = document.querySelector('.site-header')!.getBoundingClientRect();
-      const action = picker.getBoundingClientRect();
-      const compare = cover.querySelector('.dune-compare')?.getBoundingClientRect();
-      const floor = cover.querySelector('.cover-message')!.getBoundingClientRect().bottom + scrollY;
-      const navBottom = header.bottom + scrollY;
-      const sampleTop = compare ? compare.top + scrollY : innerHeight;
-      const sampleLeft = compare?.left ?? innerWidth;
-      let x = 24;
-      let y;
-      if (innerWidth <= innerHeight) {
-        // Keep both the sample and the upload action below the card.
-        y = navBottom + Math.max(4, Math.min(12, (sampleTop - navBottom - h) / 2));
-      } else if (innerHeight - floor >= h + 12) {
-        y = innerHeight - h - Math.min(24, (innerHeight - floor - h) / 2);
-      } else if (sampleLeft - action.right >= w + 76) {
-        x = action.right + 60;
-        y = innerHeight - h - 14;
-      } else {
-        x = document.documentElement.clientWidth - w - 14;
-        y = navBottom + 6;
+      if (!card.offsetHeight) return;
+      const portrait = matchMedia('(max-aspect-ratio: 1/1)').matches;
+      const nav = document.querySelector('.site-header')!.getBoundingClientRect().bottom + scrollY;
+      if (!cover) {
+        // On information pages move up only as far as needed to clear links.
+        const rect = card.getBoundingClientRect();
+        let bottom = innerHeight - 24;
+        const controls = document.querySelectorAll('main :is(a, button, input, textarea, select, summary)');
+        const boxes = Array.from(controls, el => el.getBoundingClientRect()).sort((a, b) => b.top - a.top);
+        for (const box of boxes) {
+          if (box.right > rect.left && box.left < rect.right && box.top + scrollY < bottom &&
+              box.bottom + scrollY > bottom - rect.height && box.top + scrollY > nav + rect.height + 16) {
+            bottom = box.top + scrollY - 12;
+          }
+        }
+        card.style.bottom = `max(var(--edge-y), ${innerHeight - bottom}px)`;
+        scroll();
+        return;
       }
-      card.style.setProperty('--invite-x', `min(${Math.round(x)}px, 100% - ${w}px - var(--edge-x))`);
+      const title = cover.querySelector('h1')!;
+      // The block spans most of the cover. Only its first line reaches the
+      // right column. Measure the actual text before using that column.
+      const firstLine = document.createRange();
+      firstLine.selectNodeContents(title.firstChild!);
+      const besideTitle = innerWidth - firstLine.getBoundingClientRect().right - 12;
+      const plane = cover.querySelector('.dune-plane')!.getBoundingClientRect();
+      const sample = cover.querySelector('.dune-compare')?.getBoundingClientRect();
+      // Match the two source crops in studio.css. Project the walker's bounds
+      // through the same plane as SAMPLE, including on a rotated phone.
+      const head = plane.top + scrollY + plane.height * (portrait ? 486 / 1896 : 440 / 992);
+      const feet = plane.top + scrollY + plane.height * (portrait ? 570 / 1896 : 534 / 992);
+      const sampleTop = sample ? sample.top + scrollY : innerHeight;
+      const caption = cover.querySelector('.compare-invite')?.getBoundingClientRect();
+      const below = caption ? caption.bottom + scrollY : innerHeight;
+      let start = nav;
+      let end = head;
+      let inset = 0;
+      let space = innerWidth;
+      if (!portrait && innerHeight - below >= 184) {
+        start = below;
+        end = innerHeight;
+      } else if (!portrait && sampleTop - feet >= 144 && besideTitle >= 332 + innerWidth * .0425) {
+        start = feet;
+        end = sampleTop;
+      } else if (sample && end - start < 136) {
+        // On short screens share a row with the sample (portrait) or the
+        // walker (landscape), keeping both choices on the right of the cover.
+        if (portrait) {
+          start = Math.max(nav, feet);
+          end = title.getBoundingClientRect().top + scrollY;
+          space = innerWidth - sample.right - 8;
+        } else {
+          end = sampleTop;
+          inset = innerWidth - (plane.left + plane.width * 1360 / 1585) + 8;
+          space = besideTitle;
+        }
+      }
+      card.style.setProperty('--invite-inset', `${inset}px`);
+      card.style.setProperty('--invite-space', `${space}px`);
+      const available = end - start;
+      card.dataset.size = available < 168 || portrait || inset > 0 ? 'trim' : 'regular';
+      const width = card.offsetWidth;
+      card.toggleAttribute('data-tight', width < 270 && (available < 190 || width < 185));
+      const h = card.offsetHeight;
+      const gap = Math.max(3, (available - h) / 2);
+      const y = start === nav ? start + Math.min(16, gap) : end - h - Math.min(24, gap);
       card.style.setProperty('--invite-y', `min(${Math.round(y)}px, 100dvh - ${h}px - var(--edge-y))`);
-      // Yield before a sample scrolls under the fixed buttons.
-      const obstacle = y < sampleTop && x + w > sampleLeft ? sampleTop : cover.offsetHeight;
-      hideAfter = Math.max(0, obstacle - y - h - 4);
+      // Yield before the sample, heading or next section reaches the buttons.
+      hideAfter = Math.max(0, end - y - h - 3);
       scroll();
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !event.defaultPrevented && card.offsetHeight) dismiss();
     }
     place();
     scroll();
-    const observer = new ResizeObserver(place);
+    // Changing the available width can change the observed height. Keep
+    // these writes out of ResizeObserver's delivery cycle during rotation.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    });
     observer.observe(card);
+    const cover = document.querySelector('.studio-cover');
+    if (cover) observer.observe(cover);
     window.addEventListener('resize', place);
     window.addEventListener('scroll', scroll, { passive: true });
-    window.addEventListener('keydown', escape);
     return () => {
       observer.disconnect();
+      cancelAnimationFrame(frame);
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', scroll);
-      window.removeEventListener('keydown', escape);
     };
-  }, [dismiss]);
+  }, []);
   return <aside ref={panel} className="analytics-invite" aria-labelledby="analytics-title" aria-describedby="analytics-description">
     <div className="analytics-copy">
-      <strong id="analytics-title"><StudioIcon name="shield-check" size={19} />Your privacy, your choice</strong>
-      <p id="analytics-description">Optional analytics help us improve our tools. They never include your photos.</p>
+      <strong id="analytics-title">Help improve the editor</strong>
+      <p id="analytics-description"><span>Optional analytics show which tools you use.<br />Your photos are never included.</span>
+        <span>Share tool usage. Photos are excluded.</span></p>
     </div>
-    <button className="analytics-dismiss" type="button" aria-label="Dismiss for now" onClick={dismiss}>
-      <StudioIcon name="x" size={17} />
-    </button>
     <div className="analytics-choices">
-      <button type="button" onClick={() => choose(true)}>Accept</button>
-      <button type="button" onClick={() => choose(false)}>Decline</button>
+      <button type="button" onClick={() => choose(true)}>Allow analytics</button>
+      <button type="button" onClick={() => choose(false)}>No thanks</button>
     </div>
   </aside>;
 }

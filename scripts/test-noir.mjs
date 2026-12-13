@@ -13,9 +13,9 @@ if (dir) await mkdir(dir,{recursive:true});
 const fixtures = ['wide','portrait'].map(size=>resolve('public/studio/dune-'+size+'.webp'));
 const summaries=[];
 
-async function journey(browser,width,height,mobile) {
+async function journey(browser,width,height,mobile,coverChoice) {
   const chrome=browser.browserType()===chromium;
-  const id=browser.browserType().name()+'-'+width;
+  const id=browser.browserType().name()+'-'+width+(coverChoice?'x'+height:'');
   const ctx=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:mobile,
     acceptDownloads:true,reducedMotion:'reduce',serviceWorkers:'block'});
   const errors=[],unexpected=[],downloads=[],checks=[];
@@ -122,21 +122,28 @@ async function journey(browser,width,height,mobile) {
     await invite.waitFor();
     const card=await visible(invite,'privacy choices');
     assert.equal(await invite.evaluate(e=>e.parentElement===document.body && getComputedStyle(e).position==='fixed'),true);
-    for(const region of [chooser,await compare.boundingBox(),await loc('.compare-invite').boundingBox(),await loc('.site-header').boundingBox()]){
+    assert.ok(card.x + card.width / 2 > width / 2 && card.x + card.width > width * .8,'right aligned');
+    assert.deepEqual(await invite.locator('button, a, [tabindex]').allTextContents(),['Allow analytics','No thanks']);
+    const plane=await loc('.dune-plane').boundingBox();
+    const portrait=width<=height;
+    const [x,y,w,h]=portrait?[640,490,36,80]:[1360,440,40,94];
+    const scale=plane.width/(portrait?830:1585);
+    const walker={x:plane.x+x*scale,y:plane.y+y*scale,width:w*scale,height:h*scale};
+    for(const region of [walker,chooser,await compare.boundingBox(),await loc('.compare-invite').boundingBox(),await loc('.site-header').boundingBox()]){
       assert.ok(card.y>=region.y+region.height || card.y+card.height<=region.y ||
         card.x>=region.x+region.width || card.x+card.width<=region.x,'privacy choices must leave the tool unobstructed');
     }
     assert.equal(await invite.evaluate(e=>getComputedStyle(e).animationName),'none');
     await shot('first-visit');
-    const accept=await visible(btn('Accept'),'accept'),decline=await visible(btn('Decline'),'decline');
-    assert.equal(accept.y,decline.y);
-    assert.ok(accept.height>=44 && decline.height>=44 && Math.abs(accept.width-decline.width)<1);
+    const accept=await visible(btn('Allow analytics'),'accept'),decline=await visible(btn('No thanks'),'decline');
+    assert.ok(accept.y+accept.height<=decline.y || accept.x+accept.width<=decline.x);
+    assert.ok(accept.height>=44 && accept.height===decline.height && Math.abs(accept.width-decline.width)<1);
     assert.equal(await page.evaluate(()=>localStorage.getItem('dwn.analytics.v1')),null);
     checks.push('nonblocking first visit, reduced motion, equal choices, no implied consent');
     await fits('home');
     const selected=async expected=>assert.equal(await compare.getAttribute('aria-pressed'),String(expected));
     const patch=loc('.dune-patch');
-    assert.match(await patch.evaluate(i=>i.currentSrc),new RegExp(mobile?'portrait-patch':'wide-patch'));
+    assert.match(await patch.evaluate(i=>i.currentSrc),new RegExp(portrait?'portrait-patch':'wide-patch'));
     if(mobile){
       await loc('.compare-invite').tap();await selected(true);await shot('compare');await compare.tap();await selected(false);
     }else{
@@ -148,9 +155,25 @@ async function journey(browser,width,height,mobile) {
       }
     }
     checks.push('responsive comparison, press and release or touch restore');
+    if(coverChoice){
+      const layout=()=>page.evaluate(()=>[scrollY,document.documentElement.scrollHeight,
+        ...['.studio-cover','.dune-image','h1','.studio-dropzone','.dune-compare','.sample-section']
+          .map(s=>document.querySelector(s).getBoundingClientRect().toJSON())]);
+      const before=await layout();
+      if(mobile)await btn(coverChoice).tap();else await btn(coverChoice).click();
+      await invite.waitFor({state:'detached'});
+      assert.deepEqual(await layout(),before);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('dwn.analytics.v1')),coverChoice==='No thanks'?'deny-v1':'allow-v1');
+      assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
+      checks.push('choice leaves cover geometry unchanged');
+      summaries.push({id,version:browser.version(),width,height,mobile,checks,downloads,errors,unexpected});
+      console.log('PASS',id,coverChoice,checks.length,'groups');
+      return;
+    }
     await transfer('dragover','link');await transfer('drop','mixed');
     assert.equal(await loc('[data-drag-active]').count(),0);
     await transfer('dragenter');await loc('[data-drag-active]').waitFor();
+    assert.equal(await invite.isVisible(),false);
     await shot('drag');await transfer('dragleave');await loc('[data-drag-active]').waitFor({state:'detached'});
     await transfer('dragenter');await page.keyboard.press('Escape');
     await loc('[data-drag-active]').waitFor({state:'detached'});
@@ -337,6 +360,8 @@ for(const engine of [chromium,webkit]){
   const browser=await engine.launch();
   try{
     for(const [width,height] of [[1280,720],[375,667],[390,844],[320,568]])await journey(browser,width,height,width<700);
+    for(const [width,height,choice] of [[1440,900,'Allow analytics'],[1280,600,'No thanks'],[844,390,'Allow analytics'],[568,320,'No thanks']])
+      await journey(browser,width,height,width<900,choice);
   }finally {await browser.close();}
 }
 if(dir)await writeFile(join(dir,'journeys.json'),JSON.stringify(summaries,null,2)+'\n');
