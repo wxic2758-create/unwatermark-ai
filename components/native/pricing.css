@@ -25,21 +25,21 @@
   flex-direction: column;
   padding: 24px 22px;
   border-radius: 14px;
-  border: 1px solid #d5e0da;
+  border: 1px solid #dad9d5;
   background: #ffffff;
-  box-shadow: 0 2px 10px rgba(16, 44, 37, 0.04);
+  box-shadow: 0 2px 10px rgba(20, 20, 20, 0.04);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .pricing-sheet .plan-card:hover {
-  border-color: #a9c2b6;
-  box-shadow: 0 8px 24px rgba(16, 44, 37, 0.07);
+  border-color: #bab9b7;
+  box-shadow: 0 8px 24px rgba(20, 20, 20, 0.07);
 }
 
 .pricing-sheet .plan-card.is-recommended {
-  border: 2px solid #0f5a4a;
-  background: linear-gradient(180deg, #f2faf6 0%, #ffffff 36%);
-  box-shadow: 0 12px 28px rgba(15, 90, 74, 0.12);
+  border: 2px solid #141414;
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(20, 20, 20, 0.12);
 }
 
 .pricing-sheet .plan-card-top {
@@ -60,7 +60,7 @@
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: #112a24;
+  color: #141414;
 }
 
 .pricing-sheet .plan-badge {
@@ -68,8 +68,8 @@
   align-items: center;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #eaf3ef;
-  color: #14564a;
+  background: #eeede9;
+  color: #141414;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -77,7 +77,7 @@
 }
 
 .pricing-sheet .plan-badge.badge-recommended {
-  background: #0f5a4a;
+  background: #141414;
   color: #ffffff;
 }
 
@@ -85,7 +85,7 @@
   margin: 0;
   font-size: 0.88rem;
   line-height: 1.45;
-  color: #4b635c;
+  color: #575654;
   min-height: 2.55em;
 }
 
@@ -95,8 +95,8 @@
   gap: 4px;
   margin-top: 16px;
   padding: 14px 0 16px;
-  border-top: 1px solid #e6eeea;
-  border-bottom: 1px solid #e6eeea;
+  border-top: 1px solid #eeede9;
+  border-bottom: 1px solid #eeede9;
   font-variant-numeric: tabular-nums;
 }
 
@@ -106,7 +106,7 @@
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.035em;
-  color: #0e2621;
+  color: #141414;
 }
 
 .pricing-sheet .pack-credits-row {
@@ -120,21 +120,21 @@
   align-items: center;
   padding: 2px 9px;
   border-radius: 6px;
-  background: #eaf3ef;
-  color: #0f5a4a;
+  background: #eeede9;
+  color: #141414;
   font-size: 0.86rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .pricing-sheet .plan-card.is-recommended .pack-credits {
-  background: #dcefe7;
-  color: #0a4639;
+  background: #eeede9;
+  color: #141414;
 }
 
 .pricing-sheet .pack-unit {
   font-size: 0.84rem;
-  color: #516962;
+  color: #575654;
   margin-top: 2px;
 }
 
@@ -146,7 +146,7 @@
   gap: 9px;
   font-size: 0.89rem;
   line-height: 1.45;
-  color: #243c36;
+  color: #141414;
 }
 
 .pricing-sheet .plan-features li {
@@ -159,7 +159,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  color: #0f5a4a;
+  color: #141414;
   font-weight: 700;
 }
 
@@ -182,47 +182,47 @@
 
 .pricing-sheet .plan-cta-primary,
 .pricing-sheet .plan-cta-dark {
-  background: #0f5a4a;
+  background: #141414;
   color: #ffffff;
-  border: 1px solid #0c4b3d;
+  border: 1px solid #141414;
 }
 
 .pricing-sheet .plan-cta-primary:hover,
 .pricing-sheet .plan-cta-dark:hover {
-  background: #0b473a;
+  background: #393837;
 }
 
 .pricing-sheet .plan-cta-secondary {
-  background: #f2f7f4;
-  color: #0f4c3e;
-  border: 1px solid #bdd3c8;
+  background: #f8f7f4;
+  color: #141414;
+  border: 1px solid #dad9d5;
 }
 
 .pricing-sheet .plan-cta-secondary:hover {
-  background: #e3f0ea;
-  border-color: #0f5a4a;
+  background: #eeede9;
+  border-color: #141414;
 }
 
 .pricing-sheet .plan-cta-soon {
-  background: #f4f7f5;
-  color: #2c4a42;
-  border: 1px solid #cad8d0;
+  background: #f8f7f4;
+  color: #141414;
+  border: 1px solid #dad9d5;
 }
 
 .pricing-sheet .plan-cta-soon:hover {
-  background: #e8f1ec;
-  border-color: #0f5a4a;
-  color: #0f4c3e;
+  background: #eeede9;
+  border-color: #141414;
+  color: #141414;
 }
 
 .pricing-sheet .plan-cta-soon.is-recommended-soon {
-  background: #0f5a4a;
+  background: #141414;
   color: #ffffff;
-  border-color: #0b473a;
+  border-color: #141414;
 }
 
 .pricing-sheet .plan-cta-soon.is-recommended-soon:hover {
-  background: #0b473a;
+  background: #393837;
   color: #ffffff;
 }
 
@@ -235,9 +235,9 @@
   margin-bottom: 18px;
   padding: 16px 18px;
   border-radius: 12px;
-  border: 1px solid #b5d5c8;
-  background: #edf7f2;
-  color: #103a30;
+  border: 1px solid #dad9d5;
+  background: #f8f7f4;
+  color: #141414;
 }
 
 .pricing-sheet .pricing-error-callout {
@@ -280,7 +280,7 @@
   min-height: 40px;
   padding: 8px 16px;
   border-radius: 9px;
-  background: #0f5a4a;
+  background: #141414;
   color: #ffffff;
   font-size: 0.9rem;
   font-weight: 650;
@@ -289,7 +289,7 @@
 }
 
 .pricing-sheet .pricing-callout-btn:hover {
-  background: #0b473a;
+  background: #393837;
 }
 
 .pricing-sheet .pricing-callout-dismiss {
@@ -317,16 +317,16 @@
   margin-top: 18px;
   padding: 12px 16px;
   border-radius: 10px;
-  background: #f4f8f6;
-  border: 1px solid #d7e4dd;
+  background: #f8f7f4;
+  border: 1px solid #dad9d5;
   font-size: 0.88rem;
   font-weight: 550;
-  color: #21453c;
+  color: #141414;
   text-align: center;
 }
 
 .pricing-sheet .pricing-trust-strip .trust-sep {
-  color: #7ea194;
+  color: #777572;
 }
 
 .pricing-sheet .pricing-test-mode-note {
@@ -335,7 +335,7 @@
   text-align: center;
   font-size: 0.8rem;
   line-height: 1.45;
-  color: #5a726b;
+  color: #575654;
 }
 
 @media (max-width: 1080px) {
@@ -365,5 +365,5 @@
   font-size: .8rem;
   line-height: 1.45;
   text-align: center;
-  color: #516962;
+  color: #575654;
 }

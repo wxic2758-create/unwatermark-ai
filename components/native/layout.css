@@ -1,23 +1,23 @@
 /* ==========================================================================
-   DeWatermarkNow — Light Studio Design System
+   DeWatermarkNow studio foundations
    ========================================================================== */
 
 .repair-site {
-  --bg: #f6f7f4;
+  --bg: #f8f7f4;
   --surface: #ffffff;
-  --surface-subtle: #f1f5f2;
-  --accent: #0f5a4a;
-  --accent-hover: #0b4639;
-  --accent-soft: #e7f3ee;
+  --surface-subtle: #eeede9;
+  --accent: #141414;
+  --accent-hover: #393837;
+  --accent-soft: #eeede9;
   --on-accent: #ffffff;
-  --text: #11241f;
-  --text-muted: #4b615a;
-  --line: #d6e1db;
-  --line-strong: #b8c9c0;
+  --text: #141414;
+  --text-muted: #575654;
+  --line: #dad9d5;
+  --line-strong: #bab9b7;
   --radius: 14px;
   --radius-control: 9px;
-  --shadow-sm: 0 2px 8px rgba(15, 42, 35, 0.045);
-  --shadow-md: 0 10px 30px rgba(15, 42, 35, 0.08);
+  --shadow-sm: 0 2px 8px rgba(20, 20, 20, 0.045);
+  --shadow-md: 0 10px 30px rgba(20, 20, 20, 0.08);
   --container-max: 1160px;
 
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -205,7 +205,7 @@
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.025em;
-  color: #0d211c;
+  color: #141414;
 }
 
 .repair-site h2 {
@@ -214,7 +214,7 @@
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #0f2520;
+  color: #141414;
 }
 
 .repair-site h3 {
@@ -223,7 +223,7 @@
   font-weight: 650;
   line-height: 1.32;
   letter-spacing: -0.01em;
-  color: #132c26;
+  color: #141414;
 }
 
 .repair-site p {
@@ -240,7 +240,7 @@
 }
 
 /* ==========================================================================
-   Pre-Upload Hero + Studio Dropzone + Sample Cards + Before/After Showcase
+   Workspace status
    ========================================================================== */
 
 .repair-site .studio-shell {
@@ -254,10 +254,10 @@
   margin-bottom: 18px;
   padding: 13px 16px;
   border-radius: 12px;
-  border: 1px solid #9ed0be;
-  background: #eaf7f1;
-  color: #0d4638;
-  box-shadow: 0 4px 14px rgba(15, 90, 74, 0.08);
+  border: 1px solid #dad9d5;
+  background: #f8f7f4;
+  color: #141414;
+  box-shadow: 0 4px 14px rgba(20, 20, 20, 0.08);
 }
 
 .repair-site .payment-success-icon {
@@ -268,7 +268,7 @@
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  background: #0f5a4a;
+  background: #141414;
   color: #ffffff;
 }
 
@@ -282,13 +282,13 @@
 .repair-site .payment-success-copy strong {
   font-size: 0.96rem;
   font-weight: 700;
-  color: #0b3d31;
+  color: #141414;
 }
 
 .repair-site .payment-success-copy span {
   font-size: 0.87rem;
   line-height: 1.45;
-  color: #1d5748;
+  color: #141414;
 }
 
 .repair-site .payment-success-dismiss {
@@ -300,355 +300,14 @@
   height: 30px;
   border-radius: 8px;
   background: transparent;
-  color: #1d5748;
+  color: #141414;
   font-size: 1.25rem;
   line-height: 1;
 }
 
 .repair-site .payment-success-dismiss:hover {
-  background: rgba(15, 90, 74, 0.1);
-  color: #0b3d31;
-}
-
-.repair-site .studio-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
-  gap: clamp(24px, 3.6vw, 48px);
-  align-items: center;
-  padding: 10px 0 28px;
-}
-
-.repair-site .studio-hero-left {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.repair-site .hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  align-self: flex-start;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  border: 1px solid #c2ddd2;
-  color: #0d4b3d;
-  font-size: 0.82rem;
-  font-weight: 650;
-  letter-spacing: 0.005em;
-}
-
-.repair-site .hero-eyebrow-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: #0f765e;
-}
-
-.repair-site .hero-title {
-  margin: 0;
-  font-size: clamp(2.15rem, 3.8vw, 3.25rem);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.026em;
-  color: #0d211c;
-}
-
-.repair-site .hero-lede {
-  margin: 0;
-  font-size: 1.04rem;
-  line-height: 1.56;
-  color: var(--text-muted);
-  max-width: 54ch;
-}
-
-/* Studio Dropzone */
-.repair-site .studio-dropzone {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
-  padding: 26px 22px;
-  border-radius: 16px;
-  border: 2px dashed #9fbdb1;
-  background: #ffffff;
-  box-shadow: var(--shadow-sm);
-  text-align: center;
-  cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.repair-site .studio-dropzone:hover,
-.repair-site .studio-dropzone.is-drag-over {
-  border-color: var(--accent);
-  background: #f3faf7;
-  box-shadow: 0 8px 24px rgba(15, 90, 74, 0.1);
-}
-
-.repair-site .dropzone-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-}
-
-.repair-site .dropzone-upload-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 28px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #ffffff;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.005em;
-  box-shadow: 0 4px 14px rgba(15, 90, 74, 0.24);
-}
-
-.repair-site .dropzone-upload-btn:hover {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-}
-
-.repair-site .dropzone-hint {
-  margin: 0;
-  font-size: 0.87rem;
-  color: var(--text-muted);
-}
-
-.repair-site .dropzone-hint kbd {
-  display: inline-block;
-  padding: 1px 5px;
-  border-radius: 4px;
-  border: 1px solid #cad6d0;
-  background: #f5f7f6;
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.repair-site .dropzone-formats {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.repair-site .dropzone-formats span {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #eff4f1;
-  color: #3a564e;
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.03em;
-}
-
-.repair-site .dropzone-error {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 9px;
-  background: #fdf0ee;
-  border: 1px solid #f0c2ba;
-  color: #9e2a1e;
-  font-size: 0.88rem;
-  font-weight: 550;
-}
-
-/* One-Click Demo Sample Cards */
-.repair-site .sample-strip {
-  display: grid;
-  gap: 9px;
-}
-
-.repair-site .sample-strip-label {
-  font-size: 0.83rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.repair-site .sample-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.repair-site .sample-card {
-  display: flex;
-  flex-direction: column;
-  padding: 6px;
-  border-radius: 11px;
-  border: 1px solid var(--line);
-  background: #ffffff;
-  text-align: left;
-  gap: 6px;
-  box-shadow: 0 1px 4px rgba(15, 42, 35, 0.04);
-}
-
-.repair-site .sample-card:hover {
-  border-color: var(--accent);
-  background: #f6fbf9;
-  transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(15, 90, 74, 0.1);
-}
-
-.repair-site .sample-card-thumb {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  border-radius: 7px;
-  display: block;
-  background: #e6ece9;
-}
-
-.repair-site .sample-card-meta {
-  display: grid;
-  gap: 1px;
-  padding: 0 2px 2px;
-}
-
-.repair-site .sample-card-meta strong {
-  font-size: 0.82rem;
-  font-weight: 650;
-  color: var(--text);
-  line-height: 1.25;
-}
-
-.repair-site .sample-card-meta small {
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
-/* Hero Interactive Before / After Comparison Showcase */
-.repair-site .studio-hero-right {
-  min-width: 0;
-}
-
-.repair-site .hero-showcase-card {
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 12px;
-  box-shadow: var(--shadow-md);
-  display: grid;
-  gap: 10px;
-}
-
-.repair-site .hero-compare-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #141a18;
-  cursor: ew-resize;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
-}
-
-.repair-site .hero-compare-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  pointer-events: none;
-}
-
-.repair-site .hero-compare-before {
-  z-index: 2;
-}
-
-.repair-site .hero-compare-pill {
-  position: absolute;
-  top: 12px;
-  z-index: 4;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(13, 30, 26, 0.74);
-  backdrop-filter: blur(6px);
-  color: #ffffff;
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  pointer-events: none;
-}
-
-.repair-site .hero-compare-pill-left {
-  left: 12px;
-}
-
-.repair-site .hero-compare-pill-right {
-  right: 12px;
-  background: rgba(15, 90, 74, 0.88);
-}
-
-.repair-site .hero-compare-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: #ffffff;
-  box-shadow: 0 0 0 1px rgba(13, 30, 26, 0.35);
-  transform: translateX(-1px);
-  z-index: 5;
-  pointer-events: none;
-}
-
-.repair-site .hero-compare-knob {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
-  background: #0f5a4a;
-  color: #ffffff;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
-  display: grid;
-  place-items: center;
-}
-
-.repair-site .hero-compare-range {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: ew-resize;
-  z-index: 6;
-  margin: 0;
-}
-
-.repair-site .hero-showcase-caption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 4px;
-  font-size: 0.83rem;
-  color: var(--text-muted);
-}
-
-.repair-site .hero-caption-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: #14856c;
-  flex-shrink: 0;
+  background: rgba(20, 20, 20, 0.1);
+  color: #141414;
 }
 
 /* Loading state */
@@ -669,7 +328,7 @@
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  border: 2.5px solid #d2e2db;
+  border: 2.5px solid #dad9d5;
   border-top-color: var(--accent);
   animation: studio-spin 0.7s linear infinite;
 }
@@ -725,7 +384,7 @@
   padding: 5px 11px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: #f8faf9;
+  background: #f8f7f4;
   color: var(--text);
   font-size: 0.86rem;
   font-weight: 600;
@@ -740,11 +399,11 @@
 .repair-site .studio-dims-chip {
   font-size: 0.85rem;
   font-weight: 650;
-  color: #2c4640;
+  color: #141414;
   font-variant-numeric: tabular-nums;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #f1f5f2;
+  background: #eeede9;
 }
 
 .repair-site .pill-badge {
@@ -753,7 +412,7 @@
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: #0e5243;
+  color: #141414;
   font-size: 0.8rem;
   font-weight: 650;
   white-space: nowrap;
@@ -765,8 +424,8 @@
 }
 
 .repair-site .ai-pill-muted {
-  background: #e9efec;
-  color: #465d57;
+  background: #eeede9;
+  color: #141414;
 }
 
 .repair-site .ai-pill-warn {
@@ -781,15 +440,15 @@
   padding: 5px 12px;
   border-radius: 8px;
   background: var(--accent-soft);
-  border: 1px solid #b6d6c9;
-  color: #0d4e40;
+  border: 1px solid #dad9d5;
+  color: #141414;
   font-size: 0.84rem;
   font-weight: 650;
   text-decoration: none;
 }
 
 .repair-site .studio-credits-cta:hover {
-  background: #d8ece4;
+  background: #eeede9;
 }
 
 .repair-site .studio-topup-link {
@@ -822,13 +481,13 @@
   height: clamp(450px, calc(100vh - 176px), 700px);
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid #c6d5cd;
-  background-color: #ebefec;
+  border: 1px solid #dad9d5;
+  background-color: #eeede9;
   background-image:
-    linear-gradient(45deg, #e1e7e3 25%, transparent 25%),
-    linear-gradient(-45deg, #e1e7e3 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #e1e7e3 75%),
-    linear-gradient(-45deg, transparent 75%, #e1e7e3 75%);
+    linear-gradient(45deg, #dad9d5 25%, transparent 25%),
+    linear-gradient(-45deg, #dad9d5 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #dad9d5 75%),
+    linear-gradient(-45deg, transparent 75%, #dad9d5 75%);
   background-size: 20px 20px;
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
   display: flex;
@@ -859,13 +518,13 @@
   max-width: min(92%, 480px);
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(15, 34, 29, 0.88);
+  background: rgba(20, 20, 20, 0.88);
   color: #ffffff;
   font-size: 0.81rem;
   font-weight: 550;
   line-height: 1.35;
   text-align: center;
-  box-shadow: 0 8px 24px rgba(15, 34, 29, 0.24);
+  box-shadow: 0 8px 24px rgba(20, 20, 20, 0.24);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   z-index: 26;
@@ -875,7 +534,7 @@
 .repair-site .editor-canvas-frame {
   position: relative;
   flex: 0 0 auto;
-  box-shadow: 0 10px 32px rgba(15, 42, 35, 0.18);
+  box-shadow: 0 10px 32px rgba(20, 20, 20, 0.18);
   border-radius: 4px;
   overflow: hidden;
   background-color: #ffffff;
@@ -903,13 +562,13 @@
 }
 
 .repair-site .brush-cursor-eraser {
-  border-color: #10241f;
+  border-color: #141414;
   border-style: dashed;
   border-width: 2px;
   background: rgba(255, 255, 255, 0.24);
   box-shadow:
     0 0 0 1.5px rgba(255, 255, 255, 0.96),
-    0 0 0 2.5px rgba(16, 36, 31, 0.32),
+    0 0 0 2.5px rgba(20, 20, 20, 0.32),
     inset 0 0 0 1px rgba(255, 255, 255, 0.8);
 }
 
@@ -920,7 +579,7 @@
   bottom: 0;
   width: 2px;
   background: #ffffff;
-  box-shadow: 0 0 0 1px rgba(18, 43, 39, 0.45);
+  box-shadow: 0 0 0 1px rgba(20, 20, 20, 0.45);
   transform: translateX(-1px);
   cursor: ew-resize;
   z-index: 12;
@@ -950,7 +609,7 @@
   top: 10px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(16, 40, 35, 0.8);
+  background: rgba(20, 20, 20, 0.8);
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 700;
@@ -977,7 +636,7 @@
 .repair-site .editor-progress-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(17, 36, 31, 0.42);
+  background: rgba(20, 20, 20, 0.42);
   backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
@@ -1010,7 +669,7 @@
 .repair-site .editor-progress-track {
   height: 8px;
   border-radius: 999px;
-  background: #e4ece8;
+  background: #eeede9;
   overflow: hidden;
 }
 
@@ -1042,12 +701,12 @@
   gap: 2px;
   flex-wrap: wrap;
   padding: 3px;
-  background: rgba(248, 250, 249, 0.72);
+  background: rgba(248, 247, 244, 0.72);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(20, 20, 20, 0.08);
   border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(15, 42, 35, 0.06);
+  box-shadow: 0 2px 10px rgba(20, 20, 20, 0.06);
   pointer-events: auto;
 }
 
@@ -1060,7 +719,7 @@
   padding: 4px 9px;
   border-radius: 7px;
   background: transparent;
-  color: #172b26;
+  color: #141414;
   font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1068,8 +727,8 @@
 }
 
 .repair-site .tool-btn:hover:not(:disabled) {
-  background: rgba(15, 90, 74, 0.1);
-  color: #0d4538;
+  background: rgba(20, 20, 20, 0.1);
+  color: #141414;
 }
 
 .repair-site .tool-btn.is-active {
@@ -1120,7 +779,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   padding: 8px;
-  background: #f2f6f4;
+  background: #f8f7f4;
   border-bottom: 1px solid var(--line);
 }
 
@@ -1144,15 +803,15 @@
 
 .repair-site .studio-tab.is-active {
   background: #ffffff;
-  color: #0e473a;
-  box-shadow: 0 2px 6px rgba(15, 42, 35, 0.08);
+  color: #141414;
+  box-shadow: 0 2px 6px rgba(20, 20, 20, 0.08);
 }
 
 .repair-site .tab-free-tag {
   padding: 1px 6px;
   border-radius: 999px;
-  background: #e1f2eb;
-  color: #0d5847;
+  background: #eeede9;
+  color: #141414;
   font-size: 0.7rem;
   font-weight: 700;
 }
@@ -1181,19 +840,19 @@
   text-align: left;
   padding: 11px 12px;
   border-radius: 10px;
-  border: 1.5px solid #d5e2db;
+  border: 1.5px solid #dad9d5;
   background: #ffffff;
   color: var(--text);
 }
 
 .repair-site button.ai-tier-option:hover:not(:disabled) {
   border-color: var(--accent);
-  background: #f7fbf9;
+  background: #f8f7f4;
 }
 
 .repair-site button.ai-tier-option.is-selected {
   border-color: var(--accent);
-  background: #eef7f3;
+  background: #f8f7f4;
   box-shadow: 0 0 0 1px var(--accent);
 }
 
@@ -1207,7 +866,7 @@
 .repair-site .ai-tier-top strong {
   font-size: 0.94rem;
   font-weight: 700;
-  color: #0f2c25;
+  color: #141414;
 }
 
 .repair-site .ai-tier-cost {
@@ -1249,8 +908,8 @@
   color: #ffffff;
   font-size: 0.93rem;
   font-weight: 700;
-  border: 1px solid #0b483b;
-  box-shadow: 0 3px 10px rgba(15, 90, 74, 0.2);
+  border: 1px solid #141414;
+  box-shadow: 0 3px 10px rgba(20, 20, 20, 0.2);
 }
 
 .repair-site button.ai-cta:hover:not(:disabled),
@@ -1268,25 +927,25 @@
   padding: 8px 14px;
   border-radius: 9px;
   background: #ffffff;
-  color: #113a31;
+  color: #141414;
   font-size: 0.88rem;
   font-weight: 650;
-  border: 1.5px solid #b6cbc0;
+  border: 1.5px solid #bab9b7;
 }
 
 .repair-site button.ai-upscale-cta:hover:not(:disabled),
 .repair-site button.studio-secondary-btn:hover:not(:disabled) {
-  background: #edf6f2;
+  background: #f8f7f4;
   border-color: var(--accent);
 }
 
 .repair-site button.download-cta {
-  background: #0d6250;
-  border-color: #094f40;
+  background: #575654;
+  border-color: #141414;
 }
 
 .repair-site button.download-cta:hover:not(:disabled) {
-  background: #0a4e40;
+  background: #141414;
 }
 
 .repair-site button.quiet {
@@ -1311,8 +970,8 @@
   gap: 4px;
   padding: 8px 10px;
   border-radius: 9px;
-  background: #f4f9f6;
-  border: 1px solid #c5d9cf;
+  background: #f8f7f4;
+  border: 1px solid #dad9d5;
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -1324,11 +983,11 @@
 }
 
 .repair-site .ai-stage-step.is-done {
-  color: #2f7564;
+  color: #575654;
 }
 
 .repair-site .ai-stage-arrow {
-  color: #8fa69d;
+  color: #777572;
 }
 
 /* Sign-in / Low Credits Notice Cards */
@@ -1337,8 +996,8 @@
   gap: 10px;
   padding: 12px;
   border-radius: 10px;
-  background: #f6faf8;
-  border: 1px solid #c7dad0;
+  background: #f8f7f4;
+  border: 1px solid #dad9d5;
 }
 
 .repair-site .ai-credits-warn-box {
@@ -1382,7 +1041,7 @@
   margin: 0;
   font-size: 0.79rem;
   line-height: 1.45;
-  color: #556c65;
+  color: #575654;
 }
 
 .repair-site .ai-rights-confirmation {
@@ -1391,7 +1050,7 @@
   padding: 10px 11px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: var(--surface-alt, #f4f8f6);
+  background: var(--surface-alt, #f8f7f4);
 }
 
 .repair-site .ai-rights-label {
@@ -1422,9 +1081,9 @@
   justify-content: center;
   padding: 5px 10px;
   border-radius: 8px;
-  background: #eaf5f0;
-  border: 1px solid #c6dfd4;
-  color: #0e5243;
+  background: #eeede9;
+  border: 1px solid #dad9d5;
+  color: #141414;
   font-size: 0.8rem;
   font-weight: 650;
 }
@@ -1444,7 +1103,7 @@
   min-height: 54px;
   padding: 8px 6px;
   border-radius: 9px;
-  border: 1.5px solid #d5e2db;
+  border: 1.5px solid #dad9d5;
   background: #ffffff;
   color: var(--text);
   font-size: 0.78rem;
@@ -1455,7 +1114,7 @@
 
 .repair-site .manual-tool-card:hover:not(:disabled) {
   border-color: var(--accent);
-  background: #f3faf7;
+  background: #f8f7f4;
 }
 
 .repair-site .manual-tool-card.is-active {
@@ -1480,8 +1139,8 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: 9px;
-  background: #f5f8f6;
-  border: 1px solid #e1eae5;
+  background: #f8f7f4;
+  border: 1px solid #eeede9;
 }
 
 .repair-site .sidebar-slider-block.is-compact {
@@ -1537,7 +1196,7 @@
 .repair-site .studio-export-footer {
   padding: 12px 14px 14px;
   border-top: 1px solid var(--line);
-  background: #f8faf9;
+  background: #f8f7f4;
   display: grid;
   gap: 10px;
 }
@@ -1560,21 +1219,21 @@
   gap: 3px;
   padding: 2px;
   border-radius: 8px;
-  background: #e7eeea;
+  background: #eeede9;
 }
 
 .repair-site .format-pill {
   padding: 4px 10px;
   border-radius: 6px;
   background: transparent;
-  color: #365049;
+  color: #141414;
   font-size: 0.78rem;
   font-weight: 700;
 }
 
 .repair-site .format-pill.is-active {
   background: #ffffff;
-  color: #0e4a3d;
+  color: #141414;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -1707,7 +1366,7 @@
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #e5ebe8;
+  background: #eeede9;
 }
 
 .repair-site .subject-img-wrap img {
@@ -1823,14 +1482,14 @@
   font-size: 0.88rem;
   font-weight: 650;
   color: var(--text-muted);
-  border-bottom: 1px solid #e6eeea;
+  border-bottom: 1px solid #eeede9;
 }
 
 .repair-site thead th {
-  background: #f3f7f5;
+  background: #f8f7f4;
   font-size: 0.85rem;
   font-weight: 700;
-  color: #16372f;
+  color: #141414;
   padding: 12px 18px;
   text-align: left;
   border-bottom: 1px solid var(--line);
@@ -1840,7 +1499,7 @@
   padding: 13px 18px;
   font-size: 0.93rem;
   color: var(--text);
-  border-bottom: 1px solid #e8efeb;
+  border-bottom: 1px solid #eeede9;
   vertical-align: top;
 }
 
@@ -1890,31 +1549,8 @@
   flex-shrink: 0;
 }
 
-.repair-site .faq-toggle::before,
-.repair-site .faq-toggle::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  background: var(--accent);
-  border-radius: 2px;
-  transform: translate(-50%, -50%);
-  transition: transform 0.16s ease, opacity 0.16s ease;
-}
-
-.repair-site .faq-toggle::before {
-  width: 14px;
-  height: 2px;
-}
-
-.repair-site .faq-toggle::after {
-  width: 2px;
-  height: 14px;
-}
-
-.repair-site .faq-item[open] .faq-toggle::after {
-  transform: translate(-50%, -50%) rotate(90deg);
-  opacity: 0;
+.repair-site .faq-item[open] .faq-toggle {
+  transform: rotate(45deg);
 }
 
 .repair-site .faq-answer {
@@ -1933,8 +1569,8 @@
   margin-top: 16px;
   padding: 32px clamp(20px, 3vw, 36px);
   border-radius: 18px;
-  background: linear-gradient(135deg, #e7f4ee 0%, #f4faf7 100%);
-  border: 1px solid #c0d9ce;
+  background: var(--surface-subtle);
+  border: 1px solid #dad9d5;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1963,7 +1599,7 @@
   font-size: 0.96rem;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 4px 14px rgba(15, 90, 74, 0.22);
+  box-shadow: 0 4px 14px rgba(20, 20, 20, 0.22);
 }
 
 .repair-site .cta-btn:hover {
@@ -1993,7 +1629,7 @@
 }
 
 .repair-site .editorial-article .feature-card {
-  background: #f8faf9;
+  background: #f8f7f4;
   box-shadow: none;
 }
 
@@ -2006,7 +1642,7 @@
   margin-top: 18px;
   max-width: 40rem;
   padding: 24px;
-  background: #f8faf9;
+  background: #f8f7f4;
   border: 1px solid var(--line);
   border-radius: 14px;
   display: grid;
@@ -2079,7 +1715,7 @@
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr);
   gap: 32px;
   padding-bottom: 28px;
-  border-bottom: 1px solid #e6eeea;
+  border-bottom: 1px solid #eeede9;
 }
 
 .repair-site .footer-brand-col {
@@ -2113,7 +1749,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #5a726a;
+  color: #575654;
   margin-bottom: 2px;
 }
 
@@ -2138,7 +1774,7 @@
   gap: 12px;
   flex-wrap: wrap;
   font-size: 0.83rem;
-  color: #627871;
+  color: #575654;
 }
 
 /* ==========================================================================
@@ -2146,11 +1782,6 @@
    ========================================================================== */
 
 @media (max-width: 1024px) {
-  .repair-site .studio-hero-grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
   .repair-site .studio-split {
     grid-template-columns: 1fr;
   }
@@ -2211,31 +1842,6 @@
 
   .repair-site .site-main {
     padding: 18px 14px 48px;
-  }
-
-  .repair-site .hero-title {
-    font-size: 2rem;
-  }
-
-  .repair-site .studio-dropzone {
-    padding: 20px 14px;
-  }
-
-  .repair-site .sample-cards-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .repair-site .sample-card {
-    padding: 5px;
-  }
-
-  .repair-site .sample-card-meta strong {
-    font-size: 0.76rem;
-  }
-
-  .repair-site .sample-card-meta small {
-    font-size: 0.69rem;
   }
 
   .repair-site .editor-stage {
@@ -2334,12 +1940,12 @@
   border-radius: 18px;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 22px 60px rgba(15, 42, 35, .25);
+  box-shadow: 0 22px 60px rgba(20, 20, 20, .25);
   overflow: auto;
 }
 
 .repair-site .hd-upscale-dialog::backdrop {
-  background: rgba(17, 36, 31, .46);
+  background: rgba(20, 20, 20, .46);
 }
 
 .repair-site .hd-upscale-dialog-body {

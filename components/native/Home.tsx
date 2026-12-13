@@ -1,109 +1,42 @@
 import type { NativeRouteProps } from './registry';
-import { Layout, Section, Questions } from './Layout';
+import { Layout, Questions, renderInlineLinks } from './Layout';
+import { FieldTest, WatermarkGuide, OpenStudio } from './StudioExamples';
 import Editor from './Editor';
 import Batch from './Batch';
 import { uiStringsFor } from '../../lib/ui-strings';
 
-const EXAMPLE_GALLERY = [
-  {
-    src: '/images/paper-backdrop.webp',
-    width: 640,
-    height: 480,
-    label: 'Plain backdrop',
-    note: 'On smooth backdrops, check the patch for changes in brightness.',
-  },
-  {
-    src: '/images/leather-seam.webp',
-    width: 560,
-    height: 420,
-    label: 'Textured seam',
-    note: 'Inspect stitching and grain closely after repairing fine texture.',
-  },
-  {
-    src: '/images/catalog-bag.webp',
-    width: 640,
-    height: 480,
-    label: 'Product detail',
-    note: 'Keep logos, hardware, and packaging text outside your brush mask.',
-  },
-  {
-    src: '/images/pottery-series.webp',
-    width: 640,
-    height: 480,
-    label: 'Repeated objects',
-    note: 'Great for matching catalog shots with marks in a consistent corner.',
-  },
-];
-
 export default function Home({ content: c, route, config }: NativeRouteProps) {
+  const sections = Object.fromEntries(c.sections.map(section => [section.id, section]));
+  const guide = sections['repair-and-save'];
   return (
     <Layout c={c} currentPath={route.path} hidePageHeader wide>
       <Editor heroTitle={c.h1} heroText={c.heroText} t={uiStringsFor(config.language)} language={config.language} />
-
-      <div className="home-editorial-sections">
-        {c.sections
-          .filter((s) => s.id !== 'return')
-          .map((s) => (
-            <div key={s.id}>
-              {s.id === 'examples-and-limits' ? (
-                <section id={s.id} className="content-section section-examples-and-limits">
-                  <div className="section-head">
-                    <h2>{s.title}</h2>
-                    {s.body && <p className="section-lead">{s.body}</p>}
-                  </div>
-
-                  <div className="subjects-gallery">
-                    {EXAMPLE_GALLERY.map((item) => (
-                      <figure key={item.src} className="subject-card">
-                        <div className="subject-img-wrap">
-                          <img
-                            src={item.src}
-                            alt={item.label}
-                            width={item.width}
-                            height={item.height}
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        </div>
-                        <figcaption>
-                          <strong>{item.label}</strong>
-                          <span>{item.note}</span>
-                        </figcaption>
-                      </figure>
-                    ))}
-                  </div>
-
-                  {s.items && s.items.length > 0 && (
-                    <div className="feature-cards-grid gallery-notes-grid">
-                      {s.items.map((item) => (
-                        <div key={item.title} className="feature-card">
-                          <h3>{item.title}</h3>
-                          <p>{item.body}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              ) : (
-                <Section s={s} />
-              )}
-
-              {s.id === 'batch' && <Batch />}
-            </div>
-          ))}
-
-        <Questions c={c} heading="Frequently asked questions" />
-
-        <section id="return" className="bottom-cta-banner">
-          <div>
-            <h2>Ready to clean your photo?</h2>
-            <p>
-              Open a photo and mark the area you want to repair.
-            </p>
+      <div className="studio-journal">
+        <section id={guide.id} className="repair-guide">
+          <div className="guide-heading">
+            <h2>{guide.title}</h2>
+            <span>JPEG, PNG and WebP</span>
           </div>
-          <a href="#tool" className="cta-btn">
-            Open Photo Studio
-          </a>
+          <div>
+            <p>{guide.body}</p>
+            <ol>{guide.steps?.map((step,index)=><li key={step.title}>
+              <span aria-hidden="true">0{index+1}</span>
+              <div><h3>{step.title}</h3><p>{step.body}</p></div>
+            </li>)}</ol>
+            <OpenStudio action="text" label="Try removing text"/>
+          </div>
+          <FieldTest section={sections['examples-and-limits']} />
+        </section>
+        <WatermarkGuide section={sections['watermark-types']}/>
+        <section id="batch" className="studio-batch">
+          <div><h2>{sections.batch.title}</h2><p>{sections.batch.body}</p></div>
+          <Batch/>
+        </section>
+        <Questions c={c} heading="Common questions"/>
+        <section id="return" className="last-frame">
+          <h2>{sections.return.title}</h2>
+          <OpenStudio action="open" label="Choose a photo"/>
+          <p>{renderInlineLinks(sections.return.body)}</p>
         </section>
       </div>
     </Layout>

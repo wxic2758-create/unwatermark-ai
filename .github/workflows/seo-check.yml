@@ -46,3 +46,4 @@ jobs:
           node "$RUNNER_TEMP/browser-tools/node_modules/playwright/cli.js" install --with-deps chromium
           node scripts/test-contact-ui.mjs
           node scripts/test-editor-ux.mjs
+          node scripts/test-studio.mjs

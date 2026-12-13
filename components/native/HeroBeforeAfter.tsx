@@ -1,100 +1,57 @@
 'use client';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { StudioIcon } from './StudioIcon';
+import type { SamplePhoto } from './Editor';
 
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+export function HeroBeforeAfter({ sample }: { sample: SamplePhoto }) {
+  const [value, setValue] = useState(56);
+  const patch = useRef<HTMLImageElement>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
-export function HeroBeforeAfter() {
-  const [split, setSplit] = useState(52);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+  // A clipped patch may never qualify for native lazy loading. Fetch this small
+  // asset at low priority and only offer After when there are actual pixels.
+  useEffect(() => {
+    const image = patch.current;
+    if (image?.complete) setState(image.naturalWidth ? 'ready' : 'failed');
+  }, []);
 
-  const updateFromClientX = (clientX: number) => {
-    const el = frameRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const pct = Math.max(4, Math.min(96, Math.round(((clientX - rect.left) / rect.width) * 100)));
-    setSplit(pct);
-  };
-
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!e.isPrimary) return;
-    dragging.current = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    updateFromClientX(e.clientX);
-  };
-
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragging.current || !e.isPrimary) return;
-    updateFromClientX(e.clientX);
-  };
-
-  const onPointerUp = () => {
-    dragging.current = false;
-  };
-
+  if (!sample.area || !sample.patch) return null;
+  const { width, height, x, y, w, h } = sample.area;
+  // Both layers use the same crop. Only the pixels changed by Manual are overlaid.
   return (
-    <div className="hero-showcase-card" data-hero-compare="">
-      <div
-        ref={frameRef}
-        className="hero-compare-frame"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-      >
-        <img
-          src="/images/hero-demo-after.webp"
-          alt="Clean product photograph after watermark removal"
-          width={840}
-          height={560}
-          className="hero-compare-img"
-          draggable={false}
-          decoding="async"
-          fetchPriority="high"
-        />
-        <img
-          src="/images/hero-demo-before.webp"
-          alt="Original product photograph with diagonal sample watermark"
-          width={840}
-          height={560}
-          className="hero-compare-img hero-compare-before"
-          style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
-          draggable={false}
-          decoding="async"
-          fetchPriority="high"
-        />
-
-        <span className="hero-compare-pill hero-compare-pill-left">Before</span>
-        <span className="hero-compare-pill hero-compare-pill-right">After</span>
-
-        <div
-          className="hero-compare-line"
-          style={{ left: `${split}%` }}
-          aria-hidden="true"
-        >
-          <span className="hero-compare-knob">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-              <path d="M9 18l-6-6 6-6M15 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
+    <div className="coast-compare" data-hero-compare={sample.id}
+      style={{ '--position': value + '%', '--ratio': width / height } as CSSProperties}>
+      <div className="coast-view">
+        <div className="coast-plane">
+          <img src={sample.src} width={width} height={height} className="coast-image"
+            alt={sample.description} loading="lazy" draggable={false} />
         </div>
-
-        <input
-          type="range"
-          min={4}
-          max={96}
-          value={split}
-          onChange={(e) => setSplit(Number(e.target.value))}
-          aria-label="Compare watermarked before and cleaned after preview"
-          className="hero-compare-range"
-          onPointerDown={(e) => e.stopPropagation()}
-        />
+        <div className="coast-after" aria-hidden="true" style={{ visibility: state === 'ready' ? 'visible' : 'hidden' }}>
+          <div className="coast-plane">
+            <img ref={patch} src={sample.patch} alt="" width={w} height={h} loading="eager"
+              fetchPriority="low" onLoad={() => setState('ready')} onError={() => setState('failed')} draggable={false}
+              style={{ left: x / width * 100 + '%', top: y / height * 100 + '%',
+                width: w / width * 100 + '%', height: h / height * 100 + '%' }} />
+          </div>
+        </div>
       </div>
-
-      <div className="hero-showcase-caption">
-        <span className="hero-caption-dot" aria-hidden="true" />
-        <span>Drag the slider to compare the mark and the surrounding texture</span>
-      </div>
+      {state !== 'ready' ? <span className="coast-status" role="status">
+        {state === 'loading' ? 'Loading comparison…' : 'Comparison unavailable'}
+      </span> : <div className="coast-controls">
+        <input className="hero-compare-range" type="range" min="0" max="100" value={value}
+          aria-label={'Compare ' + sample.label.toLowerCase() + ' before and after manual repair'}
+          aria-valuetext={value === 0 ? 'Repaired' : value === 100 ? 'Original' : value + '% original, ' + (100-value) + '% repaired'}
+          onChange={(e) => setValue(Number(e.currentTarget.value))} />
+        <span className="coast-divider" aria-hidden="true">
+          <span><StudioIcon name="chevrons-left-right" size={24}/></span>
+        </span>
+        <div className="coast-labels">
+          <button type="button" onClick={() => setValue(value === 100 ? 56 : 100)}
+            aria-pressed={value === 100}>Before</button>
+          <button type="button" onClick={() => setValue(value === 0 ? 56 : 0)}
+            aria-pressed={value === 0}>After</button>
+        </div>
+      </div>}
     </div>
   );
 }

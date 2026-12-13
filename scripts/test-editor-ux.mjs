@@ -63,6 +63,8 @@ try{
     };
   }, analyticsFault);
   if(signedIn)await ctx.addCookies([{name:'shipsite_session_hint',value:'1',url:fixtureOrigin,sameSite:'Lax'}]);
+  // Cloud flow fixtures simulate a member who explicitly chose AI in this tab.
+  if (signedIn && openSample && !storage) storage = 'ai';
   if(storage)await ctx.addInitScript(setting => {
     if(setting === 'blocked'){
       Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('Unavailable','SecurityError')}});
@@ -239,7 +241,7 @@ try{
   }
  }
  for(const first of ['auth','ai','neither']){
-  await check(`Member decode with ${first} status already available`,async()=>{
+  await check(`Member without a mode choice starts in Manual with ${first} status already available`,async()=>{
    const auth=Promise.withResolvers();
    const ai=Promise.withResolvers();
    const f=await fixture({signedIn:true,openSample:false,authGate:auth.promise,statusGate:ai.promise});
@@ -253,7 +255,7 @@ try{
      await (await response).finished();
     }
     await f.page.locator('#dewatermarknow-photo-input').setInputFiles(photoFile);
-    await expectMode(f.page,first==='neither'?'manual-free':'ai-auto');
+    await expectMode(f.page,'manual-free');
     if(first==='neither'){
      await f.page.locator('[data-selection-canvas]').click();
      await f.page.locator('[data-manual-repair]:enabled').waitFor();
@@ -261,9 +263,9 @@ try{
     auth.resolve();ai.resolve();
     await f.page.locator('[data-shipsite-account="signed-in"]').first().waitFor({state:'attached'});
     await f.page.locator('.studio-topup-link').waitFor();
-    await expectMode(f.page,first==='neither'?'manual-free':'ai-auto');
+    await expectMode(f.page,'manual-free');
     if(first==='neither')assert.ok(await f.page.locator('[data-manual-repair]').isEnabled());
-    await expectEvents(()=>f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),[first==='neither'?'local':'ai_standard']);
+    await expectEvents(()=>f.events.filter(e=>e.event==='image_selected').map(e=>e.props.mode),['local']);
     await expectCount(()=>f.events.filter(e=>e.event==='mode_selected').length,0);
     assert.equal(f.posts,0);
    }finally{auth.resolve();ai.resolve();await f.ctx.close();}
@@ -334,7 +336,7 @@ try{
     scrollYs.push(await page.evaluate(()=>scrollY));
     assert.ok(scrollYs.every(v=>v===startY),'Space actually scrolled page: '+JSON.stringify({startY,scrollYs}));
     assert.notEqual(oldTransform,dragTransform,'Pan transform must change');
-    assert.equal(await page.locator('.pill-badge-mask').count(),0,'Pan must not paint mask');
+    assert.equal(await page.locator('[data-mask-active]').count(),0,'Pan must not paint mask');
     // Focus input and button while pointer remains over canvas; native controls win.
     const checkbox=page.locator('[data-ai-rights-confirmation]');
     assert.equal(await checkbox.isChecked(),false);
@@ -380,11 +382,11 @@ try{
       const px=manualStage.x+manualStage.width*.5,py=Math.min(600,manualStage.y+manualStage.height*.48);
       await page.mouse.move(px,py);await page.mouse.down();await page.mouse.move(px+70,py+45,{steps:7});await page.mouse.up();
       await page.waitForTimeout(60);
-      assert.equal(await page.locator('.pill-badge-mask').count(),0,'Pending direct canvas brush must not paint mask');
+      assert.equal(await page.locator('[data-mask-active]').count(),0,'Pending direct canvas brush must not paint mask');
       assert.match(await page.locator('.manual-selection-count').innerText(),/Paint or box/);
       assert.equal(await page.getByRole('button',{name:'Undo',exact:true}).isDisabled(),true);
       await page.keyboard.press('b');await page.keyboard.press('r');await page.keyboard.press('Control+z');
-      assert.equal(await page.locator('.pill-badge-mask').count(),0);
+      assert.equal(await page.locator('[data-mask-active]').count(),0);
       await page.locator('#tab-ai-auto').click();
       const preGets=f.gets;
       await page.locator('[data-ai-resume]').click();
@@ -489,7 +491,7 @@ try{
        const rect=await canvas.boundingBox();
        const x=rect.x+rect.width*.35,y=rect.y+rect.height*.42;
        await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+35,y+15,{steps:5});await page.mouse.up();
-       await page.locator('.pill-badge-mask').waitFor();
+       await page.locator('[data-mask-active]').waitFor();
        await repair.click();
        await page.getByText(/Repair complete\. Toggle Split Compare/).first().waitFor({timeout:15000});
      }

@@ -1,7 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#0F5A4A"/>
-  <rect x="13" y="15" width="38" height="34" rx="7" stroke="#FFFFFF" stroke-width="3.2"/>
-  <path d="M18 42l9-10 7 7 6-6 6 9" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="24.5" cy="24.5" r="3" fill="#7DE2C6"/>
-  <path d="M47 10l2.1 5.4L54.5 17.5l-5.4 2.1L47 25l-2.1-5.4-5.4-2.1 5.4-2.1L47 10z" fill="#7DE2C6"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="64" viewBox="0 0 52 64" role="img" fill="#141414">
+  <title>DeWatermarkNow</title>
+  <style>
+    .small,.tiny{display:none}
+    @media (max-height:24px){.standard{display:none}.small{display:inline}}
+    @media (max-height:16px){.small{display:none}.tiny{display:inline}}
+  </style>
+  <g class="standard">
+    <path d="M0 55V2.8A2.8 2.8 0 0 1 2.8 0H18C38.8 0 52 13.5 52 32S38.8 64 18 64H4.6L11.45 58.02H18C34.75 58.02 45.48 47.5 45.48 32S34.75 5.98 18 5.98H6.52V42.25L9.8 41.5V44.1L6.52 47.92Q2.95 51 0 55Z"/>
+    <path class="ridge" fill="#B35424" d="M6.52 42.25C15.65 34.13 29.02 34.25 40.1 20.65C34.85 35.65 17.78 38.26 6.52 47.92Z"/>
+  </g>
+  <g class="small" transform="scale(2.888889 2.909091)">
+    <path d="M0 18.6V1Q0 0 1 0H6.15C13.42 0 18 4.61 18 11S13.42 22 6.15 22H1.5L3.94 19.98H6.15C12.01 19.98 15.82 16.33 15.82 11S12.01 2.02 6.15 2.02H2.18V14.32L3.47 14V14.82L2.18 16.28Q1 17.29 0 18.6Z"/>
+    <path class="ridge" fill="#B35424" d="M2.18 14.32C5.27 11.48 9.83 11.68 13.83 6.96C11.93 12.23 6.1 12.95 2.18 16.28Z"/>
+  </g>
+  <g class="tiny" transform="scale(4.333333 4.571429)">
+    <path d="M0 11.8V.8Q0 0 .8 0H4.2C9.1 0 12 2.85 12 7C12 11.2 9.05 14 4.2 14H.95L2.76 12.49H4.2C7.97 12.49 10.38 10.34 10.38 7S7.97 1.51 4.2 1.51H1.62V8.72L2.7 8.53V9.1L1.62 10.24Q.73 10.95 0 11.8Z"/>
+    <path class="ridge" fill="#B35424" d="M1.62 8.72C3.96 7.04 6.34 7.01 9 4.35C7.93 7.77 4.26 8.09 1.62 10.24Z"/>
+  </g>
 </svg>

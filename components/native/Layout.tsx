@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
 import type { PageContent, PageSection } from '../../lib/content';
+import { StudioIcon } from './StudioIcon';
 import { AccountArea } from '../AccountArea';
 import { AnalyticsTracker } from '../AnalyticsTracker';
 import './layout.css';
+import './studio.css';
+import './finishing.css';
 
 export function renderInlineLinks(text: string) {
   return text.split(/(\[[^\]]+\]\([^)]+\))/g).map((segment, i) => {
@@ -17,32 +20,11 @@ export function renderInlineLinks(text: string) {
   });
 }
 
-export function BrandLogo({ size = 28 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      fill="none"
-      className="brand-logo"
-      aria-hidden="true"
-    >
-      <rect width="64" height="64" rx="16" fill="#0F5A4A" />
-      <rect x="13" y="15" width="38" height="34" rx="7" stroke="#FFFFFF" strokeWidth="3.2" />
-      <path
-        d="M18 42l9-10 7 7 6-6 6 9"
-        stroke="#FFFFFF"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="24.5" cy="24.5" r="3" fill="#7DE2C6" />
-      <path
-        d="M47 10l2.1 5.4L54.5 17.5l-5.4 2.1L47 25l-2.1-5.4-5.4-2.1 5.4-2.1L47 10z"
-        fill="#7DE2C6"
-      />
-    </svg>
-  );
+function BrandLogo() {
+  return <>
+    <img className="brand-logo" src="/brand/logo-ivory.svg" width="26" height="32" alt="" draggable={false} />
+    <span className="brand-wordmark">DeWatermarkNow</span>
+  </>;
 }
 
 function normalizePath(path?: string): string {
@@ -52,8 +34,8 @@ function normalizePath(path?: string): string {
 }
 
 const NAV_ITEMS = [
+  { label: 'How it works', href: '/#repair-and-save' },
   { label: 'Pricing', href: '/pricing/' },
-  { label: 'Support', href: '/contact/' },
 ];
 
 export function Layout({
@@ -80,8 +62,7 @@ export function Layout({
       <header className="site-header">
         <div className="site-header-inner">
           <a href="/" className="brand" aria-label="DeWatermarkNow home">
-            <BrandLogo size={30} />
-            <span className="brand-wordmark">DeWatermarkNow</span>
+            <BrandLogo />
           </a>
           <div className="header-actions">
             <nav aria-label="Primary navigation">
@@ -90,8 +71,8 @@ export function Layout({
                 return (
                   <a
                     key={item.href}
-                    href={item.href}
-                    className={`nav-link ${isCurrent ? 'is-current' : ''}`}
+                    href={active === '/' && item.href.includes('#') ? item.href.slice(1) : item.href}
+                    className={`nav-link ${item.href.includes("#") ? "nav-section" : ""} ${isCurrent ? 'is-current' : ''}`}
                     aria-current={isCurrent ? 'page' : undefined}
                   >
                     {item.label}
@@ -99,7 +80,10 @@ export function Layout({
                 );
               })}
             </nav>
-            <AccountArea billingModel="credits" />
+            <div className="account-link">
+              <AccountArea billingModel="credits" />
+              <StudioIcon name="arrow-up-right" size={24} />
+            </div>
           </div>
         </div>
       </header>
@@ -118,18 +102,19 @@ export function Layout({
         <div className="site-footer-inner">
           <div className="footer-brand-col">
             <a href="/" className="brand footer-brand">
-              <BrandLogo size={26} />
-              <span className="brand-wordmark">DeWatermarkNow</span>
+              <BrandLogo />
             </a>
             <p className="footer-tagline">
-              Clean watermarks from photos you own with one-click AI or free unlimited on-device
-              manual repair.
+              Remove text, logos and dates from photos you own or have permission to edit.
             </p>
           </div>
           <div className="footer-links-grid">
             <div className="footer-col">
               <span className="footer-col-title">Product</span>
               <a href="/">Remove Watermarks</a>
+              <a href="/#watermark-types">Watermark examples</a>
+              <a href="/#examples-and-limits">Before and after</a>
+              <a href="/#batch">Batch review</a>
               <a href="/pricing/">Pricing</a>
             </div>
             <div className="footer-col">
@@ -149,7 +134,7 @@ export function Layout({
         </div>
         <div className="site-footer-bottom">
           <span>DeWatermarkNow · dewatermarknow.com</span>
-          <span>Independent photo repair studio</span>
+          <span>Photo watermark remover</span>
         </div>
       </footer>
     </div>
@@ -227,7 +212,7 @@ export function Questions({ c, heading }: { c: PageContent; heading?: string }) 
           <details key={q.question} className="faq-item">
             <summary className="faq-summary">
               <span>{q.question}</span>
-              <span className="faq-toggle" aria-hidden="true" />
+              <span className="faq-toggle"><StudioIcon name="plus" size={20} /></span>
             </summary>
             <div className="faq-answer">
               <p>{renderInlineLinks(q.answer)}</p>

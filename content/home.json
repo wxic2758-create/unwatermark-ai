@@ -1,142 +1,108 @@
 {
-  "title": "Free Watermark Remover for Photos | DeWatermarkNow",
-  "description": "Remove watermarks from photos with free manual repair in your browser. No sign-up required. Save as PNG, JPEG or WebP, or try optional cloud AI.",
-  "h1": "Remove Watermarks from Photos",
-  "heroText": "Remove unwanted marks with free, private photo repair directly in your browser.",
+  "title": "Free Watermark Remover for Text, Dates & Logos | DeWatermarkNow",
+  "description": "Remove watermarks, text, logos and date stamps from photos. Refine the selection, check the edges and download at full size. Free manual removal, no sign-up.",
+  "h1": "Remove watermarks from photos",
+  "heroText": "Free manual removal. No sign-up.",
   "ctas": [
     {
-      "label": "Open a photo",
+      "label": "Choose a photo",
       "href": "/#tool",
       "primary": true
     }
   ],
   "sections": [
     {
-      "id": "tool",
-      "title": "Photo watermark remover",
-      "body": "Open a JPEG, PNG, or WebP photo in your browser. In Local Manual Mode, only pixels inside the selected repair area can change. Cloud AI edits may alter other details.",
-      "items": [
-        {
-          "title": "Photos you can edit",
-          "body": "Use images you have the right to modify and permission from the people depicted. On someone else’s photo, a visible credit can be copyright management information protected under [U.S. copyright law](https://www.law.cornell.edu/uscode/text/17/1202). See our [Acceptable Use Policy](/terms/#acceptable-use)."
-        },
-        {
-          "title": "A separate copy",
-          "body": "Download your edited photo as PNG, JPEG or WebP. Keep the original for future edits."
-        },
-        {
-          "title": "Local manual repair and cloud AI",
-          "body": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. AI-edited details may be inaccurate. See our [privacy policy](/privacy/)."
-        }
-      ]
-    },
-    {
       "id": "repair-and-save",
-      "title": "Repair and save",
-      "body": "Work from the mark outward: decide what should disappear, then check what ought to remain visible right beside it.",
+      "title": "How to remove a watermark",
+      "body": "Manual removal uses nearby pixels to fill just the area you mark. It works best on small marks over simple backgrounds.",
       "steps": [
         {
-          "title": "Find the edges",
-          "body": "Look for the faint parts first. A pale shadow underneath a date stamp may be harder to spot than the lettering, especially if the photo is displayed smaller than its usual size."
+          "title": "Choose a photo",
+          "body": "Open a JPEG, PNG or WebP you have permission to edit. Stay in Manual for free removal on this device."
         },
         {
-          "title": "Mark the smallest useful area",
-          "body": "Include the edges of the mark but keep nearby details out of the selection. On a product photo, leave room between a corner stamp and any packaging text you still need to read."
+          "title": "Select the mark",
+          "body": "Brush over a logo or draw a box around a date. Use Fit to text for high-contrast letters. Check that the red selection covers the entire mark."
         },
         {
-          "title": "Check the original image",
-          "body": "Compare both versions at the same scale. Look for a patch that is lighter or darker than its surroundings, then follow any nearby edge across the repair to see whether it still lines up."
-        },
-        {
-          "title": "Revise before saving",
-          "body": "If the edit leaves a trace at one edge, adjust the selection to cover that trace. If it reaches into something you needed to keep, tighten the selection rather than covering more of the picture."
-        },
-        {
-          "title": "Open the saved copy",
-          "body": "Check it in the place you intend to use it. A shop listing may show only a cropped thumbnail; a repair that looked minor in the full photo can sit right at the center there."
+          "title": "Remove and inspect",
+          "body": "Choose Repair Selection, then Check detail. If you see a faint outline, Retry wider restores the previous image and adds 2 pixels around the selection. Repair again or use Redo to keep the first result."
         }
       ]
     },
     {
       "id": "examples-and-limits",
-      "title": "What repairs well",
-      "body": "Judge image quality by what the picture needs to show. A quiet backdrop leaves more room for a convincing repair than detail a customer needs to inspect.",
+      "title": "Compare two ways to remove a date",
+      "body": "We added a date to each photo and ran Manual twice on the same box. All three crops show the same area.",
       "items": [
         {
-          "title": "A date on plain paper",
-          "body": "An old date printed on a smooth display backdrop is a reasonable first try. Check whether the brightness across the patch follows the backdrop instead of leaving an isolated pale spot."
+          "title": "Open sky",
+          "body": "Both selections work well on open sky. Look at the soft cloud edge just below the date."
         },
         {
-          "title": "A mark across a seam",
-          "body": "On a bag, a stamp that crosses stitching may leave an apparent break in the seam. Retake the photo if the stitching is part of what shoppers are evaluating."
-        },
-        {
-          "title": "A repeated pattern",
-          "body": "A close-up of woven cloth can look fine at thumbnail size and still have a visibly uneven weave. Inspect the pattern at the size a buyer would use to assess the fabric."
-        },
-        {
-          "title": "A mark over lettering",
-          "body": "If a mark covers part of a serial number, don’t use a plausible-looking repair as a record of what was there. Look for another photograph where the full number is legible."
-        },
-        {
-          "title": "A mark next to the border",
-          "body": "Cropping can make sense if there is ample empty space beside the subject. For a set of catalog photos with matching framing, check that trimming the border won’t make the item look bigger than its neighbors."
-        },
-        {
-          "title": "A large central overlay",
-          "body": "If a mark covers much of the subject, look for an earlier export or the source project first. Repair estimates what belongs under a mark; it does not retrieve detail hidden by it."
+          "title": "Breaking waves",
+          "body": "Compare the foam under the date. The box smears the shoreline. Fit to text preserves more of it, though the rock edge is still imperfect."
         }
       ]
+    },
+    {
+      "id": "watermark-types",
+      "title": "What do you want to remove?",
+      "items": [
+        {
+          "title": "Text watermarks",
+          "body": "Draw a box just outside the lettering. Fit to text can spare the gaps between letters. Undo if it misses a faint stroke."
+        },
+        {
+          "title": "Dates and timestamps",
+          "body": "Select the digits and their shadow. On a busy background, repair a few digits at a time and check the lines behind them."
+        },
+        {
+          "title": "Small logos",
+          "body": "Trace the logo with a brush. Use Erase mask to protect edges you want to keep. Expand 2 px can help with a thin outline."
+        }
+      ],
+      "body": "We added these marks for practice. The logo appears on a cropped coffee photo."
     },
     {
       "id": "batch",
-      "title": "Repeat a catalog edit",
-      "body": "Batch editing is for sets with a mark in roughly the same spot. Reuse an editable selection across photos and review each repair individually.",
-      "items": [
-        {
-          "title": "Group similar shots",
-          "body": "Keep wide and tight crops in separate batches if the mark shifts relative to the product. A selection that fits the backdrop in one photo might land on the product in another."
-        },
-        {
-          "title": "Review before export",
-          "body": "You can review and approve photos locally. Batch ZIP export is not available yet."
-        }
-      ]
+      "title": "Remove the same mark from a batch",
+      "body": "Reuse a selection on similarly framed photos. Check each result in your browser. Batch ZIP download is unavailable."
     },
     {
       "id": "return",
-      "title": "Ready to repair a photo?",
-      "body": "[Start a repair](/#tool)."
+      "title": "Try it on your photo",
+      "body": "Use photos you own or have permission to edit. Respect other people’s privacy and [acceptable use rules](/terms/#acceptable-use)."
     }
   ],
   "faq": [
     {
-      "question": "Can I remove a watermark without signing up?",
-      "answer": "Yes. Open a photo you have permission to edit, brush over the mark or draw a rectangle, then choose Repair Selection. Manual repair runs in your browser and uses no credits."
+      "question": "Can I remove a watermark for free without signing up?",
+      "answer": "Yes. Use Manual to select and remove a watermark in your browser. No account or credits are needed to download the result at the original pixel dimensions."
     },
     {
       "question": "When does my photo go to the cloud?",
-      "answer": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. These tools require sign-in. Standard costs 1 credit, Pro HD costs 3, and standalone HD Upscale costs 1. See the [privacy policy](/privacy/)."
+      "answer": "Manual repair works on this device. Requesting Cloud AI or HD Upscale sends the photo for processing and safety checks. Sign in for those tools. Standard costs 1 credit, Pro HD costs 3 and standalone HD Upscale costs 1. See [one-time pricing](/pricing/) and our [privacy policy](/privacy/)."
     },
     {
-      "question": "Which formats can I download?",
-      "answer": "Download a single repaired photo as PNG, JPEG or WebP. If you open the original photo and use only Manual repair, the download keeps its pixel dimensions."
+      "question": "How do I remove only the letters in a watermark?",
+      "answer": "Box a line of text and choose Fit to text. It looks for a contrasting ink color inside your selection. Check the highlighted area before repairing. Faint or multicolored marks may need a brush instead."
     },
     {
-      "question": "Which file should I start with?",
-      "answer": "Start with the best available version that actually needs the repair. A thumbnail may already have lost detail from resizing, even if the mark looks the same. If the camera file has no mark, export a new copy from that instead."
+      "question": "Will the photo keep its original size?",
+      "answer": "Manual removal keeps the original pixel dimensions. Use PNG for consistent downloads. JPEG and WebP export depend on browser support."
     },
     {
-      "question": "Does the tool repair a whole PDF or a moving image?",
-      "answer": "No. It works on still photos, not pages or frames in a video. If you need a clean illustration for a document you publish, work on the source photo before adding it to the document."
+      "question": "What if the watermark leaves a blurry patch or a halo?",
+      "answer": "Check detail shows the same spot before and after. For a halo, try a slightly wider selection. For a blurred edge, undo and repair smaller sections. The remover estimates missing pixels and cannot recover hidden detail."
     },
     {
-      "question": "What should I do while the repair is running?",
-      "answer": "You can keep the photo in view while the repair runs. There is no fixed completion time. If a repair fails, you can retry without selecting the file again."
+      "question": "Can I show someone a removal without sharing my photo?",
+      "answer": "Yes. Copy a sample link to let a friend remove a mark from one of our examples. A comparison PNG contains both visible crops of your own photo. Check what they show before sharing."
     },
     {
-      "question": "How can I get help with a repair?",
-      "answer": "Use the [support form](/contact/) and describe the file format and the area you tried to repair."
+      "question": "Which images may I edit?",
+      "answer": "Edit still photos you own or have permission to change. Do not remove someone else’s credit without permission. Only share photos you have the right to share. See our [terms](/terms/) or [contact support](/contact/)."
     }
   ],
   "schema": {
@@ -151,17 +117,27 @@
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "USD"
-        }
+        },
+        "description": "Remove watermarks, text, logos and date stamps from photos. Refine the selection, check the edges and download at full size. Free manual removal, no sign-up.",
+        "operatingSystem": "Web browser",
+        "featureList": [
+          "Free manual watermark removal",
+          "Text selection refinement",
+          "Mask edge expansion",
+          "Local before-and-after crops",
+          "Full-size manual export",
+          "Optional credit-based Cloud AI"
+        ]
       },
       {
         "@type": "FAQPage",
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Can I remove a watermark without signing up?",
+            "name": "Can I remove a watermark for free without signing up?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Open a photo you have permission to edit, brush over the mark or draw a rectangle, then choose Repair Selection. Manual repair runs in your browser and uses no credits."
+              "text": "Yes. Use Manual to select and remove a watermark in your browser. No account or credits are needed to download the result at the original pixel dimensions."
             }
           },
           {
@@ -169,47 +145,47 @@
             "name": "When does my photo go to the cloud?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Manual repair runs in your browser. Requesting cloud AI removal or HD Upscale sends the selected photo for processing and safety checks. These tools require sign-in. Standard costs 1 credit, Pro HD costs 3, and standalone HD Upscale costs 1. See the privacy policy."
+              "text": "Manual repair works on this device. Requesting Cloud AI or HD Upscale sends the photo for processing and safety checks. Sign in for those tools. Standard costs 1 credit, Pro HD costs 3 and standalone HD Upscale costs 1. See one-time pricing and our privacy policy."
             }
           },
           {
             "@type": "Question",
-            "name": "Which formats can I download?",
+            "name": "How do I remove only the letters in a watermark?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Download a single repaired photo as PNG, JPEG or WebP. If you open the original photo and use only Manual repair, the download keeps its pixel dimensions."
+              "text": "Box a line of text and choose Fit to text. It looks for a contrasting ink color inside your selection. Check the highlighted area before repairing. Faint or multicolored marks may need a brush instead."
             }
           },
           {
             "@type": "Question",
-            "name": "Which file should I start with?",
+            "name": "Will the photo keep its original size?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Start with the best available version that actually needs the repair. A thumbnail may already have lost detail from resizing, even if the mark looks the same. If the camera file has no mark, export a new copy from that instead."
+              "text": "Manual removal keeps the original pixel dimensions. Use PNG for consistent downloads. JPEG and WebP export depend on browser support."
             }
           },
           {
             "@type": "Question",
-            "name": "Does the tool repair a whole PDF or a moving image?",
+            "name": "What if the watermark leaves a blurry patch or a halo?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. It works on still photos, not pages or frames in a video. If you need a clean illustration for a document you publish, work on the source photo before adding it to the document."
+              "text": "Check detail shows the same spot before and after. For a halo, try a slightly wider selection. For a blurred edge, undo and repair smaller sections. The remover estimates missing pixels and cannot recover hidden detail."
             }
           },
           {
             "@type": "Question",
-            "name": "What should I do while the repair is running?",
+            "name": "Can I show someone a removal without sharing my photo?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "You can keep the photo in view while the repair runs. There is no fixed completion time. If a repair fails, you can retry without selecting the file again."
+              "text": "Yes. Copy a sample link to let a friend remove a mark from one of our examples. A comparison PNG contains both visible crops of your own photo. Check what they show before sharing."
             }
           },
           {
             "@type": "Question",
-            "name": "How can I get help with a repair?",
+            "name": "Which images may I edit?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Use the support form and describe the file format and the area you tried to repair."
+              "text": "Edit still photos you own or have permission to change. Do not remove someone else’s credit without permission. Only share photos you have the right to share. See our terms or contact support."
             }
           }
         ]
