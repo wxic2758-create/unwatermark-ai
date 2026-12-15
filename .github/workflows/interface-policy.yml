@@ -1,0 +1,92 @@
+name: Interface policy
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+jobs:
+  baseline:
+    name: Review protected files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Only run the policy on the trusted base. No checkout, actions,
+      # dependencies, caches or executable files from the candidate.
+      - name: Compare complete Git trees
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import json, os, re, sys, base64
+          from urllib.request import Request, urlopen
+
+          def api(path, body=None):
+              req = Request('https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + path,
+                            data=None if body is None else json.dumps(body).encode(),
+                            headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                                     'Accept': 'application/vnd.github+json',
+                                     'Content-Type': 'application/json'})
+              with urlopen(req, timeout=20) as response:
+                  return json.load(response)
+
+          def sha(s):
+              if not re.fullmatch('[a-f0-9]{40}', s):
+                  raise ValueError('Invalid object ID')
+              return s
+
+          def files(commit):
+              tree = api('/git/trees/' + sha(commit) + '?recursive=1')
+              if tree.get('truncated') is not False or not tree['tree']:
+                  raise ValueError('Incomplete tree')
+              return {x['path']: (x['mode'], sha(x['sha'])) for x in tree['tree'] if x['type'] != 'tree'}
+
+          def sitemap(obj):
+              data = api('/git/blobs/' + sha(obj))
+              if data['size'] > 16384 or data['encoding'] != 'base64':
+                  raise ValueError('Unexpected sitemap file')
+              value = base64.b64decode(data['content']).decode('utf-8')
+              # Only literal frequency and priority hints may vary.
+              value = re.sub(r'(?m)^( {4,6}changeFrequency: [^\n]*? === "/" \? )"(?:daily|weekly|monthly|yearly)"( as const)? : "(?:daily|weekly|monthly|yearly)"( as const)?,$', r'\1"freq"\2 : "freq"\3,', value)
+              return re.sub(r'(?m)^( {4,6}priority: [^\n]*? === "/" \? )(?:1|0\.[0-9]) : (?:1|0\.[0-9]),$', r'\1N : N,', value)
+
+          def blocked(before, after):
+              changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
+              if not changed:
+                  raise ValueError('No candidate delta')
+              for path in sorted(changed):
+                  old, new = before.get(path), after.get(path)
+                  if new and new[0] == '100644' and (not old or old[0] == new[0]):
+                      if re.fullmatch(r'docs/(seo|operations)/[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}\.md', path):
+                          continue
+                      if path == 'app/sitemap.ts' and old and sitemap(old[1]) == sitemap(new[1]):
+                          continue
+                  yield path
+
+          with open(os.environ['GITHUB_EVENT_PATH']) as f:
+              pr = json.load(f)['pull_request']
+          head = sha(pr['head']['sha'])
+          base = sha(pr['base']['sha'])
+          def report(state, note):
+              api('/statuses/' + head, {'state':state, 'context':'DWM / protected interface', 'description':note,
+                                      'target_url': os.environ['GITHUB_SERVER_URL'] + '/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/' + os.environ['GITHUB_RUN_ID']})
+          report('pending','Comparing against protected main')
+          try:
+              if pr['base']['ref'] != 'main' or base != api('/git/ref/heads/main')['object']['sha']:
+                  raise ValueError('Update the branch against main')
+              disallowed = list(blocked(files(base), files(head)))
+              latest = api('/pulls/' + str(int(pr['number'])))
+              if latest['head']['sha'] != head or latest['base']['sha'] != base or latest['state'] != 'open':
+                  raise ValueError('Pull request changed during validation')
+          except Exception:
+              report('error','Unable to verify the full change')
+              raise
+          if disallowed:
+              print('Protected paths:', json.dumps(disallowed[:20], ensure_ascii=True))
+              report('failure','Protected changes require a separate owner review')
+              sys.exit(1)
+          report('success','Only permitted documentation or sitemap hints changed')
+          PY
