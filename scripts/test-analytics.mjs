@@ -7,6 +7,16 @@ import { summarize } from './analytics-summary.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../lib/site-config.json', import.meta.url)));
 const selected = { event: 'image_selected', path: '/', props: { workspace: 'single', mode: 'local', source: 'picker', format: 'png' } };
+test('batch review only accepts existing on-device workspace events and page views', () => {
+  const path='/batch/';
+  const props={...selected.props,workspace:'batch'};
+  assert.deepEqual(cleanEvent({...selected,path,props}).props,props);
+  assert.ok(cleanEvent({event:'page_view',path,props:{entrance:true}}));
+  assert.equal(cleanEvent({...selected,path}),null);
+  for (const extra of [{mode:'ai_standard'},{fileName:'private.png'},{source:'paste'}]) {
+    assert.equal(cleanEvent({...selected,path,props:{...props,...extra}}),null);
+  }
+});
 test('public routes and bounded campaign vocabulary', () => {
   for (const route of config.routes) assert.equal(publicPath(route.path), route.path);
   assert.equal(publicPath('/pricing?code=fixture#label'), '/pricing/');

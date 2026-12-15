@@ -1,5 +1,4 @@
 import {
-  TaxCategory,
   WaffoPancake,
   WebhookEventType,
   verifyWebhook,
@@ -47,7 +46,7 @@ export const WAFFO_PACK_CATALOG = {
 
 const PACK_IDS = ["starter", "value", "pro"];
 const ensuredPaymentDbs = new WeakSet();
-const inflightCatalogs = new Map();
+
 
 export function resolveWaffoMode(env) {
   const raw = typeof env?.WAFFO_MODE === "string" ? env.WAFFO_MODE.trim().toLowerCase() : "";
@@ -75,8 +74,16 @@ export function getWaffoPrivateKeyRaw(env) {
   return typeof env?.WAFFO_PRIVATE_KEY === "string" ? env.WAFFO_PRIVATE_KEY.trim() : "";
 }
 
+// Waffo selects the environment by the API signing key, not a request flag.
+// Leave the existing moderation and sandbox bindings independent of live checkout.
+function checkoutPrivateKey(env) {
+  if (resolveWaffoMode(env) === "test") return getWaffoPrivateKeyRaw(env);
+  if (env?.SHIPSITE_ENVIRONMENT !== "production" || env.NEXT_PUBLIC_SITE_URL !== WAFFO_DEFAULT_SITE_URL) return "";
+  return typeof env.WAFFO_PROD_PRIVATE_KEY === "string" ? env.WAFFO_PROD_PRIVATE_KEY.trim() : "";
+}
+
 export function waffoKeysBound(env) {
-  return Boolean(getWaffoMerchantId(env) && getWaffoPrivateKeyRaw(env));
+  return Boolean(getWaffoMerchantId(env) && checkoutPrivateKey(env));
 }
 
 /**
@@ -123,14 +130,15 @@ export function normalizeWaffoPrivateKey(raw) {
 export function createWaffoClient(env) {
   if (env?.__waffoClient) return env.__waffoClient;
   const merchantId = getWaffoMerchantId(env);
-  const privateKey = normalizeWaffoPrivateKey(getWaffoPrivateKeyRaw(env));
+  const privateKey = normalizeWaffoPrivateKey(checkoutPrivateKey(env));
   if (!merchantId || !privateKey) {
     throw new Error("waffo_not_configured");
   }
-  const config = { merchantId, privateKey };
-  const baseUrl = typeof env?.WAFFO_BASE_URL === "string" ? env.WAFFO_BASE_URL.trim() : "";
-  if (baseUrl) config.baseUrl = baseUrl;
-  return new WaffoPancake(config);
+  return new WaffoPancake({
+    merchantId,
+    privateKey,
+    fetch: (url, init) => fetch(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(20000) }),
+  });
 }
 
 export async function ensurePaymentTables(env) {
@@ -153,6 +161,17 @@ export async function ensurePaymentTables(env) {
     "CREATE TABLE IF NOT EXISTS payment_webhook_events (provider TEXT NOT NULL, mode TEXT NOT NULL, store_id TEXT NOT NULL, event_type TEXT NOT NULL, event_id TEXT NOT NULL, payload_json TEXT, processed_at TEXT NOT NULL, PRIMARY KEY (provider, mode, store_id, event_type, event_id))",
   ).run();
 
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS waffo_settlements (
+  local_id TEXT PRIMARY KEY,
+  mode TEXT NOT NULL,
+  order_id TEXT NOT NULL,
+  payment_id TEXT NOT NULL,
+  charged_cents INTEGER NOT NULL CHECK (charged_cents > 0),
+  refunded_cents INTEGER NOT NULL DEFAULT 0 CHECK (refunded_cents BETWEEN 0 AND charged_cents),
+  UNIQUE (mode, order_id),
+  UNIQUE (mode, payment_id)
+);`).run();
+
   ensuredPaymentDbs.add(env.DB);
 }
 
@@ -173,576 +192,165 @@ function parseProductsJson(raw) {
   }
 }
 
-function hasAllPackProducts(products) {
-  return PACK_IDS.every((id) => typeof products?.[id] === "string" && products[id].length > 0);
-}
-
-function hasRequiredWebhookEvents(events) {
-  if (!Array.isArray(events)) return false;
-  const set = new Set(events.map((e) => String(e)));
-  return WAFFO_WEBHOOK_EVENTS.every((req) => set.has(req));
-}
-
-async function ensureWaffoCatalogInner(env, client, mode) {
+// Checkout can only use the catalog reviewed in the merchant dashboard.
+// Never create stores, products or webhooks on a customer request.
+export async function ensureWaffoCatalog(env, mode) {
   await ensurePaymentTables(env);
-
-  const overrideStoreId =
-    typeof env?.WAFFO_STORE_ID === "string" ? env.WAFFO_STORE_ID.trim() : "";
-  const siteOrigin = resolveSiteOrigin(env);
-  const webhookUrl = `${siteOrigin}/api/pay/webhook`;
-  const testMode = mode === "test";
-
-  const cached = await env.DB.prepare(
+  const row = await env.DB.prepare(
     "SELECT store_id, webhook_id, products_json FROM waffo_store_config WHERE mode = ?",
   ).bind(mode).first();
-
-  const cachedStoreId = typeof cached?.store_id === "string" ? cached.store_id.trim() : "";
-  const cachedWebhookId = typeof cached?.webhook_id === "string" ? cached.webhook_id.trim() : "";
-  const cachedProducts = parseProductsJson(cached?.products_json);
-
-  // Fast path: everything already initialized & cached in D1 for this mode
-  if (
-    cachedStoreId
-    && (!overrideStoreId || cachedStoreId === overrideStoreId)
-    && cachedWebhookId
-    && hasAllPackProducts(cachedProducts)
-  ) {
-    return {
-      mode,
-      storeId: cachedStoreId,
-      webhookId: cachedWebhookId,
-      products: cachedProducts,
-      cached: true,
-    };
+  const products = parseProductsJson(row?.products_json);
+  const ids = PACK_IDS.map(id => products[id]);
+  if (!row?.store_id || !row.webhook_id || !ids.every(Boolean) || new Set(ids).size !== PACK_IDS.length
+    || (env.WAFFO_STORE_ID && row.store_id !== env.WAFFO_STORE_ID)) {
+    throw new Error("invalid_payment_catalog");
   }
-
-  // 1. Resolve or create dedicated DeWatermarkNow store (never touch other stores)
-  let storeId = overrideStoreId || cachedStoreId;
-  if (!storeId) {
-    const storesRes = await client.graphql.query({
-      query: "query { stores { id name status } }",
-    });
-    const stores = Array.isArray(storesRes?.data?.stores) ? storesRes.data.stores : [];
-    const existing = stores.find(
-      (s) =>
-        s
-        && typeof s.id === "string"
-        && String(s.status || "").toLowerCase() !== "deleted"
-        && String(s.name || "").trim().toLowerCase() === WAFFO_STORE_NAME.toLowerCase(),
-    );
-    if (existing) {
-      storeId = existing.id;
-    } else {
-      const created = await client.stores.create(
-        { name: WAFFO_STORE_NAME },
-        { idempotencyKey: `dwn-store-${mode}-v1` },
-      );
-      storeId = created.store.id;
-    }
+  if (mode === "prod") {
+    const source = JSON.stringify([row.store_id, ...ids, row.webhook_id]);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+    const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (fingerprint !== env.WAFFO_LIVE_CATALOG_SHA256) throw new Error("unverified_payment_catalog");
   }
-
-  // 2. Resolve or create the 3 one-time credit pack products in this store
-  const products = cachedStoreId === storeId ? { ...cachedProducts } : {};
-  let remoteProducts = null;
-
-  if (!hasAllPackProducts(products) || mode === "prod") {
-    try {
-      const prodRes = await client.graphql.query({
-        query: `query ($storeId: String!) {
-          onetimeProducts(storeId: $storeId, filter: { status: { eq: "active" } }) {
-            id
-            name
-            status
-            hasProdVersion
-            prices {
-              currency
-              priceInfo {
-                amount
-              }
-            }
-          }
-        }`,
-        variables: { storeId },
-      });
-      remoteProducts = Array.isArray(prodRes?.data?.onetimeProducts)
-        ? prodRes.data.onetimeProducts
-        : [];
-    } catch {
-      remoteProducts = [];
-    }
-  }
-
-  for (const packId of PACK_IDS) {
-    const spec = WAFFO_PACK_CATALOG[packId];
-    let existingRemote = null;
-
-    if (products[packId] && Array.isArray(remoteProducts)) {
-      existingRemote = remoteProducts.find((p) => p?.id === products[packId]) || null;
-    }
-
-    if (!products[packId] && Array.isArray(remoteProducts)) {
-      existingRemote = remoteProducts.find(
-        (p) =>
-          p
-          && typeof p.id === "string"
-          && String(p.name || "").trim().toLowerCase() === spec.waffoName.toLowerCase(),
-      ) || null;
-      if (existingRemote) {
-        products[packId] = existingRemote.id;
-      }
-    }
-
-    if (!products[packId]) {
-      const created = await client.onetimeProducts.create(
-        {
-          storeId,
-          name: spec.waffoName,
-          description: spec.description,
-          prices: {
-            USD: {
-              amount: spec.amountUsd,
-              taxCategory: TaxCategory.DigitalGoods,
-            },
-          },
-          successUrl: `${siteOrigin}/?payment=success&pack=${packId}`,
-          metadata: {
-            packId,
-            credits: String(spec.credits),
-          },
-        },
-        { idempotencyKey: `dwn-prod-${storeId}-${mode}-${packId}-v1` },
-      );
-      products[packId] = created.product.id;
-      existingRemote = { id: created.product.id, hasProdVersion: false };
-    }
-
-    // In prod mode, ensure the product is published to production
-    if (mode === "prod" && existingRemote && !existingRemote.hasProdVersion) {
-      await client.onetimeProducts.publish({ id: products[packId] });
-    }
-  }
-
-  // 3. Resolve or register HTTP webhook endpoint for this store & mode
-  let webhookId = cachedStoreId === storeId ? cachedWebhookId : "";
-  if (!webhookId) {
-    try {
-      const whRes = await client.graphql.query({
-        query: `query ($id: String!) {
-          store(id: $id) {
-            id
-            storeWebhooks {
-              id
-              channel
-              url
-              events
-              testMode
-            }
-          }
-        }`,
-        variables: { id: storeId },
-      });
-      const webhooks = Array.isArray(whRes?.data?.store?.storeWebhooks)
-        ? whRes.data.store.storeWebhooks
-        : [];
-      const existingWh = webhooks.find(
-        (w) =>
-          w
-          && typeof w.id === "string"
-          && String(w.channel || "").toLowerCase() === "http"
-          && String(w.url || "").trim() === webhookUrl
-          && Boolean(w.testMode) === testMode,
-      );
-      if (existingWh) {
-        webhookId = existingWh.id;
-        if (!hasRequiredWebhookEvents(existingWh.events)) {
-          const mergedEvents = Array.from(
-            new Set([...(Array.isArray(existingWh.events) ? existingWh.events : []), ...WAFFO_WEBHOOK_EVENTS]),
-          );
-          await client.webhooks.update({ id: webhookId, events: mergedEvents });
-        }
-      }
-    } catch {
-      // Proceed to add webhook if GraphQL lookup is unavailable
-    }
-  }
-
-  if (!webhookId) {
-    const added = await client.webhooks.add(
-      {
-        storeId,
-        channel: "http",
-        url: webhookUrl,
-        events: [...WAFFO_WEBHOOK_EVENTS],
-        testMode,
-      },
-      { idempotencyKey: `dwn-wh-${storeId}-${mode}-v1` },
-    );
-    webhookId = added.webhook.id;
-  }
-
-  const nowIso = new Date().toISOString();
-  await env.DB.prepare(
-    "INSERT INTO waffo_store_config (mode, store_id, webhook_id, products_json, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(mode) DO UPDATE SET store_id = excluded.store_id, webhook_id = excluded.webhook_id, products_json = excluded.products_json, updated_at = excluded.updated_at",
-  ).bind(mode, storeId, webhookId, JSON.stringify(products), nowIso).run();
-
-  return {
-    mode,
-    storeId,
-    webhookId,
-    products,
-    cached: false,
-  };
-}
-
-export async function ensureWaffoCatalog(env, client, mode) {
-  const key = `${mode}:${getWaffoMerchantId(env)}:${env?.WAFFO_STORE_ID || ""}`;
-  let inflight = inflightCatalogs.get(key);
-  if (!inflight) {
-    inflight = ensureWaffoCatalogInner(env, client, mode).finally(() => {
-      inflightCatalogs.delete(key);
-    });
-    inflightCatalogs.set(key, inflight);
-  }
-  return inflight;
-}
-
-function resolveWebhookPublicKeyOverride(env, mode) {
-  const specific =
-    mode === "prod"
-      ? env?.WAFFO_WEBHOOK_PROD_PUBLIC_KEY
-      : env?.WAFFO_WEBHOOK_TEST_PUBLIC_KEY;
-  if (typeof specific === "string" && specific.trim()) return specific.trim();
-  if (typeof env?.WAFFO_WEBHOOK_PUBLIC_KEY === "string" && env.WAFFO_WEBHOOK_PUBLIC_KEY.trim()) {
-    return env.WAFFO_WEBHOOK_PUBLIC_KEY.trim();
-  }
-  return null;
+  return { mode, storeId: row.store_id, products };
 }
 
 export function verifyWaffoWebhookRequest(rawBody, signatureHeader, env, mode) {
-  const options = { environment: mode };
-  const customKey = resolveWebhookPublicKeyOverride(env, mode);
-  if (customKey) {
-    options.publicKey = customKey;
-  }
-  return verifyWebhook(rawBody, signatureHeader, options);
+  const publicKey = mode === "prod" ? env.WAFFO_WEBHOOK_PROD_PUBLIC_KEY : env.WAFFO_WEBHOOK_TEST_PUBLIC_KEY;
+  return verifyWebhook(rawBody, signatureHeader, { environment: mode, ...(publicKey && { publicKey }) });
 }
 
-export async function resolveExpectedStoreId(env, mode) {
-  const explicit = typeof env?.WAFFO_STORE_ID === "string" ? env.WAFFO_STORE_ID.trim() : "";
-  if (explicit) return explicit;
-  await ensurePaymentTables(env);
-  const row = await env.DB.prepare(
-    "SELECT store_id FROM waffo_store_config WHERE mode = ?",
-  ).bind(mode).first();
-  if (typeof row?.store_id === "string" && row.store_id.trim()) {
-    return row.store_id.trim();
-  }
-  if (waffoKeysBound(env)) {
-    const client = createWaffoClient(env);
-    const catalog = await ensureWaffoCatalog(env, client, mode);
-    return catalog.storeId;
-  }
-  return "";
+function cents(value) {
+  if (typeof value !== "string" || !/^\d{1,8}(?:\.\d{1,2})?$/.test(value)) return null;
+  const [whole, fraction = ""] = value.split(".");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
 }
 
-function isUniqueConstraintError(err) {
-  const msg = String(err?.message || err || "").toLowerCase();
-  return msg.includes("unique") || msg.includes("constraint") || msg.includes("primary key");
+function validCharge(data, pack) {
+  const amount = cents(data.chargedAmount);
+  const expected = cents(pack.amountUsd);
+  const price = data.listPrice;
+  if (!amount || amount !== cents(price?.total)) return false;
+  if (price.discountAmount !== undefined && cents(price.discountAmount) !== 0) return false;
+  if (price.listTotal !== undefined && cents(price.listTotal) !== amount) return false;
+  // Accept inclusive tax or the exact base price plus the stated tax.
+  const subtotal = cents(price.subtotal);
+  const tax = cents(price.taxAmount);
+  return subtotal !== null && tax !== null && subtotal + tax === amount
+    && (amount === expected || subtotal === expected);
 }
 
-function matchPackByAmount(amountStr, currency) {
-  if (String(currency || "").toUpperCase() !== "USD") return null;
-  const num = Number.parseFloat(String(amountStr ?? ""));
-  if (!Number.isFinite(num) || num <= 0) return null;
-  for (const packId of PACK_IDS) {
-    const spec = WAFFO_PACK_CATALOG[packId];
-    if (Math.abs(spec.priceUsd - num) < 0.005) {
-      return spec;
-    }
+const invalid = (error, status = 400) => ({ ok: false, error, status });
+const duplicate = { ok: true, duplicate: true };
+
+export async function handleWaffoWebhookEvent(env, mode, event) {
+  const { eventType, eventId, storeId, data } = event || {};
+  if (![eventType, eventId, storeId, event?.mode].every(v => typeof v === "string" && v.trim())) {
+    return invalid("invalid_webhook_event");
   }
-  return null;
-}
+  if (event.mode !== mode) return invalid("mode_mismatch");
+  const catalog = await ensureWaffoCatalog(env, mode);
+  if (catalog.storeId !== storeId) return invalid("store_mismatch");
+  if (!WAFFO_WEBHOOK_EVENTS.includes(eventType)) return { ok: true, ignored: true };
 
-async function findLocalOrderForEvent(env, mode, data) {
-  const extId =
-    typeof data?.orderMerchantExternalId === "string" && data.orderMerchantExternalId.trim()
-      ? data.orderMerchantExternalId.trim()
-      : "";
-  const metaOrderId =
-    typeof data?.orderMetadata?.orderId === "string" && data.orderMetadata.orderId.trim()
-      ? data.orderMetadata.orderId.trim()
-      : typeof data?.metadata?.orderId === "string" && data.metadata.orderId.trim()
-        ? data.metadata.orderId.trim()
-        : "";
-  const waffoOrderId =
-    typeof data?.orderId === "string" && data.orderId.trim() ? data.orderId.trim() : "";
-
-  for (const candidateId of [extId, metaOrderId]) {
-    if (!candidateId) continue;
-    const row = await env.DB.prepare(
-      "SELECT * FROM payment_orders WHERE id = ? AND mode = ?",
-    ).bind(candidateId, mode).first();
-    if (row) return row;
-  }
-
-  if (waffoOrderId) {
-    const row = await env.DB.prepare(
-      "SELECT * FROM payment_orders WHERE waffo_order_id = ? AND mode = ?",
-    ).bind(waffoOrderId, mode).first();
-    if (row) return row;
-  }
-
-  return null;
-}
-
-async function hasWebhookEventBeenProcessed(env, mode, storeId, eventType, eventId) {
-  const existing = await env.DB.prepare(
-    "SELECT 1 AS found FROM payment_webhook_events WHERE provider = 'waffo' AND mode = ? AND store_id = ? AND event_type = ? AND event_id = ?",
+  const db = env.DB;
+  const seen = () => db.prepare(
+    "SELECT 1 FROM payment_webhook_events WHERE provider = 'waffo' AND mode = ? AND store_id = ? AND event_type = ? AND event_id = ?",
   ).bind(mode, storeId, eventType, eventId).first();
-  return Boolean(existing);
-}
+  if (await seen()) return duplicate;
 
-/**
- * Process a verified Waffo webhook event atomically and idempotently.
- */
-export async function handleWaffoWebhookEvent(env, mode, event, rawBody) {
-  const eventType = typeof event?.eventType === "string" ? event.eventType : "";
-  const eventId = typeof event?.eventId === "string" ? event.eventId.trim() : "";
-  const storeId = typeof event?.storeId === "string" ? event.storeId.trim() : "";
-  const eventMode = typeof event?.mode === "string" ? event.mode.trim().toLowerCase() : "";
-
-  if (!eventType || !eventId || !storeId || !eventMode) {
-    return { ok: false, status: 400, error: "invalid_webhook_event" };
+  const orderId = data?.orderMerchantExternalId;
+  if (typeof orderId !== "string" || !orderId || typeof data?.orderId !== "string" || !data.orderId) {
+    return invalid("unmatched_order");
   }
-  if (eventMode !== mode) {
-    return { ok: false, status: 400, error: "mode_mismatch" };
+  const order = await db.prepare(
+    "SELECT * FROM payment_orders WHERE id = ? AND provider = 'waffo' AND mode = ?",
+  ).bind(orderId, mode).first();
+  if (!order || !Object.hasOwn(WAFFO_PACK_CATALOG, order.pack_id)) return invalid("unmatched_order");
+  const purchase = eventType === WebhookEventType.OrderCompleted;
+  const userId = order.user_id;
+  const pack = WAFFO_PACK_CATALOG[order.pack_id];
+  const meta = data.orderMetadata;
+  const product = data.productMetadata;
+  if (!userId || order.amount_usd !== pack.amountUsd || order.credits !== pack.credits
+    || data.currency !== "USD"
+    || ((purchase || data.merchantProvidedBuyerIdentity != null) && data.merchantProvidedBuyerIdentity !== userId)
+    || ((purchase || meta?.orderId != null) && meta?.orderId !== orderId)
+    || ((purchase || meta?.userId != null) && meta?.userId !== userId)
+    || ((purchase || meta?.packId != null) && meta?.packId !== pack.id)
+    || ((purchase || meta?.credits != null) && meta?.credits !== String(pack.credits))
+    || (product?.packId !== undefined && product.packId !== pack.id)
+    || (product?.credits !== undefined && product.credits !== String(pack.credits))
+    || (data.productId !== undefined && data.productId !== catalog.products[pack.id])
+    || (purchase && data.productName !== pack.waffoName && product?.packId !== pack.id)
+    || (order.waffo_order_id && order.waffo_order_id !== data.orderId)) {
+    return invalid("order_mismatch");
   }
-
-  const expectedStoreId = await resolveExpectedStoreId(env, mode);
-  if (!expectedStoreId || storeId !== expectedStoreId) {
-    return { ok: false, status: 400, error: "store_mismatch" };
+  const now = new Date().toISOString();
+  const props = JSON.stringify({
+    provider: "waffo", mode, orderId, eventId, packId: pack.id, waffoOrderId: data.orderId,
+    ...(purchase ? { credits: pack.credits, amountUsd: pack.amountUsd } : { refundedAmount: data.refundedAmount }),
+  });
+  // Store only reconciliation fields. Never persist a raw event with billing details.
+  const batch = [db.prepare(
+    "INSERT INTO payment_webhook_events (provider,mode,store_id,event_type,event_id,payload_json,processed_at) VALUES ('waffo',?,?,?,?,?,?)",
+  ).bind(mode, storeId, eventType, eventId, props, now)];
+  if (purchase) {
+    if (data.orderStatus !== "completed" || data.paymentStatus !== "succeeded" || data.paymentId !== eventId
+      || !validCharge(data, pack)) return invalid("payment_mismatch");
+    if (["paid", "partially_refunded", "refunded"].includes(order.status)) return duplicate;
+    if (order.status !== "pending" || !order.waffo_session_id) return invalid("checkout_not_ready", 409);
+    batch.push(
+      db.prepare("INSERT INTO waffo_settlements (local_id, mode, order_id, payment_id, charged_cents) VALUES (?,?,?,?,?)")
+        .bind(orderId, mode, data.orderId, eventId, cents(data.chargedAmount)),
+      db.prepare("INSERT OR IGNORE INTO credit_wallets (user_id,balance,signup_granted,updated_at) VALUES (?,0,0,?)")
+        .bind(userId, now),
+      db.prepare("UPDATE credit_wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?")
+        .bind(pack.credits, now, userId),
+      db.prepare("INSERT INTO credit_ledger (id,user_id,delta,reason,ref_id,created_at) VALUES (?,?,?,'purchase',?,?)")
+        .bind(crypto.randomUUID(), userId, pack.credits, eventId, now),
+      db.prepare("UPDATE payment_orders SET status = 'paid', waffo_order_id = ?, updated_at = ? WHERE id = ?")
+        .bind(data.orderId, now, orderId),
+    );
+  } else {
+    const refund = cents(data.refundedAmount);
+    if (data.refundStatus !== "succeeded" || !refund || !data.paymentId) return invalid("refund_mismatch");
+    const paid = await db.prepare("SELECT * FROM waffo_settlements WHERE local_id = ? AND mode = ?").bind(orderId, mode).first();
+    // An out-of-order refund must be retried after its purchase, never acknowledged and lost.
+    if (!paid) return invalid("awaiting_payment", 503);
+    if (paid.order_id !== data.orderId || paid.payment_id !== data.paymentId
+      || (data.originalChargedAmount !== undefined && cents(data.originalChargedAmount) !== paid.charged_cents)
+      || paid.refunded_cents + refund > paid.charged_cents) return invalid("refund_mismatch");
+    // In the same D1 transaction, clamp to the wallet and round cumulative refunds only once.
+    // The table CHECK protects against concurrent refunds exceeding the original charge.
+    batch.push(
+      db.prepare("UPDATE waffo_settlements SET refunded_cents = refunded_cents + ? WHERE local_id = ?")
+        .bind(refund, orderId),
+      db.prepare(`INSERT INTO credit_ledger (id,user_id,delta,reason,ref_id,created_at)
+        SELECT ?, user_id, -MIN(balance,
+          ROUND(1.0 * ? * refunded_cents / charged_cents) -
+          ROUND(1.0 * ? * (refunded_cents - ?) / charged_cents)
+        ), 'refund_clawback', ?, ? FROM credit_wallets CROSS JOIN waffo_settlements
+        WHERE user_id = ? AND local_id = ?`)
+        .bind(crypto.randomUUID(), pack.credits, pack.credits, refund, eventId, now, userId, orderId),
+      db.prepare(`UPDATE credit_wallets SET balance = balance + (
+        SELECT delta FROM credit_ledger WHERE reason = 'refund_clawback' AND ref_id = ?
+      ), updated_at = ? WHERE user_id = ?`).bind(eventId, now, userId),
+      db.prepare(`UPDATE payment_orders SET status = (
+        SELECT CASE WHEN refunded_cents = charged_cents THEN 'refunded' ELSE 'partially_refunded' END
+        FROM waffo_settlements WHERE local_id = ?
+      ), updated_at = ? WHERE id = ?`).bind(orderId, now, orderId),
+    );
   }
-
-  const nowIso = new Date().toISOString();
-  const data = event?.data && typeof event.data === "object" ? event.data : {};
-  const payloadSnapshot =
-    typeof rawBody === "string" && rawBody.length <= 32768
-      ? rawBody
-      : JSON.stringify(event).slice(0, 32768);
-
-  // Fast duplicate check (still enforced atomically by PRIMARY KEY inside D1 batch)
-  if (await hasWebhookEventBeenProcessed(env, mode, storeId, eventType, eventId)) {
-    return { ok: true, duplicate: true };
-  }
-
-  // --- 1. order.completed -> credit wallet atomically ---
-  if (eventType === WebhookEventType.OrderCompleted) {
-    const localOrder = await findLocalOrderForEvent(env, mode, data);
-
-    // Secondary guard: if this local order was already marked paid by a prior event, do not double-credit
-    if (localOrder && localOrder.status === "paid") {
-      await env.DB.prepare(
-        "INSERT OR IGNORE INTO payment_webhook_events (provider, mode, store_id, event_type, event_id, payload_json, processed_at) VALUES ('waffo', ?, ?, ?, ?, ?, ?)",
-      ).bind(mode, storeId, eventType, eventId, payloadSnapshot, nowIso).run();
-      return { ok: true, duplicate: true };
-    }
-
-    const meta =
-      data?.orderMetadata && typeof data.orderMetadata === "object"
-        ? data.orderMetadata
-        : data?.metadata && typeof data.metadata === "object"
-          ? data.metadata
-          : {};
-    const productMeta =
-      data?.productMetadata && typeof data.productMetadata === "object"
-        ? data.productMetadata
-        : {};
-
-    let userId = localOrder?.user_id || "";
-    let packId = localOrder?.pack_id || "";
-    let credits = localOrder ? Number(localOrder.credits || 0) : 0;
-    let amountUsd = localOrder?.amount_usd || "";
-
-    if (!userId) {
-      userId = String(
-        meta.userId
-        || data?.merchantProvidedBuyerIdentity
-        || data?.buyerIdentity
-        || "",
-      ).trim();
-    }
-
-    if (!packId || credits <= 0) {
-      const candidatePackId = String(meta.packId || productMeta.packId || "").trim();
-      const packByMeta = candidatePackId ? WAFFO_PACK_CATALOG[candidatePackId] : null;
-      const packByAmt = matchPackByAmount(
-        data?.listPrice?.total ?? data?.chargedAmount ?? data?.amount,
-        data?.currency,
-      );
-      const matched = packByMeta || packByAmt;
-      if (matched) {
-        packId = matched.id;
-        credits = matched.credits;
-        amountUsd = amountUsd || matched.amountUsd;
-      }
-    }
-
-    if (!userId || !Number.isFinite(credits) || credits <= 0) {
-      return { ok: false, status: 400, error: "unmatched_order" };
-    }
-
-    const waffoOrderId = typeof data?.orderId === "string" && data.orderId.trim() ? data.orderId.trim() : null;
-    const orderRecordId = localOrder?.id || (waffoOrderId ? `waffo_${waffoOrderId}` : `waffo_${eventId}`);
-    const resolvedAmount =
-      amountUsd
-      || String(data?.chargedAmount ?? data?.listPrice?.total ?? data?.amount ?? "0.00");
-
-    const purchaseProps = JSON.stringify({
-      provider: "waffo",
-      mode,
-      packId: packId || "custom",
-      credits,
-      amountUsd: resolvedAmount,
-      orderId: orderRecordId,
-      waffoOrderId,
-      eventId,
-    });
-
-    const stmts = [
-      env.DB.prepare(
-        "INSERT INTO payment_webhook_events (provider, mode, store_id, event_type, event_id, payload_json, processed_at) VALUES ('waffo', ?, ?, ?, ?, ?, ?)",
-      ).bind(mode, storeId, eventType, eventId, payloadSnapshot, nowIso),
-      env.DB.prepare(
-        "INSERT OR IGNORE INTO credit_wallets (user_id, balance, signup_granted, updated_at) VALUES (?, 0, 0, ?)",
-      ).bind(userId, nowIso),
-      env.DB.prepare(
-        "UPDATE credit_wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?",
-      ).bind(credits, nowIso, userId),
-      env.DB.prepare(
-        "INSERT INTO credit_ledger (id, user_id, delta, reason, ref_id, created_at) VALUES (?, ?, ?, 'purchase', ?, ?)",
-      ).bind(crypto.randomUUID(), userId, credits, eventId, nowIso),
-      localOrder
-        ? env.DB.prepare(
-            "UPDATE payment_orders SET status = 'paid', waffo_order_id = COALESCE(?, waffo_order_id), updated_at = ? WHERE id = ?",
-          ).bind(waffoOrderId, nowIso, localOrder.id)
-        : env.DB.prepare(
-            "INSERT OR IGNORE INTO payment_orders (id, provider, mode, user_id, pack_id, credits, amount_usd, waffo_session_id, waffo_order_id, status, created_at, updated_at) VALUES (?, 'waffo', ?, ?, ?, ?, ?, NULL, ?, 'paid', ?, ?)",
-          ).bind(
-            orderRecordId,
-            mode,
-            userId,
-            packId || "custom",
-            credits,
-            resolvedAmount,
-            waffoOrderId,
-            nowIso,
-            nowIso,
-          ),
-      env.DB.prepare(
-        "INSERT INTO shipsite_events (id, event, path, props, referrer, created_at) VALUES (?, 'purchase', '/api/pay/webhook', ?, '', ?)",
-      ).bind(crypto.randomUUID(), purchaseProps, nowIso),
-    ];
-
-    try {
-      await env.DB.batch(stmts);
-      return { ok: true, duplicate: false, userId, credits, orderId: orderRecordId };
-    } catch (err) {
-      if (isUniqueConstraintError(err) || (await hasWebhookEventBeenProcessed(env, mode, storeId, eventType, eventId))) {
-        return { ok: true, duplicate: true };
-      }
-      throw err;
-    }
-  }
-
-  // --- 2. refund.succeeded -> idempotent clawback (balance clamped >= 0) ---
-  if (eventType === WebhookEventType.RefundSucceeded) {
-    const localOrder = await findLocalOrderForEvent(env, mode, data);
-
-    if (!localOrder) {
-      try {
-        await env.DB.prepare(
-          "INSERT INTO payment_webhook_events (provider, mode, store_id, event_type, event_id, payload_json, processed_at) VALUES ('waffo', ?, ?, ?, ?, ?, ?)",
-        ).bind(mode, storeId, eventType, eventId, payloadSnapshot, nowIso).run();
-        return { ok: true, duplicate: false, ignored: true };
-      } catch (err) {
-        if (isUniqueConstraintError(err) || (await hasWebhookEventBeenProcessed(env, mode, storeId, eventType, eventId))) {
-          return { ok: true, duplicate: true };
-        }
-        throw err;
-      }
-    }
-
-    const userId = localOrder.user_id;
-    let creditsToClawback = Math.max(0, Number(localOrder.credits || 0));
-
-    // Support partial refunds proportionally if refundedAmount < order amount
-    const orderAmtNum = Number.parseFloat(String(localOrder.amount_usd || ""));
-    const refundedAmtNum = Number.parseFloat(String(data?.refundedAmount ?? data?.amount ?? ""));
-    if (
-      Number.isFinite(orderAmtNum)
-      && orderAmtNum > 0
-      && Number.isFinite(refundedAmtNum)
-      && refundedAmtNum > 0
-      && refundedAmtNum < orderAmtNum
-    ) {
-      creditsToClawback = Math.min(
-        creditsToClawback,
-        Math.max(0, Math.round(creditsToClawback * (refundedAmtNum / orderAmtNum))),
-      );
-    }
-
-    const refundProps = JSON.stringify({
-      provider: "waffo",
-      mode,
-      packId: localOrder.pack_id,
-      requestedClawback: creditsToClawback,
-      orderId: localOrder.id,
-      waffoOrderId: data?.orderId || localOrder.waffo_order_id || null,
-      eventId,
-    });
-
-    const stmts = [
-      env.DB.prepare(
-        "INSERT INTO payment_webhook_events (provider, mode, store_id, event_type, event_id, payload_json, processed_at) VALUES ('waffo', ?, ?, ?, ?, ?, ?)",
-      ).bind(mode, storeId, eventType, eventId, payloadSnapshot, nowIso),
-      env.DB.prepare(
-        "INSERT OR IGNORE INTO credit_wallets (user_id, balance, signup_granted, updated_at) VALUES (?, 0, 0, ?)",
-      ).bind(userId, nowIso),
-      env.DB.prepare(
-        "INSERT INTO credit_ledger (id, user_id, delta, reason, ref_id, created_at) SELECT ?, ?, -MIN(balance, ?), 'refund_clawback', ?, ? FROM credit_wallets WHERE user_id = ?",
-      ).bind(crypto.randomUUID(), userId, creditsToClawback, eventId, nowIso, userId),
-      env.DB.prepare(
-        "UPDATE credit_wallets SET balance = MAX(0, balance - ?), updated_at = ? WHERE user_id = ?",
-      ).bind(creditsToClawback, nowIso, userId),
-      env.DB.prepare(
-        "UPDATE payment_orders SET status = 'refunded', updated_at = ? WHERE id = ?",
-      ).bind(nowIso, localOrder.id),
-      env.DB.prepare(
-        "INSERT INTO shipsite_events (id, event, path, props, referrer, created_at) VALUES (?, 'refund', '/api/pay/webhook', ?, '', ?)",
-      ).bind(crypto.randomUUID(), refundProps, nowIso),
-    ];
-
-    try {
-      await env.DB.batch(stmts);
-      return { ok: true, duplicate: false, userId, orderId: localOrder.id };
-    } catch (err) {
-      if (isUniqueConstraintError(err) || (await hasWebhookEventBeenProcessed(env, mode, storeId, eventType, eventId))) {
-        return { ok: true, duplicate: true };
-      }
-      throw err;
-    }
-  }
-
-  // --- Other signed event types: record idempotently and acknowledge ---
+  batch.push(db.prepare(
+    "INSERT INTO shipsite_events (id,event,path,props,referrer,created_at) VALUES (?,?,'/api/pay/webhook',?,'',?)",
+  ).bind(crypto.randomUUID(), purchase ? "purchase" : "refund", props, now));
   try {
-    await env.DB.prepare(
-      "INSERT INTO payment_webhook_events (provider, mode, store_id, event_type, event_id, payload_json, processed_at) VALUES ('waffo', ?, ?, ?, ?, ?, ?)",
-    ).bind(mode, storeId, eventType, eventId, payloadSnapshot, nowIso).run();
-    return { ok: true, duplicate: false, ignored: true };
-  } catch (err) {
-    if (isUniqueConstraintError(err) || (await hasWebhookEventBeenProcessed(env, mode, storeId, eventType, eventId))) {
-      return { ok: true, duplicate: true };
-    }
-    throw err;
+    await db.batch(batch);
+  } catch (error) {
+    if (await seen()) return duplicate;
+    if (purchase && await db.prepare("SELECT 1 FROM waffo_settlements WHERE local_id = ? AND order_id = ? AND mode = ?")
+      .bind(orderId, data.orderId, mode).first()) return duplicate;
+    throw error;
   }
+  return { ok: true, duplicate: false };
 }

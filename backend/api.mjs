@@ -1006,12 +1006,29 @@ export async function api(request, env, url) {
   if (p === "/api/pay/status") {
     if (!isRead) return err("method_not_allowed", 405);
     const mode = resolveWaffoMode(env);
+    const keysBound = waffoKeysBound(env);
+    const ready = keysBound && env.WAFFO_CHECKOUT_PAUSED !== "true" && await ensureWaffoCatalog(env, mode).then(() => true, () => false);
     return reply({
-      keysBound: waffoKeysBound(env),
+      keysBound,
+      ready,
       provider: "waffo",
       mode,
       packs: CREDIT_PACKS,
     });
+  }
+
+  if (p === "/api/pay/order") {
+    if (!isRead) return err("method_not_allowed", 405);
+    const session = await readSession(request, env);
+    if (!session) return err("sign_in_required", 401);
+    const orderId = url.searchParams.get("order");
+    if (!/^dwn_[0-9a-f]{32}$/.test(orderId || "")) return err("invalid_order", 400);
+    if (!env?.DB) return err("storage_unavailable", 503);
+    const row = await env.DB.prepare(
+      "SELECT status, credits FROM payment_orders WHERE id = ? AND mode = ? AND user_id = ? AND provider = 'waffo'",
+    ).bind(orderId, resolveWaffoMode(env), userIdForSession(session)).first();
+    if (!row) return err("order_not_found", 404);
+    return reply({ status: row.status, credits: row.status === "paid" ? row.credits : 0 });
   }
 
   if (isWebhookPath) {
@@ -1033,7 +1050,7 @@ export async function api(request, env, url) {
       await ensureAiTables(env);
       await ensurePaymentTables(env);
       await ensureEventsTable(env);
-      const result = await handleWaffoWebhookEvent(env, mode, event, rawBody);
+      const result = await handleWaffoWebhookEvent(env, mode, event);
       if (!result.ok) {
         return err(result.error || "webhook_rejected", result.status || 400);
       }
@@ -1041,13 +1058,15 @@ export async function api(request, env, url) {
         result.duplicate ? { message: "success", duplicate: true } : { message: "success" },
         200,
       );
-    } catch (e) {
-      console.error("waffo_webhook_processing_error", e?.message || "unknown");
+    } catch {
+      console.error("waffo_webhook_processing_error");
       return err("storage_unavailable", 500);
     }
   }
 
   if (p === "/api/pay/checkout") {
+    // A maintenance release can pause new purchases without dropping live callbacks.
+    if (env?.WAFFO_CHECKOUT_PAUSED === "true") return err("checkout_paused", 503);
     if (!waffoKeysBound(env)) {
       return reply({ error: "payments_not_connected", packs: CREDIT_PACKS }, 503);
     }
@@ -1076,10 +1095,8 @@ export async function api(request, env, url) {
     }
 
     const packId = typeof payload?.packId === "string" ? payload.packId.trim() : "";
+    if (!Object.hasOwn(WAFFO_PACK_CATALOG, packId)) return err("invalid_pack", 400);
     const packSpec = WAFFO_PACK_CATALOG[packId];
-    if (!packSpec) {
-      return err("invalid_pack", 400);
-    }
 
     if (!env?.DB) return err("storage_unavailable", 503);
 
@@ -1094,9 +1111,9 @@ export async function api(request, env, url) {
       await ensureAiTables(env);
       await ensurePaymentTables(env);
       client = createWaffoClient(env);
-      catalog = await ensureWaffoCatalog(env, client, mode);
-    } catch (e) {
-      console.error("waffo_catalog_init_failed", e?.message || "unknown");
+      catalog = await ensureWaffoCatalog(env, mode);
+    } catch {
+      console.error("waffo_catalog_init_failed");
       return err("payment_provider_error", 502);
     }
 
@@ -1133,8 +1150,10 @@ export async function api(request, env, url) {
           currency: "USD",
           buyerIdentity: userId,
           buyerEmail: userEmail,
+          lockBuyerEmail: true,
+          allowPromotionCodes: false,
           orderMerchantExternalId: orderId,
-          successUrl: `${siteOrigin}/?payment=success&pack=${packSpec.id}&order=${encodeURIComponent(orderId)}`,
+          successUrl: `${siteOrigin}/?payment=return&order=${encodeURIComponent(orderId)}`,
           metadata: {
             orderId,
             userId,
@@ -1144,18 +1163,23 @@ export async function api(request, env, url) {
         },
         { idempotencyKey: `checkout-${orderId}` },
       );
-    } catch (e) {
-      console.error("waffo_checkout_create_failed", e?.message || "unknown");
+      const destination = new URL(checkoutSession.checkoutUrl);
+      if (!["https://pancake.waffo.ai", "https://checkout.waffo.ai"].includes(destination.origin)
+        || !checkoutSession.sessionId || !destination.hash.startsWith("#token=")
+        || (mode === "prod" && (destination.pathname.includes("/test/") || destination.searchParams.get("testMode") === "true"))) {
+        throw new Error("unexpected_checkout_destination");
+      }
+      // Only expose the checkout after we have durably linked it to this account.
       await env.DB.prepare(
-        "UPDATE payment_orders SET status = 'failed', updated_at = ? WHERE id = ?",
+        "UPDATE payment_orders SET waffo_session_id = ?, updated_at = ? WHERE id = ?",
+      ).bind(checkoutSession.sessionId, new Date().toISOString(), orderId).run();
+    } catch {
+      console.error("waffo_checkout_create_failed");
+      await env.DB.prepare(
+        "UPDATE payment_orders SET status = 'failed', updated_at = ? WHERE id = ? AND status = 'pending'",
       ).bind(new Date().toISOString(), orderId).run().catch(() => {});
       return err("checkout_create_failed", 502);
     }
-
-    const updatedIso = new Date().toISOString();
-    await env.DB.prepare(
-      "UPDATE payment_orders SET waffo_session_id = ?, updated_at = ? WHERE id = ?",
-    ).bind(checkoutSession.sessionId || null, updatedIso, orderId).run().catch(() => {});
 
     return reply({
       checkoutUrl: checkoutSession.checkoutUrl,

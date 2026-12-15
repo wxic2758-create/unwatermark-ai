@@ -67,7 +67,10 @@ binding = "CF_VERSION_METADATA"
 [env.production.vars]
 NEXT_PUBLIC_SITE_URL = "https://dewatermarknow.com"
 SHIPSITE_ENVIRONMENT = "production"
-WAFFO_MODE = "test"
+WAFFO_MODE = "prod"
+WAFFO_CHECKOUT_PAUSED = "false"
+# SHA-256 of the reviewed store, Starter, Value, Pro and live webhook IDs (in order).
+WAFFO_LIVE_CATALOG_SHA256 = "ffaba9f5525db8c9442b2e7d2699b3132bb5a4fa7cdc6e5bf67d92db7529ee21"
 
 [env.production.triggers]
 crons = ["0 * * * *"]

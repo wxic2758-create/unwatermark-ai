@@ -1,0 +1,232 @@
+.repair-site .batch-panel {min-width:0;align-self:stretch;}
+.repair-site .batch-file {display:none;}
+.repair-site .batch-page .photo-finish-bar {min-height:60px;}
+.repair-site .batch-confirm {
+  color:var(--text);background:var(--surface);width:min(392px,92vw);
+  border:1px solid var(--line);border-radius:16px;padding:24px;margin:auto;
+}
+.repair-site .batch-confirm::backdrop {background:#000a;}
+.repair-site .batch-confirm h2 {font-size:22px;font-weight:550;letter-spacing:-.025em;margin:0;}
+.repair-site .batch-confirm p {color:var(--text-muted);line-height:1.45;font-size:15px;margin:10px 0 24px;}
+.repair-site .batch-confirm div {display:flex;gap:10px;justify-content:flex-end;}
+.repair-site .batch-confirm button {min-height:44px;font-weight:550;font-size:14px;color:var(--text);background:#333;border-radius:8px;padding:0 14px;}
+.repair-site .batch-confirm button:last-child {color:var(--carbon);background:var(--ivory);}
+.repair-site .batch-heading,.repair-site .batch-remove,
+.repair-site .batch-actions button {display:flex;align-items:center;justify-content:center;gap:8px;}
+.repair-site .batch-heading {min-height:52px;border-bottom:1px solid var(--line);font-weight:550;}
+.repair-site .batch-panel .batch-inspector {display:grid;gap:12px;flex:0 0 auto;}
+.repair-site .batch-queue {margin:0 20px;min-width:0;display:grid;gap:10px;align-content:start;}
+.repair-site .batch-queue-info {display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;}
+.repair-site .batch-queue-info span {color:var(--text-muted);}
+.repair-site .batch-queue progress {accent-color:var(--ivory);width:100%;height:4px;display:block;}
+.repair-site .batch-queue ol {display:grid;list-style:none;gap:6px;margin:0;padding:3px;overflow:auto;max-height:clamp(70px,calc(100svh - 554px),255px);}
+.repair-site .batch-queue li {min-width:0;}
+.repair-site .batch-queue li button {
+  display:flex;align-items:center;gap:12px;text-align:left;padding:6px 10px 6px 6px;
+  background:#292929;width:100%;min-width:0;color:var(--text);font-size:14px;
+  border:1px solid transparent;border-radius:8px;
+}
+.repair-site .batch-queue li button:hover,.repair-site .batch-queue li button[aria-current] {background:#393939;}
+.repair-site .batch-queue li button[aria-current] {border-color:var(--ivory);}
+.repair-site .batch-queue li img {width:50px;height:40px;border-radius:4px;flex:none;}
+.repair-site .batch-queue li span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}
+.repair-site .batch-remove {color:var(--text-muted);font-size:13px;background:none;min-height:44px;justify-self:start;}
+.repair-site .batch-remove:hover {color:var(--ivory);}
+.repair-site .batch-actions {display:grid;gap:10px;padding:10px 20px 20px;}
+.repair-site .batch-actions button {min-height:48px;font-size:15px;font-weight:580;border-radius:9px;}
+.repair-site .batch-download {color:var(--ivory);background:#333;}
+.repair-site .batch-download:hover:not(:disabled) {background:#404040;}
+.repair-site .batch-queue li b {font-weight:550;font-size:12px;min-width:20px;text-align:center;}
+.repair-site .batch-queue li i {font-style:normal;font-weight:700;font-size:13px;border-radius:50%;background:#ffc591;color:var(--carbon);min-width:18px;text-align:center;}
+.repair-site .batch-queue li button[data-status=working] {background:#514537;opacity:1;}
+.repair-site .batch-queue li button[data-status=ready] svg {color:#a5edcd;}
+.repair-site .batch-queue li button[data-status=failed] {background:#482f28;}
+.repair-site .batch-box {position:absolute;outline:2px solid white;pointer-events:none;}
+.repair-site .batch-box span {position:absolute;width:22px;height:22px;pointer-events:auto;display:grid;place-items:center;cursor:nwse-resize;}
+.repair-site .batch-box span::after {content:"";width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0008;}
+.repair-site .batch-box [data-corner^=n] {top:-11px;}
+.repair-site .batch-box [data-corner^=s] {bottom:-11px;}
+.repair-site .batch-box [data-corner$=e] {right:-11px;}
+.repair-site .batch-box [data-corner$=w] {left:-11px;}
+.repair-site .batch-box :is([data-corner=ne],[data-corner=sw]) {cursor:nesw-resize;}
+.repair-site .batch-labels {position:absolute;left:0;right:0;pointer-events:none;}
+.repair-site .batch-page .split-divider::before {content:"";position:absolute;inset:0 -10px;}
+.repair-site .batch-page .split-handle {color:var(--carbon);background:var(--ivory);}
+.repair-site .batch-page .editor-progress-card {color:var(--ivory);background:var(--surface);}
+.repair-site .batch-page .editor-progress-track {background:#454545;}
+.repair-site .batch-page .editor-progress-fill {background:var(--ivory);}
+.repair-site .batch-page .editor-cloud-wait:empty {display:none;}
+.repair-site .batch-actions .primary-cta svg {color:currentColor;}
+.repair-site .batch-page .studio-canvas-bar button[aria-disabled=true] {opacity:.55;}
+@media (max-width:1024px) {
+  .repair-site .batch-page .studio-split {gap:0;}
+  .repair-site .batch-page :is(.batch-heading,.batch-inspector,.photo-finish-bar,.batch-queue li span,.batch-queue progress) {display:none;}
+  .repair-site .batch-queue {order:-1;display:flex;align-items:center;margin:0 8px 0 14px;gap:10px;height:60px;}
+  .repair-site .batch-queue-info {display:grid;gap:2px;font-size:12px;flex:none;}
+  .repair-site .batch-queue-info span {font-size:11px;}
+  .repair-site .batch-queue ol {display:flex;align-items:center;flex:1;scrollbar-width:none;}
+  .repair-site .batch-queue li {flex:none;}
+  .repair-site .batch-queue li button {position:relative;padding:2px;border-radius:6px;}
+  .repair-site .batch-queue li b {position:absolute;top:1px;left:1px;border-radius:5px;background:#111d;line-height:19px;}
+  .repair-site .batch-queue li i {position:absolute;right:0;bottom:0;}
+  .repair-site .batch-queue li button[data-status=ready] svg {position:absolute;right:0;bottom:0;border-radius:50%;background:#a5edcd;color:var(--carbon);padding:2px;}
+  .repair-site .batch-panel .batch-status-line {margin:0 12px;min-height:18px;font-size:12px;text-align:center;}
+  .repair-site .batch-actions {padding:8px 14px;grid-template-columns:1fr 1fr;gap:8px;background:var(--carbon);}
+  .repair-site .batch-actions button {font-size:14px;padding:6px 4px;gap:5px;}
+  .repair-site .batch-actions button:only-child {grid-column:1/-1;}
+  .repair-site .batch-page .studio-canvas-col .editor-stage {
+    height:max(200px,min(calc(100svh - 328px),max(85vw,calc(var(--batch-height) + 86px))));
+  }
+  .repair-site .batch-page .studio-workspace[data-step=result] .photo-finish-bar {display:flex;min-height:46px;padding:1px 4px;gap:0;}
+  .repair-site .batch-page .photo-finish-bar button {flex:1;font-size:12px;line-height:1.2;padding:3px;gap:4px;}
+  .repair-site .batch-page .studio-topbar {flex-wrap:nowrap;}
+  .repair-site .batch-page .studio-topbar-center {flex-direction:column;gap:0;min-width:0;align-items:flex-end;}
+  .repair-site .batch-page .studio-topbar-left {flex-wrap:nowrap;white-space:nowrap;}
+  .repair-site .batch-file {display:block;max-width:min(33vw,210px);font-size:12px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;}
+  .repair-site .batch-page .studio-dims-chip {white-space:nowrap;}
+  .repair-site:has([data-shipsite-account=signed-in]) .batch-page .studio-topbar-center {display:none;}
+}
+@media (max-width:1024px) and (max-height:440px) {
+  .repair-site .batch-page .studio-topbar {min-height:46px;padding-block:0;}
+  .repair-site .batch-page .studio-canvas-col .editor-stage {height:max(130px,calc(100svh - 230px));}
+  .repair-site .batch-page .studio-workspace[data-step=result] .photo-finish-bar {position:absolute;right:0;top:0;}
+  .repair-site .batch-page .studio-topbar-center {display:none;}
+  .repair-site .batch-queue {height:50px;}
+  .repair-site .batch-actions {padding-block:4px;}
+}
+@media (max-width:880px) {
+  .repair-site .batch-page .studio-canvas-bar .compare-inline-group {flex:0 1 auto;width:auto;order:0;}
+  .repair-site .batch-page .compare-inline-group .tool-btn:first-child span {display:none;}
+}
+@media (max-width:456px) {
+  .repair-site .batch-page .compact-compare-slider:not(:focus-visible) {
+    position:absolute;width:1px;height:1px;clip-path:inset(50%);pointer-events:none;
+  }
+}
+@media (max-width:365px) {
+  .repair-site .batch-page .compare-inline-group .tool-btn span {display:none;}
+  .repair-site .batch-page .photo-finish-bar button svg {display:none;}
+}
+@media (max-width:370px) {
+  .repair-site .batch-file {max-width:84px;}
+  .repair-site .batch-page .studio-topbar .studio-ghost-btn {font-size:12px;padding-inline:4px;}
+  .repair-site .batch-page .studio-topbar .studio-dims-chip {font-size:11px;}
+  .repair-site .batch-actions button {font-size:12px;}
+}
+
+.repair-site .batch-page .studio-canvas-col .batch-empty {
+  display:grid;grid-template-columns:minmax(0,1fr);place-items:stretch;padding:20px;
+  background:radial-gradient(#ffffff10 1px,transparent 1px) center/18px 18px,#101010;
+}
+.repair-site .batch-drop {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center;
+  border:1px dashed #535352;border-radius:10px;padding:8px;
+}
+.repair-site .batch-drop>svg {color:#aaa9a6;margin-bottom:10px;}
+.repair-site .batch-drop h2 {margin:0;font-size:clamp(26px,3vw,42px);font-weight:500;letter-spacing:-.04em;line-height:1.1;}
+.repair-site .batch-drop p,.repair-site .batch-guide p {font-size:14px;color:var(--text-muted);margin:0;line-height:1.5;}
+.repair-site .batch-drop button {
+  display:flex;align-items:center;justify-content:center;background:var(--ivory);color:var(--carbon);gap:10px;
+  min-height:52px;padding:0 28px;margin-top:12px;border-radius:10px;font-size:17px;font-weight:580;
+}
+.repair-site .batch-drop button:hover {background:white;}
+.repair-site .batch-drop .dropzone-error {color:#ffc591;position:static;max-width:90%;}
+.repair-site .batch-page [data-step=empty] .photo-finish-bar {color:var(--text-muted);font-size:14px;gap:8px;}
+.repair-site .batch-guide {display:flex;flex-direction:column;padding:24px;gap:12px;flex:1;}
+.repair-site .batch-guide ol {list-style:none;padding:0;margin:8px 0;display:grid;gap:20px;}
+.repair-site .batch-guide li {display:flex;align-items:center;gap:14px;font-size:15px;line-height:1.4;}
+.repair-site .batch-guide li svg {flex:none;color:var(--text-muted);}
+.repair-site .batch-guide>div {border-top:1px solid var(--line);padding-top:20px;margin-top:8px;}
+.repair-site .batch-guide strong {display:block;font-size:15px;margin-bottom:8px;}
+.repair-site .batch-manage {display:flex;align-items:center;justify-content:space-between;margin:4px 20px;gap:4px;}
+.repair-site .batch-manage button {
+  display:flex;align-items:center;gap:5px;padding:0 3px;min-height:44px;color:var(--text);font-size:13px;
+  font-weight:530;background:transparent;white-space:nowrap;
+}
+.repair-site .batch-manage button:hover:not(:disabled) {text-decoration:underline;}
+.repair-site .batch-manage .batch-discard {color:#ffb6a9;}
+.repair-site .batch-manage .batch-remove {color:var(--text-muted);}
+.repair-site .batch-queue li button[aria-pressed=true] {background:#27405a;}
+.repair-site .batch-queue li button em {
+  display:grid;place-items:center;background:#1f1f1f;flex:none;width:19px;height:19px;
+  border-radius:5px;border:1px solid #aaaaa9;
+}
+.repair-site .batch-queue li button[aria-pressed=true] em {background:#a4d8ff;border-color:#a4d8ff;}
+.repair-site .batch-queue li button[aria-pressed=false] em svg {display:none;}
+.repair-site .batch-queue li button[aria-pressed] em svg {position:static;background:none;padding:0;color:#101010;}
+@media (max-width:1024px) {
+  .repair-site .batch-page .studio-canvas-col .batch-empty {padding:14px;height:clamp(280px,51svh,550px);}
+  .repair-site .batch-page [data-step=empty] .photo-finish-bar {display:flex;min-height:40px;}
+  .repair-site .batch-guide {padding:16px 20px;gap:8px;}
+  .repair-site .batch-guide .edit-step-title {font-size:20px;}
+  .repair-site .batch-guide>p {display:none;}
+  .repair-site .batch-guide ol {gap:10px;margin:4px 0;}
+  .repair-site .batch-guide li {font-size:14px;gap:10px;}
+  .repair-site .batch-guide>div {padding-top:12px;margin:0;}
+  .repair-site .batch-manage {margin:0 14px;}
+  .repair-site .batch-queue li button[aria-pressed] {padding-right:26px;}
+  .repair-site .batch-queue li button em {position:absolute;right:3px;top:3px;}
+  .repair-site .batch-actions {padding-top:2px;}
+  .repair-site .batch-panel .batch-status-line {margin:0 12px;}
+  .repair-site .batch-page .studio-canvas-col .editor-stage:not(.batch-empty) {min-height:150px;}
+}
+@media (max-width:370px) {
+  .repair-site .batch-manage {margin:0 8px;}
+  .repair-site .batch-manage button,.repair-site .batch-drop p {font-size:12px;}
+}
+@media (max-height:620px) and (max-width:1024px) {
+  .repair-site .batch-drop {gap:6px;}
+  .repair-site .batch-page .studio-canvas-col .editor-stage:not(.batch-empty) {height:max(150px,calc(100svh - 328px));}
+}
+
+.repair-site .batch-method,.repair-site .batch-method label,.repair-site .batch-method button,
+.repair-site .batch-mask button,.repair-site .batch-mask label,.repair-site .batch-mask>div {
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+}
+.repair-site .batch-method {margin:0 20px 12px;font-size:13px;color:var(--text-muted);}
+.repair-site .batch-method select,.repair-site .batch-method button,.repair-site .batch-mask button {
+  background:#333;color:var(--ivory);padding:0 9px;border:0;border-radius:7px;font-size:13px;
+  min-height:44px;font-family:inherit;font-weight:520;cursor:pointer;
+}
+.repair-site .batch-method select {color-scheme:dark;appearance:auto;max-width:136px;}
+.repair-site .batch-method button:hover,.repair-site .batch-mask button:hover {background:#424242;}
+.repair-site .batch-mask {
+  color:var(--text);background:var(--surface);width:min(760px,95vw);max-height:92svh;
+  border:1px solid var(--line);border-radius:16px;padding:clamp(12px,3vw,24px);margin:auto;overscroll-behavior:contain;
+}
+.repair-site .batch-mask::backdrop {background:#000b;}
+.repair-site .batch-mask canvas {display:block;width:100%;height:auto;max-height:48svh;touch-action:none;cursor:crosshair;}
+.repair-site .batch-mask h2 {font-size:22px;letter-spacing:-.025em;font-weight:550;margin:0;}
+.repair-site .batch-mask p {font-size:14px;line-height:1.45;color:var(--text-muted);margin:8px 0 18px;}
+.repair-site .batch-mask>div {justify-content:flex-start;flex-wrap:wrap;margin-top:14px;}
+.repair-site .batch-mask>div:last-child {justify-content:flex-end;}
+.repair-site .batch-mask button {font-size:14px;padding-inline:14px;}
+.repair-site .batch-mask button[aria-pressed=true],.repair-site .batch-mask button.save-mask {background:var(--ivory);color:var(--carbon);}
+.repair-site .batch-mask label {gap:18px;margin:12px 0 0;font-size:14px;}
+.repair-site .batch-mask input {flex:1;min-width:0;min-height:32px;}
+.repair-site .batch-queue li button[data-status=review] {border-color:#ecaa67;}
+.repair-site .batch-queue li button[data-status=review][aria-current] {border-color:var(--ivory);}
+@media(max-width:1024px) {
+  .repair-site .batch-method {margin:4px 14px 0;}
+  .repair-site .batch-mask button {font-size:13px;padding-inline:8px;}
+}
+@media(max-width:380px) {
+  .repair-site .batch-method {margin-inline:10px;}
+  .repair-site .batch-method button,.repair-site .batch-method select {padding-inline:6px;font-size:12px;}
+}
+@media(max-width:1024px) and (max-height:440px) {
+  .repair-site .batch-method {position:absolute;top:1px;right:0;margin:0 8px;}
+  .repair-site .batch-page [data-step=result] .photo-finish-bar {top:0;right:0;z-index:1;}
+  .repair-site .batch-page .studio-canvas-col .editor-stage:not(.batch-empty) {height:max(140px,calc(100svh - 232px));}
+  .repair-site .batch-page .studio-workspace {position:relative;}
+}
+
+.repair-site .batch-page [data-step=result] .photo-finish-bar button {
+  background:#373736;border-radius:8px;padding:0 18px;min-height:42px;color:var(--ivory);font-weight:550;
+}
+.repair-site .batch-page [data-step=result] .photo-finish-bar button:hover {background:#474746;}
+@media(max-width:1024px) {
+  .repair-site .batch-page [data-step=result] .photo-finish-bar button {flex:0 0 auto;min-height:40px;font-size:14px;}
+  .repair-site .batch-actions[data-confirm] {grid-template-columns:1.3fr 1fr;}
+  .repair-site .batch-actions button {line-height:1.2;white-space:normal;}
+}

@@ -4,6 +4,11 @@ export type { InpaintOptions, InpaintProgress } from './inpaint';
 export type Box = { x: number; y: number; w: number; h: number };
 export type PhotoSource = HTMLImageElement | HTMLCanvasElement;
 export type ExportFormat = 'png' | 'jpeg' | 'webp';
+export const DEFAULT_QUALITY: Record<ExportFormat, number> = {
+  png: 100,
+  jpeg: 92,
+  webp: 90,
+};
 
 export const acceptPhotos = 'image/jpeg,image/png,image/webp';
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
@@ -115,14 +120,17 @@ export async function decodePhoto(blob: Blob) {
   return (await decodePhotoWithFormat(blob)).image;
 }
 
-export async function decodePhotoWithFormat(blob: Blob) {
+export async function readPhotoFormat(blob: Blob): Promise<ExportFormat> {
   const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
   const head = String.fromCharCode(...bytes);
-  let format: 'jpeg' | 'png' | 'webp';
-  if (bytes[0] === 255 && bytes[1] === 216) format = 'jpeg';
-  else if (head.startsWith('\x89PNG\r\n\x1a\n')) format = 'png';
-  else if (head.startsWith('RIFF') && head.endsWith('WEBP')) format = 'webp';
-  else throw Error('Unsupported photo');
+  if (bytes[0] === 255 && bytes[1] === 216) return 'jpeg';
+  if (head.startsWith('\x89PNG\r\n\x1a\n')) return 'png';
+  if (head.startsWith('RIFF') && head.endsWith('WEBP')) return 'webp';
+  throw Error('Unsupported photo');
+}
+
+export async function decodePhotoWithFormat(blob: Blob) {
+  const format = await readPhotoFormat(blob);
   const url = URL.createObjectURL(blob);
   const img = new Image();
   try {
@@ -135,7 +143,9 @@ export async function decodePhotoWithFormat(blob: Blob) {
   }
 }
 
-export function mapBox(b: Box, src: HTMLImageElement, dst: HTMLImageElement): Box {
+type PhotoDimensions = Pick<HTMLImageElement, 'naturalWidth' | 'naturalHeight'>;
+
+export function mapBox(b: Box, src: PhotoDimensions, dst: PhotoDimensions): Box {
   const sx = dst.naturalWidth / src.naturalWidth;
   const sy = dst.naturalHeight / src.naturalHeight;
   const x = clamp(Math.round(b.x * sx), 0, dst.naturalWidth - 1);

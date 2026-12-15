@@ -12,6 +12,7 @@ const dir=process.env.NOIR_CAPTURE;
 if (dir) await mkdir(dir,{recursive:true});
 const fixtures = ['wide','portrait'].map(size=>resolve('public/studio/dune-'+size+'.webp'));
 const summaries=[];
+const gallery = JSON.parse(await readFile('components/native/practice-gallery.json','utf8'));
 
 async function journey(browser,width,height,mobile,coverChoice) {
   const chrome=browser.browserType()===chromium;
@@ -283,42 +284,77 @@ async function journey(browser,width,height,mobile,coverChoice) {
     }
     checks.push('fit, repair, hold, split, download and status, detail, private sharing review');
     await close();
-    for(const sample of ['cat','coffee','coast']){
-      await loc('[data-preview-id='+sample+']').click();
-      await page.waitForFunction(id=>document.querySelector('[data-hero-compare='+id+'] .coast-image')?.naturalWidth>0,sample);
-      const viewport=await loc('.coast-view').boundingBox();
-      const patch=await loc('.coast-after img').boundingBox();
+    if(!chrome && width===390){
+      const source=origin+'/studio/practice/travel.webp';
+      const gate=Promise.withResolvers();
+      await page.route(source,async route=>{await gate.promise;await route.continue();});
+      const travel=loc('[data-hero-compare=travel]');
+      await travel.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      try {
+        await travel.locator('.coast-after img').evaluate(img=>img.decode());
+        assert.equal(await travel.locator('.hero-compare-range').count(),0);
+      } finally {gate.resolve();}
+      await travel.locator('.hero-compare-range').waitFor();
+      await page.unroute(source);
+      // A late image must not paint over the right-hand row of stock marks.
+      const v=await travel.boundingBox();
+      const region={left:Math.round(v.x+v.width*.68),top:Math.round(v.y+v.height*.42),
+        width:Math.floor(v.width*.15),height:Math.floor(v.height*.16)};
+      const capture=async()=>{
+        await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))));
+        return sharp(await page.screenshot()).extract(region).removeAlpha().raw().toBuffer();
+      };
+      const split=await capture();
+      await travel.getByRole('button',{name:'Before'}).tap();const original=await capture();
+      await travel.getByRole('button',{name:'After'}).tap();const repaired=await capture();
+      const distance=bytes=>bytes.reduce((total,v,i)=>total+Math.abs(v-repaired[i]),0);
+      assert.ok(distance(original)>0 && distance(split)<distance(original)*.05);
+      await travel.getByRole('button',{name:'After'}).tap();
+      checks.push('late original does not cover the repaired half');
+    }
+    for(const sample of ['product','travel','social','portrait']){
+      const card=loc('[data-hero-compare='+sample+']');
+      await card.scrollIntoViewIfNeeded();
+      const range=card.locator('.hero-compare-range');
+      await range.waitFor();
+      const viewport=await card.boundingBox();
+      const patch=await card.locator('.coast-after img').boundingBox();
       assert.ok(patch.x>=viewport.x && patch.x+patch.width<=viewport.x+viewport.width &&
         patch.y>=viewport.y && patch.y+patch.height<=viewport.y+viewport.height, sample+' mark cropped');
-      await loc('.hero-compare-range').press('ArrowRight');
-      assert.equal(await loc('.hero-compare-range').inputValue(),'57');
+      await range.press('ArrowRight');
+      assert.equal(await range.inputValue(),String(gallery[sample].split+1));
+      const zoom=card.locator('.sample-zoom');
+      await zoom.click();
+      assert.equal(await zoom.getAttribute('aria-pressed'),'true');
+      await page.waitForFunction(([id,w])=>document.querySelector('[data-hero-compare='+id+'] .coast-after img').getBoundingClientRect().width>w,[sample,patch.width]);
+      assert.ok(await card.locator('.coast-image').evaluate(img=>img.getBoundingClientRect().width*devicePixelRatio<=img.naturalWidth+1));
+      await zoom.click();
       if(width===375)await shot('example-'+sample);
     }
-    await loc('[data-try-sample=coast]').click();await manual(1859);await close();
+    await loc('[data-try-sample=portrait]').click();await manual(gallery.portrait.width);await close();
     await loc('a.nav-link[href="/pricing/"]').click();
     await page.waitForURL(origin+'/pricing/');await fits('pricing');await shot('pricing');
     await loc('.site-header a[data-shipsite-google-login]').click();
     await page.getByRole('heading',{name:'Local preview'}).waitFor();
     await page.goto(origin+'/');await loc('a[data-shipsite-google-login]').waitFor();
-    checks.push('all three practice images, range keyboard, editor, pricing and isolated sign-in');
+    checks.push('all four practice images, range keyboard, editor, pricing and isolated sign-in');
     if(width===390 || width===320) {
       // Stop the JS bundles, leaving the native HTML and its early handlers
       // available, as they are on a congested mobile connection.
       slow=true;
-      const sample=width===320 ? 'cat' : 'coast';
-      const source='/studio/'+sample+'.webp';
+      const sample=width===320 ? 'product' : 'portrait';
+      const source='/studio/practice/'+sample+'.webp';
       let requests=0;
       page.on('request',req=>{ if(new URL(req.url()).pathname===source)requests++; });
       await page.goto(origin+'/?first-tap',{waitUntil:'commit'});
       await cover.waitFor();
-      if (sample==='cat') await loc('[data-preview-id=cat]').tap();
-      await loc('.try-sample').tap();
+      await loc('[data-try-sample='+sample+']').tap();
       await loc('.try-sample[aria-busy=true] .photo-pending').waitFor({timeout:2000});
       release();
-      await manual(sample==='cat'?1536:1859);
+      await manual(gallery[sample].width);
       assert.equal(requests,1,'reuse the preview and any in-flight request');
       const initial=await loc('.manual-selection-count').textContent();
-      assert.equal(initial,sample==='cat'?'7,790 px selected':'20,768 px selected');
+      assert.equal(initial,gallery[sample].count.toLocaleString('en-US')+' px selected');
       await loc('[data-selection-canvas]').tap({position:{x:45,y:45}});
       await btn('Undo').tap();
       assert.equal(await loc('.manual-selection-count').textContent(),initial);
@@ -326,20 +362,22 @@ async function journey(browser,width,height,mobile,coverChoice) {
     }
     if(chrome&&!mobile) {
       const seen=Promise.withResolvers(), gate=Promise.withResolvers();
-      await page.route(origin+'/studio/coast-patch.webp',async route=>{
+      await page.route(origin+'/studio/practice/portrait-patch.webp',async route=>{
         seen.resolve();
         await gate.promise;
         return route.continue();
       });
       await page.reload({waitUntil:'domcontentloaded'});
-      await loc('.coast-status').waitFor();
+      const portrait=loc('[data-hero-compare=portrait]');
+      await portrait.scrollIntoViewIfNeeded();
+      await portrait.locator('.coast-status').waitFor();
       try {
         await Promise.race([seen.promise,page.waitForTimeout(1800).then(()=>{throw Error('patch fetch delayed until interaction')})]);
-        assert.equal(await btn('After').count(),0,'Do not offer an unloaded comparison');
+        assert.equal(await portrait.getByRole('button',{name:'After'}).count(),0,'Do not offer an unloaded comparison');
       } finally {gate.resolve();}
-      await btn('After').click();
-      await loc('.coast-after img').evaluate(img=>img.decode());
-      await page.unroute(origin+'/studio/coast-patch.webp');
+      await portrait.getByRole('button',{name:'After'}).click();
+      await portrait.locator('.coast-after img').evaluate(img=>img.decode());
+      await page.unroute(origin+'/studio/practice/portrait-patch.webp');
       checks.push('slow comparison layer fetched before use, controls gated');
       offlineScene=true;await page.goto(origin+'/?missing');await loc('a[data-shipsite-google-login]').waitFor();
       await compare.waitFor({state:'detached'});await visible(cover,'photo fallback');

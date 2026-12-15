@@ -33,6 +33,9 @@ function checkConfig() {
   assert.equal(production?.account_id, accountId, "Unexpected production account_id");
   assert.equal(production?.vars?.NEXT_PUBLIC_SITE_URL, origin);
   assert.equal(production?.vars?.SHIPSITE_ENVIRONMENT, "production");
+  assert.equal(production?.vars?.WAFFO_MODE, "prod");
+  assert.match(production?.vars?.WAFFO_LIVE_CATALOG_SHA256, /^[a-f0-9]{64}$/);
+  assert.equal(config.env?.preview?.vars?.WAFFO_MODE, "test");
   assert.equal(production?.assets?.directory, "dist");
   assert.equal(production?.assets?.binding, "ASSETS");
   assert.ok(Array.isArray(production?.d1_databases), "Missing production D1 array");
@@ -91,10 +94,10 @@ function checkSafetySecrets() {
   catch { throw new Error("Production secret inventory returned invalid JSON"); }
   assert.ok(Array.isArray(secrets), "Production secret inventory unavailable");
   const names = new Set(secrets.map(secret => secret?.name));
-  for (const name of ["SEEAPI_API_KEY", "FAL_KEY", "WAFFO_MERCHANT_ID", "WAFFO_PRIVATE_KEY"]) {
+  for (const name of ["SEEAPI_API_KEY", "FAL_KEY", "WAFFO_MERCHANT_ID", "WAFFO_PRIVATE_KEY", "WAFFO_PROD_PRIVATE_KEY"]) {
     assert.ok(names.has(name), "Missing production Worker secret: " + name);
   }
-  console.log("PASS production content safety credential bindings exist (names only)");
+  console.log("PASS production payment and content safety credential bindings exist (names only)");
 }
 
 function verify() { run(process.execPath, ["scripts/check-seo-export.mjs", "production"]); }

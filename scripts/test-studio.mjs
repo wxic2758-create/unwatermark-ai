@@ -13,6 +13,7 @@ const dist = resolve('dist');
 const save = process.env.STUDIO_CAPTURE;
 const fixture = process.env.STUDIO_FIXTURES;
 const examples = JSON.parse(await readFile('components/native/studio-examples.json','utf8'));
+const gallery = JSON.parse(await readFile('components/native/practice-gallery.json','utf8'));
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.avif':'image/avif','.webp':'image/webp',
   '.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.svg':'image/svg+xml','.txt':'text/plain','.json':'application/json'};
 const roles = {
@@ -25,8 +26,8 @@ const ok = (name) => { facts.push(name); console.log('PASS',name); };
 if (save) await mkdir(save,{recursive:true});
 assert.equal(demoLink(base+'/?private=secret#nothing','text'),base+'/#try=text');
 for(const value of ['#try=text?file','?code=demo#try=date','#try=other','#try=logo&user=12','#try=constructor','#try=text/']) assert.equal(demoType(value),undefined);
-for(const key of ['logo','date','text']) assert.equal(demoType('#try='+key),key);
-ok('Only three public demo links, no query or personal media');
+for(const key of ['logo','date','text','portrait','product','travel','social']) assert.equal(demoType('#try='+key),key);
+ok('Four gallery links and three legacy links, no query or personal media');
 for (const [w,h] of [[9,9],[1,1],[37,9],[7,19],[77,71]]) {
   for (const radius of [1,2,4]) {
     const mask=Uint8Array.from({length:w*h},(_,i)=>Number(i===0||i===w*h-1||((i*1111+3)%61===13)));
@@ -91,7 +92,7 @@ async function checkScreen(width,height) {
         .filter(node=>node.getClientRects().length && !node.classList.contains('sr-only') && !node.classList.contains('skip'))
         .filter(node=>{const b=node.getBoundingClientRect();return b.left<-2||b.right>innerWidth+2})
         .map(node=>node.className || node.tagName),
-      inner:[...document.querySelectorAll('.finish-room[open],.studio-topbar,.sample-tray,.share-proof,.review-actions')]
+      inner:[...document.querySelectorAll('.finish-room[open],.studio-topbar,.sample-caption,.share-proof,.review-actions')]
         .filter(node=>node.scrollWidth>node.clientWidth+3).map(n=>n.className)}));
     assert.ok(sized.body<=sized.viewport+1 && !sized.issues.length && !sized.inner.length,label+JSON.stringify(sized));
   }
@@ -156,23 +157,39 @@ async function checkScreen(width,height) {
       await page.evaluate(async()=>{await Promise.all([...document.images].map(img=>{img.loading='eager';return img.decode()}))});
       await captured('home-full',true);
     }
-    await el('.sample-viewer').scrollIntoViewIfNeeded();
-    await btn('After').click();
-    assert.equal(await el('.hero-compare-range').inputValue(),'0');
-    await el('.hero-compare-range').press('ArrowRight');
-    assert.equal(await el('.hero-compare-range').inputValue(),'1');
-    await btn('Before').click();
-    assert.equal(await el('.hero-compare-range').inputValue(),'100');
-    await btn('Breaking waves').click();
-    const compare=el('#examples-and-limits');
-    assert.ok(await compare.locator('img[alt*="waves"]').first().isVisible());
-    await btn('Box only',compare).click();
-    await compare.locator('img[src$="/shore-after.webp"][aria-hidden=false]').waitFor();
-    await btn('Fit to text',compare).click();
-    await compare.locator('img[src$="/shore-fit.webp"][aria-hidden=false]').waitFor();
-    await btn('Open sky',compare).click();
-    await compare.locator('img[src$="/sky-before.webp"][aria-hidden=false]').waitFor();
-    await btn('Try this sample').click();
+    assert.equal(await el('#practice .sample-viewer').count(),4);
+    assert.equal(await el('.repair-guide img, .mark-guide, .field-test').count(),0);
+    const portrait = el('[data-hero-compare="portrait"]');
+    await portrait.scrollIntoViewIfNeeded();
+    await btn('After',portrait).click();
+    const slider=portrait.locator('.hero-compare-range');
+    assert.equal(await slider.inputValue(),'0');
+    await slider.press('ArrowRight');
+    assert.equal(await slider.inputValue(),'1');
+    await btn('Before',portrait).click();
+    assert.equal(await slider.inputValue(),'100');
+    if (width === (engine === 'webkit' ? 390 : 1440)) {
+      for (const [id,area] of Object.entries(gallery)) {
+        await page.goto(base+'/?sample='+id+'#practice');
+        await el('[data-hero-compare="'+id+'"]').scrollIntoViewIfNeeded();
+        await el('[data-hero-compare="'+id+'"] .hero-compare-range').waitFor();
+        await el('[data-try-sample="'+id+'"]').click();
+        await el('[data-mask-active]').waitFor();
+        const count = (await el('.manual-selection-count').innerText()).replace(/,/g,'');
+        assert.equal(parseInt(count,10),area.count);
+        await el(mobile?'[data-quick-repair]':'[data-manual-repair]').click();
+        await el('[data-finish=detail]').waitFor({timeout:20000});
+        const saveButton = el(mobile?'.studio-mobile-actions button:nth-child(2)':'[data-download-photo]');
+        const png = await download(saveButton,id,[area.width,area.height]);
+        const actual = await sharp(png).extract({left:area.x,top:area.y,width:area.w,height:area.h}).removeAlpha().raw().toBuffer();
+        const expected = await sharp('public/studio/practice/'+id+'-patch.webp').removeAlpha().raw().toBuffer();
+        const error = actual.reduce((total,v,i)=>total+Math.abs(v-expected[i]),0);
+        assert.ok(error/expected.length < 1,id+' comparison differs from the Manual download');
+      }
+      ok(prefix+' four prepared masks and Manual downloads match the gallery');
+    }
+    // Old text links still open the original rectangle, including Fit to text.
+    await page.goto(base+'/?scene=text#try=text');
     await el('#tab-manual-free[aria-selected=true]').waitFor();
     await el('.studio-shell[data-state="ready"]').waitFor();
     await page.waitForTimeout(220);
@@ -238,9 +255,9 @@ async function checkScreen(width,height) {
       assert.ok(saved.equals(visible),'unexpected comparison pixels');
     }
     await btn('Copy sample link',dialog).click();
-    await el('[aria-label="Example for a friend"]').selectOption('date');
+    await el('[aria-label="Example for a friend"]').selectOption('travel');
     await btn('Copy sample link',dialog).click();
-    assert.deepEqual(await page.evaluate(()=>window.__copies),[base+'/#try=text',base+'/#try=date']);
+    assert.deepEqual(await page.evaluate(()=>window.__copies),[base+'/#try=text',base+'/#try=travel']);
     if(mobile){
       const share=btn('Share PNG',dialog);
       await share.click();
@@ -337,7 +354,8 @@ async function checkScreen(width,height) {
     if (engine==='chromium' && mobile) {
       await page.goto(base+'/?scene=touch');
       await el('a[data-shipsite-google-login]').waitFor();
-      await el('[data-sample-id=coffee]').click();
+      await el('#practice-select').uncheck();
+      await el('[data-try-sample=product]').click();
       const canvas=el('canvas[data-selection-canvas]');
       await canvas.waitFor();
       await page.waitForTimeout(450);

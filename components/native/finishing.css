@@ -60,6 +60,11 @@
 }
 .repair-site .photo-finish-bar button[data-quick-mask] {background:#343434;}
 .repair-site .photo-finish-bar button:hover {background:#404040;}
+.repair-site .photo-finish-bar [data-whole-box][aria-pressed=true] {color:var(--carbon);background:var(--ivory);}
+@media(max-width:1060px) {
+  .repair-site .photo-finish-bar:has([data-whole-box]) {gap:5px;}
+  .repair-site .photo-finish-bar:has([data-whole-box]) button {padding-inline:5px;}
+}
 .repair-site .studio-workspace .back-to-photo {display:none;}
 .repair-site .studio-workspace .editor-stage-toast {background:#242424ec;border:1px solid #ffffff24;border-radius:9px;width:max-content;}
 .repair-site .studio-sidebar {border-radius:12px;background:var(--surface);border:0;box-shadow:none;}

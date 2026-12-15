@@ -156,7 +156,11 @@ export default function RepairReview({photo,result,focus,aiEdited,attributed,dem
             <select aria-label="Example for a friend" value={chosenDemo} onChange={e=>{
               setDemo(e.target.value as Demo); setStatus('');setFallback('');
             }}>
-              <option value="text">Text</option><option value="date">Date</option><option value="logo">Logo</option>
+              <option value="portrait">Portrait</option><option value="product">Product</option>
+              <option value="travel">Travel</option><option value="social">Social</option>
+              {demo === 'text' && <option value="text">Text</option>}
+              {demo === 'date' && <option value="date">Date</option>}
+              {demo === 'logo' && <option value="logo">Logo</option>}
             </select>
             <button type="button" className="finish-secondary" onClick={()=>void invite()}>
               <StudioIcon name="link-2" size={16}/>{local?'Preview example':'Copy sample link'}

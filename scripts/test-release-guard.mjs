@@ -108,6 +108,7 @@ if (args[0] === "whoami") {
   appendFileSync(log, "secret-list\\n");
   if (process.env.FAIL_STEP === "secret-list") process.exit(28);
   const names = ["FAL_KEY","WAFFO_MERCHANT_ID","WAFFO_PRIVATE_KEY"];
+  if (process.env.FAIL_STEP !== "missing-live-key") names.push("WAFFO_PROD_PRIVATE_KEY");
   if (process.env.FAIL_STEP !== "missing-seeapi-key") names.push("SEEAPI_API_KEY");
   console.log(JSON.stringify(names.map(name => ({name, type:"secret_text"}))));
 } else if (args[0] === "deploy") {
@@ -144,6 +145,7 @@ if (args[0] === "whoami") {
   deployCase("build subprocess failure", { FAIL_STEP: "build" }, ["build"]);
   deployCase("verify subprocess failure", { FAIL_STEP: "verify" }, ["build", "verify"]);
   deployCase("whoami subprocess failure", { FAIL_STEP: "whoami" }, ["build", "verify", "whoami"]);
+  deployCase("missing production payment key blocks deployment", { FAIL_STEP: "missing-live-key" }, ["build", "verify", "whoami", "secret-list"]);
   deployCase("missing SeeAPI key blocks deployment", { FAIL_STEP: "missing-seeapi-key" }, ["build", "verify", "whoami", "secret-list"]);
   deployCase("secret list failure", { FAIL_STEP: "secret-list" }, ["build", "verify", "whoami", "secret-list"]);
   deployCase("dry-run subprocess failure", { FAIL_STEP: "dry-run" }, ["build", "verify", "whoami", "secret-list", "dry-run"]);

@@ -32,42 +32,31 @@
     },
     {
       "id": "examples-and-limits",
-      "title": "Compare two ways to remove a date",
-      "body": "We added a date to each photo and ran Manual twice on the same box. All three crops show the same area.",
-      "items": [
-        {
-          "title": "Open sky",
-          "body": "Both selections work well on open sky. Look at the soft cloud edge just below the date."
-        },
-        {
-          "title": "Breaking waves",
-          "body": "Compare the foam under the date. The box smears the shoreline. Fit to text preserves more of it, though the rock edge is still imperfect."
-        }
-      ]
+      "title": "Watermark removal examples",
+      "body": "Drag the line to compare each photo before and after repair."
     },
     {
       "id": "watermark-types",
-      "title": "What do you want to remove?",
+      "title": "Practice photos",
       "items": [
         {
-          "title": "Text watermarks",
-          "body": "Draw a box just outside the lettering. Fit to text can spare the gaps between letters. Undo if it misses a faint stroke."
+          "title": "Portrait",
+          "body": "Photographer’s signature"
         },
         {
-          "title": "Dates and timestamps",
-          "body": "Select the digits and their shadow. On a busy background, repair a few digits at a time and check the lines behind them."
+          "title": "Product",
+          "body": "Brand stamp"
         },
         {
-          "title": "Small logos",
-          "body": "Trace the logo with a brush. Use Erase mask to protect edges you want to keep. Expand 2 px can help with a thin outline."
+          "title": "Travel",
+          "body": "Tiled watermarks"
+        },
+        {
+          "title": "Social",
+          "body": "Social handle"
         }
       ],
-      "body": "We added these marks for practice. The logo appears on a cropped coffee photo."
-    },
-    {
-      "id": "batch",
-      "title": "Remove the same mark from a batch",
-      "body": "Reuse a selection on similarly framed photos. Check each result in your browser. Batch ZIP download is unavailable."
+      "body": "We added watermarks to AI-generated photos and repaired them with the free Manual tool."
     },
     {
       "id": "return",

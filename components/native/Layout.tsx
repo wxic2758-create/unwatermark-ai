@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PageContent, PageSection } from '../../lib/content';
 import { StudioIcon } from './StudioIcon';
+import { PracticeLink } from './StudioExamples';
 import { AccountArea } from '../AccountArea';
 import { AnalyticsPreferences, AnalyticsTracker } from '../AnalyticsTracker';
 import './layout.css';
@@ -35,6 +36,7 @@ function normalizePath(path?: string): string {
 
 const NAV_ITEMS = [
   { label: 'How it works', href: '/#repair-and-save' },
+  { label: 'Batch review', href: '/batch/' },
   { label: 'Pricing', href: '/pricing/' },
 ];
 
@@ -112,9 +114,8 @@ export function Layout({
             <div className="footer-col">
               <span className="footer-col-title">Product</span>
               <a href="/">Remove Watermarks</a>
-              <a href="/#watermark-types">Watermark examples</a>
-              <a href="/#examples-and-limits">Before and after</a>
-              <a href="/#batch">Batch review</a>
+              <PracticeLink />
+              <a href="/batch/">Batch review</a>
               <a href="/pricing/">Pricing</a>
             </div>
             <div className="footer-col">
@@ -128,8 +129,8 @@ export function Layout({
               <a href="/privacy/">Privacy Policy</a>
               <a href="/terms/">Terms of Service</a>
               <a href="/refunds/">Refunds</a>
+              <AnalyticsPreferences />
             </div>
-            <AnalyticsPreferences />
           </div>
         </div>
         <div className="site-footer-bottom">

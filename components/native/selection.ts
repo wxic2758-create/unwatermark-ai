@@ -1,5 +1,9 @@
 // Local watermark tools use a binary mask. No image, user text or coordinates enter a link.
-export const demos = { text: 'coast', date: 'cat', logo: 'coffee' } as const;
+// Keep previously shared links working even though the featured photos changed.
+export const demos = {
+  portrait: 'portrait', product: 'product', travel: 'travel', social: 'social',
+  text: 'coast', date: 'cat', logo: 'coffee',
+} as const;
 export type Demo = keyof typeof demos;
 export function demoType(hash: string): Demo | undefined {
   return (Object.keys(demos) as Demo[]).find(key => hash === '#try=' + key);

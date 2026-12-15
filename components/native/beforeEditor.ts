@@ -4,46 +4,42 @@
 export const beforeEditor = `(() => {
   const events = new AbortController();
   const options = { capture: true, signal: events.signal };
-  let preview, sample, shortcut, coast;
+  let sample, preselect, firstPhoto;
   const input = () => document.getElementById('dewatermarknow-photo-input');
-  // If the cover arrives before hydration, use the available bandwidth
-  // for the shared practice file. The editor will reuse this exact request.
+  // Warm the first example only if a visitor has already reached it.
   document.addEventListener('load', event => {
     if (!(event.target instanceof HTMLImageElement) || !event.target.matches('.dune-image')) return;
-    if (coast || sample || shortcut || preview || input()?.files?.length) return;
-    coast = fetch('/studio/coast.webp', { priority: 'low' });
-    void coast.catch(() => { coast = undefined; });
+    if (!scrollY || (document.getElementById('practice')?.getBoundingClientRect().top ?? innerHeight) >= innerHeight) return;
+    if (firstPhoto || sample || input()?.files?.length) return;
+    firstPhoto = fetch('/studio/practice/portrait.webp', { priority: 'low' });
+    void firstPhoto.catch(() => { firstPhoto = undefined; });
   }, options);
   function busy(active) {
     for (const node of document.querySelectorAll('.studio-dropzone,.try-sample')) {
-      node.setAttribute('aria-busy', String(node.matches(active)));
+      node.setAttribute('aria-busy', String(node === active));
     }
   }
   document.addEventListener('click', event => {
-    const button = event.target.closest('button[data-try-sample],button[data-preview-id],button[data-studio-action],button[data-sample-id]');
+    const button = event.target.closest('button[data-try-sample],button[data-studio-action]');
     if (!button || !input()) return;
     event.stopPropagation();
     const data = button.dataset;
-    if (data.previewId) {
-      preview = data.previewId;
-      return;
-    }
     if (data.studioAction === 'open') {
       input().click();
       return;
     }
-    sample = data.trySample && (preview || data.trySample);
-    shortcut = data.studioAction || data.sampleId;
-    busy('.try-sample');
+    sample = data.trySample;
+    preselect = document.getElementById('practice-select')?.checked !== false;
+    busy(button);
   }, options);
   document.addEventListener('change', event => {
     if (event.target !== input() || !event.target.files.length) return;
     event.stopPropagation();
-    sample = shortcut = undefined;
-    busy('.studio-dropzone');
+    sample = undefined;
+    busy(document.querySelector('.studio-dropzone'));
   }, options);
   document.addEventListener('studio-ready', event => {
     events.abort();
-    Object.assign(event.detail, { preview, sample, shortcut, coast });
+    Object.assign(event.detail, { sample, preselect, firstPhoto });
   }, { once: true });
 })();`;

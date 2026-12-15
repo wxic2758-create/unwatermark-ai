@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DuneCompare } from './DuneCompare';
 import { HeroBeforeAfter } from './HeroBeforeAfter';
 import { StudioIcon } from './StudioIcon';
 import type { SamplePhoto } from './Editor';
+import { openPracticePhoto } from './samplePhoto';
 
 type CoverProps = {
   title: string;
@@ -16,14 +17,17 @@ type CoverProps = {
   onSample: (sample: SamplePhoto) => void;
 };
 
-export function StudioCover({ title, description, drag, loading, error, samples, onChoose, onSample }: CoverProps) {
+export function StudioCover({ children, title, description, drag, loading, error, samples, onChoose, onSample }: React.PropsWithChildren<CoverProps>) {
   const [heading, ending] = title.split(' from ');
-  const [sample, select] = useState(samples[0]);
-  // The static cover may already have shown the pending state before hydration.
-  const [pending, setPending] = useState(() => typeof document !== 'undefined'
-    ? document.querySelector('.studio-dropzone[aria-busy=true],.try-sample[aria-busy=true]')?.className
-    : undefined);
-  useEffect(() => setPending(undefined), []);
+  const preselect = useRef<HTMLInputElement>(null);
+  // Show progress only on the control that initiated a load, including an
+  // early click handled by the static page before React hydrated it.
+  const [pending, setPending] = useState(() => {
+    if (typeof document === 'undefined') return;
+    const active = document.querySelector<HTMLElement>('.studio-dropzone[aria-busy=true],.try-sample[aria-busy=true]');
+    return active?.dataset.trySample ?? (active ? 'picker' : undefined);
+  });
+  useEffect(() => { if (!loading) setPending(undefined); }, [loading]);
   return (
     <>
       <div className="studio-cover" role="region" aria-label="Watermark remover">
@@ -33,7 +37,7 @@ export function StudioCover({ title, description, drag, loading, error, samples,
           <p className="cover-lede">{description}</p>
           <div className="cover-action">
             <label className="studio-dropzone" htmlFor="dewatermarknow-photo-input"
-              role="button" tabIndex={0} aria-busy={loading || pending === 'studio-dropzone'} aria-describedby="photo-hint"
+              role="button" tabIndex={0} aria-busy={pending === 'picker' || (loading && !pending)} aria-describedby="photo-hint"
               onKeyDown={event => {
                 if (event.key === ' ' || event.key === 'Enter') {
                   event.preventDefault();
@@ -55,32 +59,42 @@ export function StudioCover({ title, description, drag, loading, error, samples,
         </div>
       </div>
       <section className="sample-section" id="practice" aria-labelledby="practice-title">
-        <div className="sample-copy">
-          <h2 id="practice-title">Try a practice photo</h2>
-          <p>Compare the original with the Manual repair. Open a sample to start with the mark selected.</p>
-          <p className="practice-note">The dunes, bay and cat are AI-generated practice photos. We added the marks and removed them with the free Manual tool.</p>
-        </div>
-        <div className="sample-viewer">
-          <HeroBeforeAfter key={sample.id} sample={sample} />
-        <div className="sample-tray">
-          <div className="sample-rail" role="group" aria-label="Preview a sample">
-            {samples.map(item =>
-              <button type="button" key={item.id} className="film-frame" aria-pressed={item.id === sample.id}
-                data-preview-id={item.id} onClick={() => select(item)}>
-                <img src={item.thumb} alt="" width="55" height="42" loading="lazy" draggable={false} />
-                {item.label}
-              </button>
-            )}
+        <div className="sample-heading" id="examples-and-limits">
+          <div>
+            <h2 id="practice-title">Watermark removal examples</h2>
+            <p>Drag the line to compare each photo before and after repair.</p>
           </div>
-          <button type="button" className="try-sample" aria-busy={loading || pending === 'try-sample'}
-            data-try-sample={sample.id} onClick={() => onSample(sample)}>
-            <span className="photo-prompt">Try this sample</span>
-            <span className="photo-pending">Opening photo…</span>
-            <StudioIcon name="arrow-right" size={20} />
-          </button>
+          <label className="practice-option">
+            <input type="checkbox" ref={preselect} id="practice-select" defaultChecked />
+            Preselect the mark in the editor
+          </label>
         </div>
+        <div className="sample-grid" id="watermark-types">
+          {samples.map(sample => (
+            <article className="sample-viewer" key={sample.id} aria-labelledby={'scene-' + sample.id}>
+              <HeroBeforeAfter sample={sample} />
+              <div className="sample-caption">
+                <div>
+                  <p>{sample.id}</p>
+                  <h3 id={'scene-' + sample.id}>{sample.label}</h3>
+                </div>
+                <button type="button" className="try-sample" data-try-sample={sample.id}
+                  aria-busy={pending === sample.id} aria-label={'Try in editor — ' + sample.label}
+                  onClick={() => {
+                    setPending(sample.id);
+                    onSample(openPracticePhoto(sample, preselect.current?.checked !== false));
+                  }}>
+                  <span className="photo-prompt">Try in editor</span>
+                  <span className="photo-pending">Opening…</span>
+                  <StudioIcon name="arrow-up-right" size={17} />
+                </button>
+              </div>
+            </article>
+          ))}
         </div>
+        <p className="practice-note">We added watermarks to AI-generated photos and repaired them with the free Manual tool.</p>
       </section>
+      {children}
     </>
   );
 }

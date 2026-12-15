@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 // OS file drags expose types before drop, but the FileList stays protected until drop.
 // Page links, selections and images can also have a file representation in WebKit.
-export function usePhotoDrop(landing: boolean, locked: boolean, open: (file: File) => void) {
+export function usePhotoDrop(landing: boolean, locked: boolean, open: (files: File[]) => void) {
   const [active, setActive] = useState(false);
   useEffect(() => {
     let internal = false;
@@ -33,7 +33,7 @@ export function usePhotoDrop(landing: boolean, locked: boolean, open: (file: Fil
       event.preventDefault();
       if (internal || locked || document.querySelector('dialog[open]') ||
         data.types.includes('text/html') ||
-        (!landing && !(event.target instanceof Element && event.target.closest('#tool')))) {
+        (!landing && !(event.target instanceof Element && event.target.closest('.studio-shell')))) {
         data.dropEffect = 'none';
         setActive(false);
         return false;
@@ -50,8 +50,7 @@ export function usePhotoDrop(landing: boolean, locked: boolean, open: (file: Fil
       reset();
       const data = event.dataTransfer;
       if (!allowed || !data?.files.length || /^https?:/i.test(data.getData('text/uri-list'))) return;
-      // Single-photo mode opens the first file. Batch retains its separate multi-picker.
-      open(data.files[0]);
+      open(Array.from(data.files));
     };
 
     window.addEventListener('dragstart', start);

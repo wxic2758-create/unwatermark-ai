@@ -1,0 +1,27 @@
+{
+  "title": "Batch Watermark Review | DeWatermarkNow",
+  "description": "Preview the first repair, process the rest and download repaired photos in one ZIP. Your photos stay in your browser.",
+  "h1": "Batch review",
+  "heroText": "Preview the first repair, process the rest and download one ZIP.",
+  "ctas": [],
+  "sections": [
+    {
+      "id": "review-steps",
+      "title": "How batch review works",
+      "steps": [
+        {
+          "title": "Choose similar photos",
+          "body": "Use photos you have permission to edit, with a watermark in the same position."
+        },
+        {
+          "title": "Select the watermark",
+          "body": "Tap the watermark or draw a box on the first photo. Preview the repair and adjust the box if needed."
+        },
+        {
+          "title": "Process and download",
+          "body": "Process the remaining photos with one click. Adjust individual photos as needed and download the successful repairs in one ZIP."
+        }
+      ]
+    }
+  ]
+}

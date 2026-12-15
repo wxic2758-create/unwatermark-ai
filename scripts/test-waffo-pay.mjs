@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createSign, generateKeyPairSync } from 'node:crypto';
+import { createHash, createSign, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import sharp from 'sharp';
@@ -142,15 +142,20 @@ async function callApi(
   return api(request, env, url);
 }
 
-function createMockWaffoFetch({ mode = 'test', storeId = DWN_STORE_ID } = {}) {
-  const calls = [];
-  let prodSeq = 0;
-  const createdProducts = [];
-  const publishedProductIds = [];
-  const addedWebhooks = [];
-  const checkoutCalls = [];
-  let storeCreated = false;
+function seedCatalog(db, mode, storeId) {
+  db._db.exec(readFileSync(new URL('../migrations/0005_waffo_payments.sql', import.meta.url), 'utf8'));
+  db._db.exec(readFileSync(new URL('../migrations/0009_waffo_settlements.sql', import.meta.url), 'utf8'));
+  const products = Object.fromEntries(['starter', 'value', 'pro'].map((id, index) =>
+    [id, 'PROD_' + String(index + 1).repeat(22)]));
+  const hook = crypto.randomUUID();
+  db._db.prepare('INSERT INTO waffo_store_config VALUES (?,?,?,?,?)')
+    .run(mode, storeId, hook, JSON.stringify(products), new Date().toISOString());
+  return createHash('sha256').update(JSON.stringify([storeId, ...Object.values(products), hook])).digest('hex');
+}
 
+function createMockWaffoFetch() {
+  const calls = [];
+  const checkoutCalls = [];
   const handler = async (url, init = {}) => {
     const urlStr = String(url);
     const headers = new Headers(init.headers);
@@ -179,94 +184,6 @@ function createMockWaffoFetch({ mode = 'test', storeId = DWN_STORE_ID } = {}) {
       });
     }
 
-    if (path === '/v1/graphql') {
-      const q = String(json.query || '');
-      if (q.includes('stores')) {
-        return Response.json({
-          data: {
-            stores: [
-              // Pre-existing unrelated store that must NEVER be touched
-              { id: FRIENDS_STORE_ID, name: 'Friends Advent Calendar', status: 'active' },
-              ...(storeCreated ? [{ id: storeId, name: 'DeWatermarkNow', status: 'active' }] : []),
-            ],
-          },
-        });
-      }
-      if (q.includes('onetimeProducts')) {
-        assert.notEqual(json.variables?.storeId, FRIENDS_STORE_ID, 'Must NEVER query Friends Advent Calendar store');
-        return Response.json({
-          data: { onetimeProducts: createdProducts },
-        });
-      }
-      if (q.includes('storeWebhooks')) {
-        assert.notEqual(json.variables?.id, FRIENDS_STORE_ID, 'Must NEVER touch Friends Advent Calendar webhooks');
-        return Response.json({
-          data: {
-            store: {
-              id: storeId,
-              storeWebhooks: addedWebhooks,
-            },
-          },
-        });
-      }
-      throw new Error(`Unhandled GraphQL query: ${q}`);
-    }
-
-    if (path === '/v1/actions/store/create-store') {
-      assert.equal(json.name, 'DeWatermarkNow');
-      storeCreated = true;
-      return Response.json({
-        data: { store: { id: storeId, name: json.name, status: 'active' } },
-      });
-    }
-
-    if (path === '/v1/actions/onetime-product/create-product') {
-      assert.equal(json.storeId, storeId, 'Product must be created in DeWatermarkNow store');
-      assert.notEqual(json.storeId, FRIENDS_STORE_ID);
-      prodSeq += 1;
-      const product = {
-        id: `PROD_dwn${mode.padEnd(4, 'X')}00000000000000${prodSeq}`,
-        storeId,
-        name: json.name,
-        status: 'active',
-        hasProdVersion: false,
-        prices: json.prices,
-      };
-      createdProducts.push({
-        id: product.id,
-        name: product.name,
-        status: 'active',
-        hasProdVersion: false,
-        prices: [{ currency: 'USD', priceInfo: { amount: json.prices.USD.amount } }],
-      });
-      return Response.json({ data: { product } });
-    }
-
-    if (path === '/v1/actions/onetime-product/publish-product') {
-      publishedProductIds.push(json.id);
-      const target = createdProducts.find((p) => p.id === json.id);
-      if (target) target.hasProdVersion = true;
-      return Response.json({ data: { product: { id: json.id, hasProdVersion: true } } });
-    }
-
-    if (path === '/v1/actions/store/add-webhook') {
-      assert.equal(json.storeId, storeId);
-      assert.equal(json.channel, 'http');
-      assert.equal(json.url, 'https://dewatermarknow.com/api/pay/webhook');
-      assert.deepEqual(json.events, ['order.completed', 'refund.succeeded']);
-      assert.equal(json.testMode, mode === 'test');
-      const wh = {
-        id: `11111111-2222-3333-4444-55555555555${mode === 'prod' ? '2' : '1'}`,
-        storeId,
-        channel: 'http',
-        url: json.url,
-        events: json.events,
-        testMode: json.testMode,
-      };
-      addedWebhooks.push(wh);
-      return Response.json({ data: { webhook: wh } });
-    }
-
     if (path === '/v1/actions/auth/issue-session-token') {
       return Response.json({
         data: {
@@ -291,7 +208,7 @@ function createMockWaffoFetch({ mode = 'test', storeId = DWN_STORE_ID } = {}) {
     throw new Error(`Unhandled Waffo endpoint: ${path}`);
   };
 
-  return { handler, calls, createdProducts, publishedProductIds, addedWebhooks, checkoutCalls };
+  return { handler, calls, checkoutCalls };
 }
 
 async function runTests() {
@@ -334,11 +251,13 @@ async function runTests() {
     assert.equal(rOff.status, 200);
     assert.deepEqual(await rOff.json(), {
       keysBound: false,
+      ready: false,
       provider: 'waffo',
       mode: 'test',
       packs: CREDIT_PACKS,
     });
 
+    seedCatalog(db, 'test', DWN_STORE_ID);
     const envTest = {
       SESSION_SECRET: SECRET,
       WAFFO_MERCHANT_ID: FAKE_MERCHANT_ID,
@@ -351,6 +270,7 @@ async function runTests() {
     const bodyTest = await rTest.json();
     assert.deepEqual(bodyTest, {
       keysBound: true,
+      ready: true,
       provider: 'waffo',
       mode: 'test',
       packs: CREDIT_PACKS,
@@ -360,7 +280,10 @@ async function runTests() {
     assert.equal(serialized.includes('PRIVATE KEY'), false);
 
     const rProd = await callApi('/api/pay/status', { env: { ...envTest, WAFFO_MODE: 'prod' } });
-    assert.equal((await rProd.json()).mode, 'prod');
+    const missingLiveKey = await rProd.json();
+    assert.equal(missingLiveKey.mode, 'prod');
+    assert.equal(missingLiveKey.keysBound, false);
+    assert.equal(missingLiveKey.ready, false);
     console.log('  [PASS] GET /api/pay/status returns keysBound/provider/mode/packs with zero secret leakage');
   }
 
@@ -411,7 +334,8 @@ async function runTests() {
     // 4. Full checkout lifecycle + D1 catalog caching + store isolation + webhook crediting + idempotency + rejection + refund clawback
     {
       const db = createMockD1();
-      const mockWaffo = createMockWaffoFetch({ mode: 'test', storeId: DWN_STORE_ID });
+      seedCatalog(db, 'test', DWN_STORE_ID);
+      const mockWaffo = createMockWaffoFetch();
       globalThis.fetch = mockWaffo.handler;
 
       const env = {
@@ -426,7 +350,7 @@ async function runTests() {
         DB: db,
       };
 
-      // 4a. First checkout initializes DeWatermarkNow store (never touches Friends Advent Calendar), 3 products, and webhook
+      // 4a. First checkout only reads the existing DeWatermarkNow catalog
       const coRes1 = await callApi('/api/pay/checkout', {
         method: 'POST',
         env,
@@ -448,8 +372,8 @@ async function runTests() {
       assert.ok(cfgRow.webhook_id);
       const products = JSON.parse(cfgRow.products_json);
       assert.equal(Object.keys(products).length, 3);
-      assert.equal(mockWaffo.createdProducts.length, 3);
-      assert.equal(mockWaffo.addedWebhooks.length, 1);
+      assert.equal(mockWaffo.calls.length, 2);
+      assert.equal(mockWaffo.checkoutCalls[0].productId, products.value);
 
       // A first checkout stores order and session references without initializing analytics.
       const orderRow = db._db.prepare('SELECT * FROM payment_orders WHERE id = ?').get(co1.orderId);
@@ -481,7 +405,7 @@ async function runTests() {
         '/v1/actions/auth/issue-session-token',
         '/v1/actions/checkout/create-session',
       ]);
-      console.log('  [PASS] Authenticated checkout creates isolated DeWatermarkNow catalog, caches in D1, and records payment_orders');
+      console.log('  [PASS] Authenticated checkout uses preconfigured D1 catalog, records orders and never provisions merchant resources');
 
       // 4c. Valid order.completed webhook (even when buyer changes email on checkout form!)
       const completedPayload = JSON.stringify({
@@ -499,6 +423,8 @@ async function runTests() {
           orderMetadata: { orderId: co1.orderId, userId: 'google-user-alice', packId: 'value', credits: '150' },
           currency: 'USD',
           chargedAmount: '9.99',
+          listPrice: { subtotal: '9.99', total: '9.99', taxAmount: '0.00', listTotal: '9.99', discountAmount: '0' },
+          orderStatus: 'completed', paymentStatus: 'succeeded', paymentId: 'PAY_test_order_001',
           amount: '9.99',
           taxAmount: '0.00',
           productName: 'DeWatermarkNow Value — 150 AI Credits',
@@ -653,6 +579,9 @@ async function runTests() {
           buyerEmail: 'alice@example.com',
           currency: 'USD',
           refundedAmount: '9.99',
+          paymentId: 'PAY_test_order_001', refundStatus: 'succeeded', originalChargedAmount: '9.99',
+          merchantProvidedBuyerIdentity: 'google-user-alice',
+          orderMetadata: { orderId: co1.orderId, userId: 'google-user-alice', packId: 'value', credits: '150' },
           amount: '9.99',
           taxAmount: '0.00',
           productName: 'DeWatermarkNow Value — 150 AI Credits',
@@ -719,6 +648,10 @@ async function runTests() {
           buyerEmail: 'alice@example.com',
           currency: 'USD',
           chargedAmount: '4.99',
+          listPrice: { subtotal: '4.99', total: '4.99', taxAmount: '0.00' },
+          orderStatus: 'completed', paymentStatus: 'succeeded', paymentId: 'PAY_starter_002',
+          merchantProvidedBuyerIdentity: 'google-user-alice',
+          orderMetadata: { orderId: co2.orderId, userId: 'google-user-alice', packId: 'starter', credits: '50' },
           amount: '4.99',
           taxAmount: '0.00',
           productName: 'DeWatermarkNow Starter — 50 AI Credits',
@@ -789,35 +722,123 @@ async function runTests() {
       console.log('  [PASS] Insufficient credits 402 -> Waffo webhook top-up -> AI Pro HD succeeds (50 -> 47 credits)');
     }
 
-    // 5. Prod mode auto-publishes one-time products and registers non-test webhook
+    // 5. Isolated live-mode simulation with generated keys and an in-memory ledger.
     {
       const db = createMockD1();
-      const mockProd = createMockWaffoFetch({ mode: 'prod', storeId: DWN_PROD_STORE_ID });
-      globalThis.fetch = mockProd.handler;
+      const mock = createMockWaffoFetch();
+      globalThis.fetch = mock.handler;
       installEventTables(db._db);
-
-      const envProd = {
-        SESSION_SECRET: SECRET,
+      const digest = seedCatalog(db, 'prod', DWN_PROD_STORE_ID);
+      const env = {
+        SESSION_SECRET: SECRET, DB: db,
         WAFFO_MERCHANT_ID: FAKE_MERCHANT_ID,
-        WAFFO_PRIVATE_KEY: merchantKeys.privateKey,
-        WAFFO_MODE: 'prod',
-        DB: db,
+        WAFFO_PROD_PRIVATE_KEY: merchantKeys.privateKey,
+        WAFFO_WEBHOOK_PROD_PUBLIC_KEY: webhookTestKeys.publicKey,
+        WAFFO_WEBHOOK_TEST_PUBLIC_KEY: webhookAttackerKeys.publicKey,
+        WAFFO_MODE: 'prod', SHIPSITE_ENVIRONMENT: 'production',
+        NEXT_PUBLIC_SITE_URL: ORIGIN, WAFFO_LIVE_CATALOG_SHA256: digest,
       };
-
-      const res = await callApi('/api/pay/checkout', {
-        method: 'POST',
-        env: envProd,
-        cookie: userACookie,
-        extraHeaders: { 'X-Analytics-Consent': 'allow-v1' },
-        body: { packId: 'pro' },
+      const buy = (packId, config = env) => callApi('/api/pay/checkout', {
+        method: 'POST', env: config, cookie: userACookie,
+        extraHeaders: { 'X-Analytics-Consent': 'allow-v1' }, body: { packId },
       });
-      assert.equal(res.status, 200);
-      assertNoCheckoutAnalytics(db._db);
-      console.log('  [PASS] Checkout never writes checkout_started or a retention marker, even with analytics consent');
-      assert.equal(mockProd.publishedProductIds.length, 3, 'Prod mode must publish all 3 credit pack products');
-      assert.equal(mockProd.addedWebhooks.length, 1);
-      assert.equal(mockProd.addedWebhooks[0].testMode, false);
-      console.log('  [PASS] Prod mode auto-publishes all 3 products and registers production webhook');
+      const lookup = (order, cookie = userACookie, config = env) =>
+        callApi('/api/pay/order?order=' + order, { env: config, cookie });
+      const notify = (event, key = webhookTestKeys.privateKey, config = env) => {
+        const body = JSON.stringify(event);
+        return callApi('/api/pay/webhook', { method: 'POST', env: config, origin: null, body,
+          extraHeaders: { 'X-Waffo-Signature': signWaffoWebhook(body, key) } });
+      };
+      const balance = () => db._db.prepare('SELECT coalesce(sum(balance),0) AS n FROM credit_wallets').get().n;
+      const other = await makeSessionCookie({ sub: 'other', email: 'other@example.com', exp: Date.now() + 60000 }, SECRET);
+      const paused = { ...env, WAFFO_CHECKOUT_PAUSED: 'true' };
+      assert.equal((await buy('starter', paused)).status, 503);
+      assert.equal((await (await callApi('/api/pay/status', { env: paused })).json()).ready, false);
+      assert.equal((await buy('starter', { ...env, SHIPSITE_ENVIRONMENT: 'preview' })).status, 503);
+      assert.equal((await buy('starter', { ...env, WAFFO_LIVE_CATALOG_SHA256: 'wrong' })).status, 502);
+      assert.equal((await buy('constructor')).status, 400);
+      assert.equal(mock.calls.length, 0);
+      assert.equal((await (await callApi('/api/pay/status', { env })).json()).ready, true);
+      for (const [i, pack] of CREDIT_PACKS.entries()) {
+        const res = await buy(pack.id);
+        assert.equal(res.status, 200);
+        if (i === 0) assertNoCheckoutAnalytics(db._db);
+        const order = (await res.json()).orderId;
+        const checkout = mock.checkoutCalls.at(-1);
+        assert.equal(checkout.productId, 'PROD_' + String(i + 1).repeat(22));
+        assert.equal(checkout.currency, 'USD');
+        assert.equal(checkout.lockBuyerEmail, true);
+        assert.equal(checkout.allowPromotionCodes, false);
+        assert.equal(checkout.orderMerchantExternalId, order);
+        assert.equal(checkout.successUrl, ORIGIN + '/?payment=return&order=' + order);
+        assert.equal((await lookup(order, null)).status, 401);
+        assert.equal((await lookup(order, other)).status, 404);
+        assert.equal((await lookup(order, userACookie, { ...env, WAFFO_MODE: 'test' })).status, 404);
+        assert.deepEqual(await (await lookup(order)).json(), { status: 'pending', credits: 0 });
+        assert.equal(balance(), 0);
+        const price = pack.priceUsd.toFixed(2);
+        const amount = i === 1 ? '10.79' : price;
+        const data = {
+          orderId: 'ORD_mock_' + i, orderStatus: 'completed', paymentStatus: 'succeeded',
+          paymentId: 'PAY_mock_' + i, merchantProvidedBuyerIdentity: 'google-user-alice',
+          orderMerchantExternalId: order, orderMetadata: checkout.metadata, productMetadata: { packId: pack.id },
+          currency: 'USD', chargedAmount: amount, listPrice: {
+            total: amount, subtotal: price, taxAmount: i === 1 ? '0.80' : '0.00', listTotal: amount, discountAmount: '0.00',
+          },
+          productName: 'DeWatermarkNow ' + pack.name + ' — ' + pack.credits + ' AI Credits',
+        };
+        const event = { mode: 'prod', storeId: DWN_PROD_STORE_ID, eventType: 'order.completed', eventId: data.paymentId, data };
+        const refunded = { ...event, eventType: 'refund.succeeded', eventId: 'REF_mock_' + i,
+          data: { ...data, refundStatus: 'succeeded', refundedAmount: amount, originalChargedAmount: amount } };
+        assert.equal((await notify(refunded)).status, 503);
+        assert.equal((await notify(event, webhookAttackerKeys.privateKey)).status, 400);
+        for (const invalid of [
+          { chargedAmount: '0.01' }, { chargedAmount: price + 'USD' }, { chargedAmount: null },
+          { listPrice: { ...data.listPrice, total: '0.00' } }, { currency: 'EUR' }, { orderStatus: 'canceled' },
+          { paymentStatus: 'failed' }, { orderMerchantExternalId: 'unknown' }, { orderMetadata: {} },
+          { merchantProvidedBuyerIdentity: 'other' }, { productMetadata: { packId: 'wrong' } },
+          { orderMetadata: { ...checkout.metadata, credits: '9000' } },
+        ]) assert.equal((await notify({ ...event, data: { ...data, ...invalid } })).status, 400);
+        assert.equal(balance(), 0);
+        const second = { ...event, eventId: 'PAY_second_' + i, data: { ...data, paymentId: 'PAY_second_' + i } };
+        const results = await Promise.all([notify(event), notify(event), notify(second)]);
+        assert.deepEqual(results.map(r => r.status), [200, 200, 200]);
+        // The callbacks race. Refund only whichever payment won the atomic settlement.
+        const settled = db._db.prepare('SELECT payment_id FROM waffo_settlements WHERE local_id = ?').get(order);
+        assert.ok([event.eventId, second.eventId].includes(settled.payment_id));
+        refunded.data = { ...refunded.data, paymentId: settled.payment_id };
+        assert.equal(balance(), pack.credits);
+        assert.deepEqual(await (await lookup(order)).json(), { status: 'paid', credits: pack.credits });
+        assert.equal((await notify({ ...refunded, data: { ...refunded.data, paymentId: 'wrong' } })).status, 400);
+        assert.equal((await notify({ ...refunded, data: { ...refunded.data, refundedAmount: '0' } })).status, 400);
+        assert.equal(balance(), pack.credits);
+        const part = { ...refunded, data: { ...refunded.data, refundedAmount: '1.00' } };
+        assert.equal((await notify(part)).status, 200);
+        const remaining = pack.credits - Math.round(pack.credits / Number(amount));
+        assert.equal(balance(), remaining);
+        assert.equal((await notify(part)).status, 200);
+        assert.equal(balance(), remaining);
+        assert.equal((await notify({ ...refunded, eventId: 'REF_excess_' + i })).status, 400);
+        const rest = { ...refunded, eventId: 'REF_balance_' + i,
+          data: { ...refunded.data, refundedAmount: (Number(amount) - 1).toFixed(2) } };
+        // Refunds are reconciled against the settled payment even if optional identity fields are absent.
+        delete rest.data.merchantProvidedBuyerIdentity;
+        delete rest.data.orderMetadata;
+        assert.equal((await notify(rest, webhookTestKeys.privateKey, paused)).status, 200);
+        assert.equal((await notify(second)).status, 200);
+        assert.equal(balance(), 0);
+        assert.deepEqual(await (await lookup(order)).json(), { status: 'refunded', credits: 0 });
+      }
+      assert.equal(mock.calls.length, 6);
+      assert.equal(db._db.prepare("SELECT count(*) n FROM shipsite_events WHERE event NOT IN ('purchase','refund')").get().n, 0);
+      assert.equal(db._db.prepare('SELECT count(*) n FROM analytics_event_retention').get().n, 0);
+      assert.equal(db._db.prepare('SELECT count(*) n FROM waffo_settlements').get().n, 3);
+      assert.equal(db._db.prepare("SELECT count(*) n FROM credit_ledger WHERE reason='purchase'").get().n, 3);
+      globalThis.fetch = async () => Response.json({ errors: [{ message: 'simulated outage' }] }, { status: 502 });
+      assert.equal((await buy('starter')).status, 502);
+      assert.equal(db._db.prepare("SELECT count(*) n FROM payment_orders WHERE status='failed'").get().n, 1);
+      assert.equal(balance(), 0);
+      console.log('  [PASS] Local live-mode simulation: three packs, tax, account readback, isolation, concurrent callbacks, partial and early refunds, paid-only credits');
     }
   } finally {
     globalThis.fetch = originalFetch;

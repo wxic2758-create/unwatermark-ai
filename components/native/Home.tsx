@@ -1,8 +1,8 @@
 import type { NativeRouteProps } from './registry';
 import { Layout, Questions, renderInlineLinks } from './Layout';
-import { FieldTest, WatermarkGuide, OpenStudio } from './StudioExamples';
-import Editor from './Editor';
-import Batch from './Batch';
+import { OpenStudio } from './StudioExamples';
+import HomeStudio from './HomeStudio';
+import { StudioIcon } from './StudioIcon';
 import { uiStringsFor } from '../../lib/ui-strings';
 import { beforeEditor } from './beforeEditor';
 
@@ -18,32 +18,22 @@ export function HomeView({c, t, language}: {c: NativeRouteProps['content']; t: R
       <link rel="preload" as="image" href="/studio/dune-wide.webp" media="(aspect-ratio > 1/1)" fetchPriority="high" />
       <link rel="preload" as="font" href="/studio/fonts/dm-sans.woff2" type="font/woff2" crossOrigin="anonymous" />
       <script dangerouslySetInnerHTML={{ __html: beforeEditor }} />
-      <Editor heroTitle={c.h1} heroText={c.heroText} t={t} language={language} />
+      <HomeStudio heroTitle={c.h1} heroText={c.heroText} t={t} language={language} />
       <div className="studio-journal">
         <section id={guide.id} className="repair-guide">
           <div className="guide-heading">
             <h2>{guide.title}</h2>
-            <span>JPEG, PNG and WebP</span>
+            <a id="batch-link" href="/batch/">Review a batch <StudioIcon name="arrow-up-right" size={18} /></a>
           </div>
-          <div>
-            <p>{guide.body}</p>
-            <ol>{guide.steps?.map((step,index)=><li key={step.title}>
-              <span aria-hidden="true">0{index+1}</span>
-              <div><h3>{step.title}</h3><p>{step.body}</p></div>
-            </li>)}</ol>
-            <OpenStudio action="text" label="Try removing text"/>
-          </div>
-          <FieldTest section={sections['examples-and-limits']} />
-        </section>
-        <WatermarkGuide section={sections['watermark-types']}/>
-        <section id="batch" className="studio-batch">
-          <div><h2>{sections.batch.title}</h2><p>{sections.batch.body}</p></div>
-          <Batch/>
+          <ol>{guide.steps?.map((step,index)=><li key={step.title}>
+            <span aria-hidden="true">0{index+1}</span>
+            <div><h3>{step.title}</h3><p>{step.body}</p></div>
+          </li>)}</ol>
         </section>
         <Questions c={c} heading="Common questions"/>
         <section id="return" className="last-frame">
           <h2>{sections.return.title}</h2>
-          <OpenStudio action="open" label="Choose a photo"/>
+          <OpenStudio label="Choose a photo"/>
           <p>{renderInlineLinks(sections.return.body)}</p>
         </section>
       </div>

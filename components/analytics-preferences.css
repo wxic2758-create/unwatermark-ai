@@ -1,9 +1,9 @@
 .repair-site .analytics-preferences {
-  grid-column: 1 / -1;
-  color: var(--text);
-  font: 14px/1.4 system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
-.repair-site .analytics-preferences button {
+.repair-site .analytics-preferences section button {
   min-height: 44px;
   cursor: pointer;
   color: #19332b;
@@ -16,7 +16,7 @@
 .repair-site .analytics-preferences button:focus-visible,
 .repair-site .analytics-preferences a:focus-visible { outline: 3px solid #167a57; outline-offset: 2px; }
 .repair-site .analytics-preferences section {
-  width: min(100%, 24rem);
+  font: 14px/1.4 system-ui, sans-serif;
   margin-top: .5rem;
   background: #fff;
   border: 1px solid #678378;
@@ -28,24 +28,25 @@
 
 /* A body-level sibling of the site, independent of the cover's layout. */
 .analytics-invite {
-  --edge-x: max(4.25vw, env(safe-area-inset-right), var(--invite-inset, 0px));
-  --edge-y: max(8px, env(safe-area-inset-bottom));
+  --gap: 18px;
+  --edge-x: max(var(--gap), env(safe-area-inset-right));
+  --edge-y: max(var(--gap), env(safe-area-inset-bottom));
   position: fixed;
   z-index: 50;
   right: var(--edge-x);
-  bottom: max(var(--edge-y), 24px);
+  bottom: var(--edge-y);
   box-sizing: border-box;
-  width: min(332px, var(--invite-space, 95vw) - var(--edge-x));
+  width: min(408px, 100% - var(--edge-x) - max(var(--gap), env(safe-area-inset-left)));
   max-height: calc(100dvh - var(--edge-y) - env(safe-area-inset-top) - 6px);
   overflow: auto;
   container-type: inline-size;
-  padding: 16px 18px;
+  padding: 22px 24px;
   border: 1px solid #ffffff29;
   border-radius: 16px;
   background: #1d1d1d;
   box-shadow: 0 10px 32px #0003, 0 2px 8px #0002;
   color: #f8f7f4;
-  font: 14px/1.35 'DM Sans', system-ui, sans-serif;
+  font: 16px/1.35 'DM Sans', system-ui, sans-serif;
   text-align: left;
   -webkit-font-smoothing: antialiased;
 }
@@ -55,32 +56,28 @@ body:has(.is-workspace-active, [data-drag-active], .batch-active-body, dialog[op
   .site-main > :not(.studio-shell) :focus-visible) .analytics-invite {
   display: none;
 }
-body:has(.studio-cover) .analytics-invite {
-  top: max(env(safe-area-inset-top), var(--invite-y, 12px));
-  bottom: auto;
-}
 .analytics-invite strong {
   display: block;
-  font-size: 17px;
-  line-height: 21px;
+  font-size: 21px;
+  line-height: 26px;
   font-weight: 600;
   letter-spacing: -.025em;
 }
 .analytics-invite p {
-  margin: 5px 0 0;
+  margin: 8px 0 0;
   color: #d1d1ce;
-  line-height: 18px;
+  line-height: 22px;
   text-wrap: balance;
 }
 .analytics-invite p span + span { display: none; }
 .analytics-choices {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-top: 12px;
+  gap: 12px;
+  margin-top: 18px;
 }
 .analytics-invite button {
-  min-height: 44px;
+  min-height: 52px;
   padding: 0 4px;
   border: 1px solid #ffffff70;
   background: #282828;
@@ -106,31 +103,71 @@ body:has(.studio-cover) .analytics-invite {
 .analytics-invite .analytics-allow:active { background: #e4e3df; }
 .analytics-invite button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 
-.analytics-invite[data-size=trim] {
-  width: min(308px, 86vw, var(--invite-space) - var(--edge-x));
-  padding: 8px 12px;
-  border-radius: 13px;
+@media (max-width: 900px), (max-height: 500px) {
+  .analytics-invite { --gap: 12px; padding: 14px 16px; font-size: 15px; }
+  .analytics-invite strong { font-size: 18px; line-height: 22px; }
+  .analytics-invite p { margin-top: 5px; line-height: 20px; }
+  .analytics-choices { gap: 8px; margin-top: 11px; }
+  .analytics-invite button { min-height: 48px; }
 }
-.analytics-invite[data-size=trim] strong { font-size: 16px; line-height: 19px; }
-.analytics-invite[data-size=trim] p { margin-top: 4px; font-size: 13px; line-height: 17px; }
-.analytics-invite[data-size=trim] .analytics-choices { margin-top: 8px; }
-@media (max-width: 650px) {
-  .analytics-invite { --edge-x: max(5vw, env(safe-area-inset-right), var(--invite-inset, 0px)); }
+/* In portrait the picker spans the bottom of the cover. Keep it accessible
+   without requiring a privacy choice, including on a short phone. */
+@media (max-aspect-ratio: 1/1) {
+  body:has(.studio-cover) .analytics-invite {
+    top: max(76px, env(safe-area-inset-top) + 12px);
+    bottom: auto;
+    max-height: calc(100dvh - max(76px, env(safe-area-inset-top) + 12px) - var(--edge-y));
+  }
 }
-@container (max-width: 270px) {
+@media (aspect-ratio > 1/1) and (max-width: 900px) {
+  body:has(.studio-cover) .analytics-invite { width: min(45vw, 372px); }
+}
+@media (max-width: 370px), (max-height: 500px) {
+  .analytics-invite { padding: 9px 12px; font-size: 14px; border-radius: 13px; }
+  .analytics-invite strong { font-size: 17px; line-height: 20px; }
+  .analytics-invite p { margin-top: 4px; line-height: 17px; }
+  .analytics-choices { margin-top: 8px; }
+  .analytics-invite button { min-height: 44px; }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 650px) {
+  body:has(.studio-cover) .analytics-invite {
+    top: max(70px, env(safe-area-inset-top) + 8px);
+    max-width: 90vw;
+    padding-block: 9px;
+  }
+  .analytics-invite p { margin-top: 4px; line-height: 19px; }
+  .analytics-choices { margin-top: 8px; }
+  .analytics-invite button { min-height: 46px; }
+}
+/* The walker starts at 38.713% of the cover height minus 244/830 of its
+   width. If a top card would cross that point, use the space beside SAMPLE. */
+@media (max-aspect-ratio: 1/1) and (max-width: 650px) and (max-height: max(810px, 547px + 76vw)) {
+  body:has(.studio-cover) .analytics-invite {
+    --gap: 8px;
+    top: max(74px, 38svh - 42px);
+    width: calc(57% - var(--edge-x) - 8px);
+    padding: 9px 8px;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 651px) {
+  body:has(.studio-cover) .analytics-invite {
+    top: max(76px, 38.72svh - 19.7vw + 12px);
+    width: min(408px, 57% - var(--edge-x) - 8px);
+  }
+}
+@container (max-width: 308px) {
   .analytics-invite p span:first-child { display: none; }
   .analytics-invite p span + span { display: inline; }
 }
 @container (max-width: 242px) {
-  .analytics-invite[data-size] strong { font-size: 14px; line-height: 18px; }
-  .analytics-invite[data-size] .analytics-choices { gap: 6px; }
+  .analytics-invite strong { font-size: 15px; line-height: 18px; }
+  .analytics-invite p { font-size: 13px; line-height: 16px; }
+  .analytics-choices { gap: 6px; }
   .analytics-invite button { font-size: 13px; line-height: 16px; padding-inline: 2px; }
 }
-.analytics-invite[data-tight] { padding: 5px 7px; }
-.analytics-invite[data-tight] strong { font-size: 13px; line-height: 16px; letter-spacing: -.04em; }
-.analytics-invite[data-tight] p { margin-top: 2px; font-size: 12px; line-height: 14px; }
-.analytics-invite[data-tight] .analytics-choices { margin-top: 4px; gap: 4px; }
-.analytics-invite[data-tight] button { border-radius: 8px; }
+@container (max-width: 160px) {
+  .analytics-invite strong { font-size: 14px; letter-spacing: -.045em; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .analytics-invite { animation: privacy-arrive 220ms ease-out; }
   .analytics-invite button { transition: background-color 140ms ease, border-color 140ms ease; }

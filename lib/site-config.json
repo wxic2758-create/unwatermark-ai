@@ -42,7 +42,40 @@
       "copyContractRef": "copy:68aa02ef5f50f3f42a449e64f6caaa4615f5ebcee4437220578dda685dad37ec",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-12"
+      "lastModified": "2026-12-13"
+    },
+    {
+      "path": "/batch/",
+      "contentKey": "batch",
+      "title": "Batch Watermark Review | DeWatermarkNow",
+      "description": "Preview the first repair, process the rest and download repaired photos in one ZIP. Your photos stay in your browser.",
+      "index": true,
+      "canonical": "/batch/",
+      "navLabel": "Batch review",
+      "role": "tool",
+      "routeArchetype": "tool",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/batch/",
+      "coverageMode": "direct_screen",
+      "requiredStates": [
+        "empty",
+        "selected_or_uploaded",
+        "processing",
+        "success",
+        "validation_error",
+        "runtime_error",
+        "reset"
+      ],
+      "requiredActions": [
+        "select_or_upload",
+        "preview_source",
+        "start_or_confirm_processing",
+        "preview_result",
+        "replace_or_reset"
+      ],
+      "publicExposure": true,
+      "lastModified": "2026-12-13"
     },
     {
       "path": "/pricing/",
@@ -220,6 +253,10 @@
       "href": "/"
     },
     {
+      "label": "Batch review",
+      "href": "/batch/"
+    },
+    {
       "label": "Pricing",
       "href": "/pricing/"
     }
@@ -292,15 +329,6 @@
           "source": "examples-and-limits"
         },
         {
-          "type": "prose",
-          "source": "batch"
-        },
-        {
-          "type": "tool",
-          "variant": "batch-review-workspace",
-          "capability": "review-batch"
-        },
-        {
           "type": "faq"
         },
         {
@@ -330,11 +358,6 @@
             "capability": "repair-photo"
           },
           {
-            "type": "tool",
-            "variant": "batch-review-workspace",
-            "capability": "review-batch"
-          },
-          {
             "type": "steps",
             "source": "repair-and-save"
           },
@@ -343,12 +366,33 @@
             "source": "examples-and-limits"
           },
           {
-            "type": "prose",
-            "source": "batch"
-          },
-          {
             "type": "actions",
             "source": "return"
+          },
+          {
+            "type": "footer"
+          }
+        ]
+      }
+    },
+    "/batch/": {
+      "root": {
+        "type": "shell",
+        "children": [
+          {
+            "type": "nav"
+          },
+          {
+            "type": "hero"
+          },
+          {
+            "type": "tool",
+            "variant": "batch-review-workspace",
+            "capability": "review-batch"
+          },
+          {
+            "type": "steps",
+            "source": "review-steps"
           },
           {
             "type": "footer"
@@ -601,7 +645,7 @@
     {
       "id": "review-batch",
       "title": "Review a batch",
-      "jtbd": "Reuse an editable selection across authorized photos and review each local repair. Batch ZIP export is not currently available.",
+      "jtbd": "Preview the first repair, reuse the selection on authorized photos and download successful local repairs in one ZIP.",
       "inputs": [
         {
           "id": "photos",
@@ -616,17 +660,17 @@
         }
       ],
       "output": {
-        "label": "Approved photos",
-        "description": "Review and approve each local repair. Batch ZIP export is not currently available."
+        "label": "Repaired photos",
+        "description": "Download a ZIP of the successful full-size repairs, built in the browser."
       },
       "acceptance": [
         {
-          "id": "approve-pair",
+          "id": "repair-pair",
           "given": {},
           "expect": [
             {
               "kind": "contains",
-              "value": "2 approved"
+              "value": "2 ready"
             }
           ],
           "actions": [
@@ -642,19 +686,15 @@
             },
             {
               "do": "click",
-              "target": "Apply selection"
+              "target": "Repair and preview"
             },
             {
               "do": "click",
-              "target": "Approve and continue"
-            },
-            {
-              "do": "click",
-              "target": "Approve and continue"
+              "target": "Confirm & process 1 photo"
             },
             {
               "do": "download",
-              "target": "Export ZIP",
+              "target": "Download ZIP (2)",
               "minBytes": 250,
               "type": "zip"
             }
@@ -678,7 +718,7 @@
     "requiredCapabilityOperations": [],
     "toolPromises": [
       "Open a JPEG, PNG, or WebP photo locally, repair a user-selected watermark area without changing pixels outside it, compare with the original, and download a PNG.",
-      "Reuse an editable selection across authorized photos and review each local repair. Batch ZIP export is not currently available."
+      "Preview the first repair, reuse the selection on authorized photos and download successful local repairs in one ZIP."
     ],
     "requiresAuth": true,
     "requiresBilling": false

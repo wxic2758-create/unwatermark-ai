@@ -6,6 +6,7 @@ import { readFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { setTimeout as pause } from 'node:timers/promises';
 import sharp from 'sharp';
+import { unzipSync } from 'fflate';
 import { join, resolve, extname } from 'node:path';
 import assert from 'node:assert/strict';
 const root=resolve(process.cwd(),'dist');
@@ -143,7 +144,8 @@ try{
   await page.goto(fixtureOrigin+'/?utm_source=google&code=fixture#label');
   if(!openSample)return result;
   if(signedIn)await page.locator('[data-shipsite-account="signed-in"]').first().waitFor({state:'attached'});
-  await page.locator('[data-sample-id="coffee"]').click();
+  await page.locator('#practice-select').uncheck();
+  await page.locator('[data-try-sample="product"]').click();
   await page.locator('[data-studio-workspace="active"]').waitFor();
   await page.locator(signedIn?'[data-ai-rights-confirmation]':'[data-manual-repair]').waitFor();
   return result;
@@ -171,7 +173,8 @@ try{
       await page.locator('.dropzone-upload-btn').click();
       await (await chooser).setFiles(photoFile);
     }else if(inputMethod === 'sample'){
-      await page.locator('[data-sample-id="coffee"]').click();
+      await page.locator('#practice-select').uncheck();
+      await page.locator('[data-try-sample="product"]').click();
     }else{
       await page.evaluate(({method, bytes}) => {
         const transfer = new DataTransfer();
@@ -185,7 +188,7 @@ try{
     await expectMode(page, 'manual-free');
     await page.locator('#tab-manual-free').click();
     await expectEvents(()=>f.events.filter(e=>e.event==='image_selected').map(e=>e.props),[{
-      workspace:'single', source:inputMethod, mode:'local', format:inputMethod==='sample'?'jpeg':'png',
+      workspace:'single', source:inputMethod, mode:'local', format:inputMethod==='sample'?'webp':'png',
     }]);
     await expectCount(()=>f.events.filter(e=>e.event==='mode_selected').length,0);
     await page.locator('#tab-ai-auto').click();
@@ -197,7 +200,8 @@ try{
     await (await replace).setFiles(photoFile);
     await expectMode(page, 'ai-auto');
     await page.getByRole('button',{name:/New photo/}).click();
-    await page.locator('[data-sample-id="coffee"]').click();
+    await page.locator('#practice-select').uncheck();
+    await page.locator('[data-try-sample="product"]').click();
     await expectMode(page, 'ai-auto');
     await page.reload();
     await input.setInputFiles(photoFile);
@@ -287,25 +291,105 @@ try{
    }finally{await f.ctx.close();}
   });
  }
- await check('Local Batch reuses a selection and approves two photos',async()=>{
+ await check('Local Batch previews one photo, processes the rest and downloads only current repairs',async()=>{
    const f=await fixture({signedIn:false,openSample:false});
    try {
      const batch=f.page.locator('#batch-workspace');
-     await batch.locator('input[type=file]').setInputFiles([photoFile,{...photoFile,name:'second.png'}]);
-     const canvas=batch.locator('[data-batch-selection]');
+     assert.equal(await batch.count(),0);
+     assert.equal(await f.page.locator('footer a[href="/batch/"]').count(),1);
+     await f.page.locator('#batch-link[href="/batch/"]').click();
+     await f.page.waitForURL(origin+'/batch/');
+     assert.equal(await f.page.locator('#dewatermarknow-photo-input').count(),0);
+     assert.equal(await batch.locator('.studio-cover').count(),0);
+     assert.equal(await batch.locator('[data-step=empty] .editor-stage button').innerText(),'Choose photos');
+     const photo = {...photoFile,name:'沙丘.png'};
+     await batch.locator('input[type=file]').setInputFiles([photo,photo,photo]);
+     const canvas=batch.locator('.studio-canvas-col .editor-stage [data-batch-selection]');
      await canvas.scrollIntoViewIfNeeded();
+     // This solid-colour fixture has no mark. Exercise the explicit original full-box path.
+     await batch.getByLabel('Repair method').selectOption('classic');
+     const queue=batch.locator('.batch-queue li button');
+     assert.equal(await queue.count(),3);
+     assert.equal(await queue.first().getAttribute('aria-current'),'true');
+     const zip=batch.locator('[data-download-zip]');
+     const preview=batch.getByRole('button',{name:'Repair and preview'});
+     const hint=batch.locator('[data-stage-notice]');
+     await zip.click();
+     await hint.filter({hasText:'Repair a photo before downloading'}).waitFor();
+     await preview.click();
+     await hint.filter({hasText:'Tap the watermark'}).waitFor();
+     await canvas.click();
+     assert.equal(await batch.locator('[data-corner]').count(),4);
      const box=await canvas.boundingBox();
      await f.page.mouse.move(box.x+box.width*.3,box.y+box.height*.35);
      await f.page.mouse.down();
      await f.page.mouse.move(box.x+box.width*.45,box.y+box.height*.42);
      await f.page.mouse.up();
-     await batch.getByRole('button',{name:'Apply selection'}).click();
-     const approve=batch.getByRole('button',{name:'Approve and continue'});
-     await approve.click();
-     await approve.click();
-     await batch.locator('.batch-status-line').filter({hasText:'2 approved'}).waitFor();
+     await batch.getByRole('button',{name:'Undo',exact:true}).click();
+     await batch.getByRole('button',{name:'Redo',exact:true}).click();
+     await preview.dblclick();
+     await batch.getByRole('button',{name:'Confirm & process 2 photos'}).waitFor();
+     assert.equal(await batch.locator('[data-status=ready]').count(),1);
+     assert.equal(await batch.getByRole('button',{name:'Split compare'}).getAttribute('aria-pressed'),'true');
+     assert.equal(await batch.locator('[data-compare]').inputValue(),'50');
+     const download=async (expected,retry=false)=>{
+       const [file]=await Promise.all([f.page.waitForEvent('download'),
+         retry ? zip.dispatchEvent('click',{detail:2}) : zip.click()]);
+       assert.equal(file.suggestedFilename(),'dewatermarknow-repaired.zip');
+       const entries=unzipSync(await readFile(await file.path()));
+       assert.deepEqual(Object.keys(entries),expected);
+       for(const bytes of Object.values(entries)){
+         const {format,width,height}=await sharp(bytes).metadata();
+         assert.deepEqual([format,width,height],['png',512,512]);
+       }
+     };
+     await f.page.evaluate(()=>{
+       const create=URL.createObjectURL;
+       URL.createObjectURL=blob=>{
+         if(blob.type!=='application/zip')return create(blob);
+         URL.createObjectURL=create;
+         throw Error('Simulated archive failure');
+       };
+     });
+     await zip.click();
+     await batch.locator('.batch-status-line').filter({hasText:'Could not create the ZIP'}).waitFor();
+     // A fast touch retry is reported as the second click on mobile Chromium.
+     await download(['沙丘-repaired.png'],true);
+     await f.page.evaluate(()=>{
+       const original=HTMLCanvasElement.prototype.toBlob;
+       HTMLCanvasElement.prototype.toBlob=function(done){
+         HTMLCanvasElement.prototype.toBlob=original;
+         done(null);
+       };
+     });
+     await batch.getByRole('button',{name:'Confirm & process 2 photos'}).click();
+     await batch.getByRole('button',{name:'Retry 1 photo'}).waitFor();
+     assert.equal(await queue.nth(1).getAttribute('data-status'),'failed');
+     assert.equal(await queue.last().getAttribute('data-status'),'ready');
+     await download(['沙丘-repaired.png','沙丘-repaired (2).png']);
+     await batch.getByRole('button',{name:'Retry 1 photo'}).click();
+     await batch.locator('.batch-status-line').filter({hasText:'3 ready'}).waitFor();
      assert.equal(await batch.getAttribute('data-state'),'success');
-     await expectEvents(()=>f.events.filter(e=>e.event==='image_selected').map(e=>e.props.workspace),['batch','batch']);
+     await download(['沙丘-repaired.png','沙丘-repaired (2).png','沙丘-repaired (3).png']);
+     await queue.last().click();
+     await batch.getByRole('button',{name:'Repair again'}).waitFor();
+     assert.equal(await batch.locator('.split-divider,[data-compare],.compare-inline-group').count(),0);
+     await batch.getByRole('button',{name:'Repair again'}).click();
+     await canvas.press('ArrowRight');
+     await batch.locator('.batch-status-line').filter({hasText:'2 ready · 1 pending'}).waitFor();
+     await download(['沙丘-repaired.png','沙丘-repaired (2).png']);
+     await batch.getByRole('button',{name:'Remove photo'}).click();
+     await batch.getByRole('button',{name:'Remove photo'}).click();
+     await batch.getByRole('button',{name:'Remove repair'}).click();
+     await download(['沙丘-repaired.png']);
+     await batch.getByRole('button',{name:'Remove photo'}).click();
+     await batch.getByRole('button',{name:'Cancel'}).click();
+     assert.equal(await queue.count(),1);
+     await batch.getByRole('button',{name:'Remove photo'}).click();
+     await batch.getByRole('button',{name:'Remove repair'}).click();
+     assert.equal(await zip.count(),0);
+     await expectEvents(()=>f.events.filter(e=>e.event==='image_selected').map(e=>e.props.workspace),['batch','batch','batch']);
+     assert.ok(f.events.filter(e=>e.props.workspace==='batch').every(e=>e.path==='/batch/'));
      assert.equal(f.posts,0);
    } finally {await f.ctx.close();}
  });

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAccount } from '../AccountArea';
 import type { NativeRouteProps } from './registry';
 import { trackEvent } from '../../lib/analytics';
@@ -25,7 +25,7 @@ type SignInPrompt = {
   packName: string;
   price: string;
   credits: number;
-  loginUrl: string;
+  packId: PackCard['id'];
 };
 
 const CREDIT_PACKS: PackCard[] = [
@@ -62,11 +62,12 @@ const CREDIT_PACKS: PackCard[] = [
   },
 ];
 
-const DEFAULT_LOGIN_URL = '/api/auth/google/start?returnTo=%2Fpricing%2F';
+const BUY_INTENT = 'dwn-pending-pack';
 
 export default function Pricing({ content: c, route, config, t }: NativeRouteProps & { t: UiStrings }) {
   const account = useAccount();
-  const [checkoutReady, setCheckoutReady] = useState(false);
+  const [checkoutReady, setCheckoutReady] = useState<boolean | null>(null);
+  const notice = useRef<HTMLDivElement>(null);
   const [payMode, setPayMode] = useState<PayMode | null>(null);
   const [loadingPackId, setLoadingPackId] = useState<string | null>(null);
   const [signInPrompt, setSignInPrompt] = useState<SignInPrompt | null>(null);
@@ -80,41 +81,53 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
       cache: 'no-store',
     })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { keysBound?: boolean; mode?: string } | null) => {
-        if (!active || !data) return;
-        if (data.keysBound) {
-          setCheckoutReady(true);
-        }
-        if (data.mode === 'prod' || data.mode === 'test') {
+      .then((data: { keysBound?: boolean; ready?: boolean; mode?: string } | null) => {
+        if (!active) return;
+        setCheckoutReady(Boolean(data?.keysBound && data.ready));
+        if (data?.mode === 'prod' || data?.mode === 'test') {
           setPayMode(data.mode);
         }
       })
-      .catch(() => {});
+      .catch(() => { if (active) setCheckoutReady(false); });
+    const reset = () => setLoadingPackId(null);
+    window.addEventListener('pageshow', reset);
     return () => {
+      window.removeEventListener('pageshow', reset);
       active = false;
     };
   }, []);
 
   useEffect(() => {
-    if (account.status === 'signed-in') {
-      setSignInPrompt(null);
-    }
-  }, [account.status]);
+    if (signInPrompt || checkoutError) notice.current?.scrollIntoView({ block: 'nearest' });
+  }, [signInPrompt, checkoutError]);
 
-  async function handleBuyPack(pack: PackCard) {
+  const continueCheckout = useEffectEvent((pack: PackCard) => { void handleBuyPack(pack, true); });
+  useEffect(() => {
+    if (account.status === 'loading' || checkoutReady === null) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('buy')) return;
+    const selected = CREDIT_PACKS.find(p => p.id === url.searchParams.get('buy'));
+    url.searchParams.delete('buy');
+    window.history.replaceState(window.history.state, '', url);
+    // Resume only an explicit sign-in from this tab. A shared link cannot start an order.
+    let intent: string | null = null;
+    try {
+      intent = sessionStorage.getItem(BUY_INTENT);
+      sessionStorage.removeItem(BUY_INTENT);
+    } catch { /* Storage disabled. The customer can still use the Buy button. */ }
+    if (!selected || intent !== selected.id) return;
+    if (account.status !== 'signed-in') {
+      setCheckoutError('Sign-in was not completed. Please sign in again to buy your pack.');
+    } else if (checkoutReady) {
+      continueCheckout(selected);
+    }
+  }, [account.status, checkoutReady]);
+
+  async function handleBuyPack(pack: PackCard, resumed = false) {
     if (loadingPackId) return;
     setCheckoutError(null);
     setSignInPrompt(null);
-
-    trackEvent('upgrade_click', {
-      source: 'pricing_page',
-      pack: pack.id,
-    });
-    trackEvent('checkout', {
-      pack: pack.id,
-      credits: pack.credits,
-      priceUsd: pack.priceUsd,
-    });
+    if (!resumed) trackEvent('upgrade_click', { source: 'pricing_page', pack: pack.id });
 
     if (account.status === 'signed-out') {
       if (!account.signInReady) {
@@ -125,11 +138,12 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
         packName: pack.name,
         price: pack.price,
         credits: pack.credits,
-        loginUrl: DEFAULT_LOGIN_URL,
+        packId: pack.id,
       });
       return;
     }
 
+    trackEvent('checkout', { pack: pack.id, credits: pack.credits, priceUsd: pack.priceUsd });
     setLoadingPackId(pack.id);
     try {
       const res = await fetch('/api/pay/checkout', {
@@ -145,7 +159,6 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
       const data = (await res.json().catch(() => null)) as {
         checkoutUrl?: string;
         error?: string;
-        loginUrl?: string;
       } | null;
 
       if (res.status === 401 || data?.error === 'sign_in_required') {
@@ -154,10 +167,7 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
           packName: pack.name,
           price: pack.price,
           credits: pack.credits,
-          loginUrl:
-            typeof data?.loginUrl === 'string' && data.loginUrl.startsWith('/')
-              ? data.loginUrl
-              : DEFAULT_LOGIN_URL,
+          packId: pack.id,
         });
         return;
       }
@@ -198,6 +208,7 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
 
               {signInPrompt && (
                 <div
+                  ref={notice}
                   className="pricing-callout pricing-signin-callout"
                   role="region"
                   aria-label="Sign in to continue to checkout"
@@ -207,13 +218,15 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
                     <strong>Sign in with Google to buy {signInPrompt.packName}</strong>
                     <p>
                       Sign in first so your {signInPrompt.credits} credits ({signInPrompt.price}) are
-                      added directly to your account. You will return right back to this page after
-                      signing in.
+                      added to your account. After sign-in, you’ll continue to Waffo checkout.
                     </p>
                   </div>
                   <div className="pricing-callout-actions">
                     <a
-                      href={signInPrompt.loginUrl}
+                      href={`/api/auth/google/start?returnTo=${encodeURIComponent('/pricing/?buy=' + signInPrompt.packId)}`}
+                      onClick={() => {
+                        try { sessionStorage.setItem(BUY_INTENT, signInPrompt.packId); } catch { /* optional */ }
+                      }}
                       className="pricing-callout-btn"
                       data-pricing-google-signin=""
                     >
@@ -231,7 +244,7 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
               )}
 
               {checkoutError && (
-                <div className="pricing-callout pricing-error-callout" role="alert">
+                <div ref={notice} className="pricing-callout pricing-error-callout" role="alert">
                   <div className="pricing-callout-copy">
                     <strong>Checkout unavailable</strong>
                     <p>{checkoutError}</p>
@@ -278,7 +291,7 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
 
                 {CREDIT_PACKS.map((pack) => {
                   const isLoading = loadingPackId === pack.id;
-                  const isDisabled = Boolean(loadingPackId);
+                  const isDisabled = Boolean(loadingPackId) || account.status === 'loading';
                   return (
                     <article
                       key={pack.id}
@@ -327,15 +340,10 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
                         <button
                           type="button"
                           className={`plan-cta plan-cta-soon ${pack.recommended ? 'is-recommended-soon' : ''}`}
-                          onClick={() => {
-                            trackEvent('upgrade_click', {
-                              source: 'pricing_coming_soon',
-                              pack: pack.id,
-                            });
-                            window.location.href = '/contact/';
-                          }}
+                          disabled={checkoutReady === null}
+                          onClick={() => window.location.reload()}
                         >
-                          Checkout coming soon · Request pack
+                          {checkoutReady === null ? 'Checking checkout…' : 'Checkout unavailable · Retry'}
                         </button>
                       )}
                     </article>

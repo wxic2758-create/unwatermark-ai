@@ -18,181 +18,11 @@ import {
   paintBrushStroke,
   paintMaskRect,
   type Box,
+  type PhotoSource,
 } from './photo';
 
 export type EditorTool = 'brush' | 'eraser' | 'rect';
 type EffectiveEditorTool = EditorTool | 'pan';
-
-/**
- * Legacy-compatible rectangle selector used by Batch.tsx.
- */
-type BatchPhotoViewProps = {
-  image: HTMLImageElement;
-  box: Box | null;
-  result: HTMLCanvasElement | null;
-  compare: number;
-  onCompare: (v: number) => void;
-  onSelect: (v: Box) => void;
-  locked?: boolean;
-  batch?: boolean;
-};
-
-export function PhotoView({
-  image,
-  box,
-  result,
-  compare,
-  onCompare,
-  onSelect,
-  locked,
-  batch,
-}: BatchPhotoViewProps) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const [draft, setDraft] = useState<Box | null>(null);
-  const W = image.naturalWidth;
-  const H = image.naturalHeight;
-  const shown = draft ?? box;
-
-  useEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    const g = c.getContext('2d');
-    if (!g) return;
-    g.clearRect(0, 0, W, H);
-    g.drawImage(image, 0, 0);
-    if (result && !draft) {
-      g.save();
-      g.beginPath();
-      g.rect(0, 0, (W * compare) / 100, H);
-      g.clip();
-      g.clearRect(0, 0, W, H);
-      g.drawImage(result, 0, 0);
-      g.restore();
-      if (compare > 0 && compare < 100) {
-        const splitX = (W * compare) / 100;
-        g.save();
-        g.strokeStyle = '#ffffff';
-        g.lineWidth = Math.max(2, W / 450);
-        g.beginPath();
-        g.moveTo(splitX, 0);
-        g.lineTo(splitX, H);
-        g.stroke();
-        g.restore();
-      }
-    } else if (shown) {
-      g.save();
-      g.fillStyle = 'rgba(225, 68, 52, 0.24)';
-      g.fillRect(shown.x, shown.y, shown.w, shown.h);
-      g.strokeStyle = '#e14434';
-      g.lineWidth = Math.max(1.5, W / 420);
-      g.strokeRect(shown.x, shown.y, shown.w, shown.h);
-      g.restore();
-    }
-  }, [image, shown, result, compare, draft, W, H]);
-
-  function point(e: ReactPointerEvent<HTMLCanvasElement>) {
-    const r = e.currentTarget.getBoundingClientRect();
-    return {
-      x: clamp(Math.floor(((e.clientX - r.left) * W) / r.width), 0, W - 1),
-      y: clamp(Math.floor(((e.clientY - r.top) * H) / r.height), 0, H - 1),
-    };
-  }
-
-  function area(a: { x: number; y: number }, b: { x: number; y: number }): Box {
-    if (a.x !== b.x || a.y !== b.y) {
-      return {
-        x: Math.min(a.x, b.x),
-        y: Math.min(a.y, b.y),
-        w: Math.abs(a.x - b.x) + 1,
-        h: Math.abs(a.y - b.y) + 1,
-      };
-    }
-    const side = Math.max(1, Math.round(Math.min(W, H) / 10));
-    const w = box?.w ?? side;
-    const h = box?.h ?? side;
-    return {
-      w,
-      h,
-      x: clamp(a.x - Math.floor(w / 2), 0, W - w),
-      y: clamp(a.y - Math.floor(h / 2), 0, H - h),
-    };
-  }
-
-  return (
-    <>
-      <p className="editor-meta">
-        Photo: {W} × {H} px ·{' '}
-        {shown ? `Selection: ${shown.w} × ${shown.h} px` : 'No selection yet'}
-      </p>
-      <canvas
-        ref={ref}
-        width={W}
-        height={H}
-        data-selection-canvas={batch ? undefined : ''}
-        data-batch-selection={batch ? '' : undefined}
-        tabIndex={0}
-        aria-label="Photo selection"
-        style={{ touchAction: 'none' }}
-        onPointerDown={(e) => {
-          if (locked || !e.isPrimary) return;
-          e.currentTarget.focus();
-          e.currentTarget.setPointerCapture(e.pointerId);
-          start.current = point(e);
-        }}
-        onPointerMove={(e) => {
-          if (start.current && e.isPrimary) setDraft(area(start.current, point(e)));
-        }}
-        onPointerUp={(e) => {
-          if (!start.current || !e.isPrimary) return;
-          const next = area(start.current, point(e));
-          start.current = null;
-          setDraft(null);
-          if (!locked) onSelect(next);
-        }}
-        onPointerCancel={() => {
-          start.current = null;
-          setDraft(null);
-        }}
-        onKeyDown={(e) => {
-          if (locked || !e.key.startsWith('Arrow')) return;
-          e.preventDefault();
-          const b =
-            box ??
-            area(
-              { x: Math.floor(W / 2), y: Math.floor(H / 2) },
-              { x: Math.floor(W / 2), y: Math.floor(H / 2) },
-            );
-          const dx = +(e.key === 'ArrowRight') - +(e.key === 'ArrowLeft');
-          const dy = +(e.key === 'ArrowDown') - +(e.key === 'ArrowUp');
-          onSelect(
-            e.shiftKey
-              ? { ...b, w: clamp(b.w + dx, 1, W - b.x), h: clamp(b.h + dy, 1, H - b.y) }
-              : { ...b, x: clamp(b.x + dx, 0, W - b.w), y: clamp(b.y + dy, 0, H - b.h) },
-          );
-        }}
-      />
-      {result ? (
-        <label className="compare-control">
-          <span>Compare original and repair ({compare}% repaired)</span>
-          <input
-            data-compare=""
-            type="range"
-            min="0"
-            max="100"
-            value={compare}
-            aria-valuetext={`${compare}% repaired view`}
-            onChange={(e) => onCompare(+e.target.value)}
-          />
-        </label>
-      ) : (
-        <p className="editor-hint">
-          Tap to place or drag to size. Arrow keys move; Shift + arrows resize.
-        </p>
-      )}
-    </>
-  );
-}
 
 /**
  * Computes effective brush radius in image pixels so 8-80px UI brush sizes
@@ -211,7 +41,8 @@ export function effectiveBrushRadius(brushSize: number, w: number, h: number): n
 type EditorCanvasProps = {
   showMark?: Ref<(region: Focus) => void>;
   originalImage: HTMLImageElement;
-  repairedCanvas: HTMLCanvasElement | null;
+  repairedCanvas: PhotoSource | null;
+  batch?: { box: Box | null; select: (box: Box) => void; onMiss: () => void };
   mask: Uint8Array;
   maskRevision: number;
   selectedPixels: number;
@@ -242,6 +73,7 @@ export function EditorCanvas({
   showMark,
   originalImage,
   repairedCanvas,
+  batch,
   mask,
   maskRevision,
   selectedPixels,
@@ -299,6 +131,7 @@ export function EditorCanvas({
   const preStrokeMaskRef = useRef<Uint8Array | null>(null);
   const lastImgPt = useRef<{ x: number; y: number } | null>(null);
   const rectStart = useRef<{ x: number; y: number } | null>(null);
+  const movedBox = useRef<Box | null>(null);
   const panStart = useRef<{ clientX: number; clientY: number; panX: number; panY: number } | null>(
     null,
   );
@@ -406,15 +239,16 @@ export function EditorCanvas({
 
   const padSide = stageSize.w <= 640 ? 0 : 12;
   const padBottom = 12;
+  const minView = batch ? 60 : 120;
 
   // Compute displayed canvas dimensions for current fitScale * zoom
   const fitScale = useMemo(() => {
     const availW = Math.max(120, stageSize.w - padSide * 2);
-    const availH = Math.max(120, stageSize.h - topInset - padBottom);
+    const availH = Math.max(minView, stageSize.h - topInset - padBottom);
     const raw = Math.min(availW / W, availH / H);
     // Avoid blowing up tiny sprites unreasonably while still keeping them clickable
     return Math.min(raw, Math.max(1, 240 / Math.max(W, H)));
-  }, [stageSize.w, stageSize.h, topInset, W, H]);
+  }, [stageSize.w, stageSize.h, topInset, W, H, minView]);
 
   const dispW = Math.max(1, W * fitScale * zoom);
   const dispH = Math.max(1, H * fitScale * zoom);
@@ -429,7 +263,7 @@ export function EditorCanvas({
       const targetDispW = Math.max(1, W * fitScale * targetZoom);
       const targetDispH = Math.max(1, H * fitScale * targetZoom);
       const viewW = Math.max(120, stageSize.w - padSide * 2);
-      const viewH = Math.max(120, stageSize.h - topInset - padBottom);
+      const viewH = Math.max(minView, stageSize.h - topInset - padBottom);
       const marginX = Math.min(48, targetDispW * 0.25);
       const marginY = Math.min(48, targetDispH * 0.25);
       const maxPanX = Math.max(0, (targetDispW - viewW) / 2) + marginX;
@@ -439,19 +273,19 @@ export function EditorCanvas({
         y: clamp(nextPan.y, -maxPanY, maxPanY),
       };
     },
-    [W, H, fitScale, stageSize.w, stageSize.h, topInset],
+    [W, H, fitScale, stageSize.w, stageSize.h, topInset, minView],
   );
 
   useImperativeHandle(showMark, () => (region: Focus) => {
     const availableWidth = Math.max(120, stageSize.w - 2 * padSide);
-    const availableHeight = Math.max(120, stageSize.h - topInset - padBottom);
+    const availableHeight = Math.max(minView, stageSize.h - topInset - padBottom);
     const scale = Math.min(availableWidth / (region.w * W), availableHeight / (region.h * H));
     const target = clamp(Math.round(76 * scale / fitScale) / 100, 1, 4);
     onZoomChange(target, clampPan({
       x: (0.5 - region.x) * W * fitScale * target,
       y: (0.5 - region.y) * H * fitScale * target,
     }, target));
-  }, [W,H,stageSize,fitScale,topInset,clampPan,onZoomChange]);
+  }, [W,H,stageSize,fitScale,topInset,clampPan,onZoomChange,minView]);
 
   // Synchronized ref for high-frequency wheel events (trackpad pinch & 2-finger pan)
   const viewRef = useRef({
@@ -476,6 +310,7 @@ export function EditorCanvas({
   // Leave a blank photo uncomposited. Only materialize RGBA for the selected
   // region and cap scratch space for marks that span a full-size photo.
   const rebuildMaskLayer = useCallback(() => {
+    if (batch) return; // A batch has one reusable rectangle and needs no full-size mask layer.
     let layer = maskLayerRef.current;
     if (!layer || layer.width !== W || layer.height !== H) {
       layer = document.createElement('canvas');
@@ -504,7 +339,7 @@ export function EditorCanvas({
       }
       ctx.putImageData(imgData, x, y + offset, 0, 0, w, size);
     }
-  }, [W, H, mask]);
+  }, [W, H, mask, batch]);
 
   // Composite base image + repaired split + mask overlay + live rectangle draft
   const renderCanvas = useCallback(() => {
@@ -538,20 +373,21 @@ export function EditorCanvas({
       g.drawImage(maskLayerRef.current, 0, 0);
     }
 
-    if (draftRect && !holdingOriginal) {
+    const marked = draftRect ?? (!repairedCanvas ? batch?.box : null);
+    if (marked && !holdingOriginal) {
       g.save();
       g.fillStyle = 'rgba(225, 68, 52, 0.30)';
-      g.fillRect(draftRect.x, draftRect.y, draftRect.w, draftRect.h);
+      g.fillRect(marked.x, marked.y, marked.w, marked.h);
       g.strokeStyle = '#ffffff';
       g.lineWidth = Math.max(2, W / 360);
-      g.strokeRect(draftRect.x, draftRect.y, draftRect.w, draftRect.h);
+      g.strokeRect(marked.x, marked.y, marked.w, marked.h);
       g.strokeStyle = '#e14434';
       g.lineWidth = Math.max(1.2, W / 500);
       g.setLineDash([Math.max(4, W / 120), Math.max(3, W / 160)]);
-      g.strokeRect(draftRect.x, draftRect.y, draftRect.w, draftRect.h);
+      g.strokeRect(marked.x, marked.y, marked.w, marked.h);
       g.restore();
     }
-  }, [W, H, originalImage, repairedCanvas, compare, holdingOriginal, draftRect]);
+  }, [W, H, originalImage, repairedCanvas, compare, holdingOriginal, draftRect, batch?.box]);
 
   useEffect(() => {
     rebuildMaskLayer();
@@ -676,11 +512,18 @@ export function EditorCanvas({
   };
 
   const boxFromPoints = (a: { x: number; y: number }, b: { x: number; y: number }): Box => {
+    const move = movedBox.current;
+    if (move) return {
+      ...move,
+      x: clamp(move.x + Math.round(b.x - a.x), 0, W - move.w),
+      y: clamp(move.y + Math.round(b.y - a.y), 0, H - move.h),
+    };
     const ax = Math.floor(a.x);
     const ay = Math.floor(a.y);
     const bx = Math.floor(b.x);
     const by = Math.floor(b.y);
-    if (ax !== bx || ay !== by) {
+    const tap = batch && Math.hypot((b.x - a.x) * dispW / W, (b.y - a.y) * dispH / H) < 4;
+    if (!tap && (ax !== bx || ay !== by)) {
       return {
         x: Math.min(ax, bx),
         y: Math.min(ay, by),
@@ -689,12 +532,9 @@ export function EditorCanvas({
       };
     }
     const side = Math.max(1, Math.min(Math.round(Math.min(W, H) / 10), Math.max(1, Math.min(W, H) - 2)));
-    return {
-      w: side,
-      h: side,
-      x: clamp(ax - Math.floor(side / 2), 0, W - side),
-      y: clamp(ay - Math.floor(side / 2), 0, H - side),
-    };
+    const w = batch?.box?.w ?? (batch ? Math.min(W, Math.round(side * 3.1)) : side);
+    const h = batch?.box?.h ?? side;
+    return { w, h, x: clamp(ax - Math.floor(w / 2), 0, W - w), y: clamp(ay - Math.floor(h / 2), 0, H - h) };
   };
 
   const updateCursorOverlay = (clientX: number, clientY: number) => {
@@ -746,6 +586,7 @@ export function EditorCanvas({
     preStrokeMaskRef.current = null;
     lastImgPt.current = null;
     rectStart.current = null;
+    movedBox.current = null;
     setDraftRect(null);
   }
 
@@ -786,7 +627,12 @@ export function EditorCanvas({
 
     // A pending paid job owns the current photo until recovered/dismissed.
     // Viewing, split comparison and pan remain available, but no new marks.
-    if (selectionLocked || e.target !== canvasRef.current) return;
+    if (selectionLocked) return;
+    const corner = batch && e.target instanceof HTMLElement && e.target.dataset.corner;
+    if ((batch && repairedCanvas) || (!corner && e.target !== canvasRef.current)) {
+      batch?.onMiss();
+      return;
+    }
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
     // If user attempts to erase when no mask exists yet, show helpful hint and avoid no-op history
@@ -805,8 +651,19 @@ export function EditorCanvas({
 
     if (effectiveTool === 'rect') {
       rectStart.current = pt;
+      const old = batch?.box;
+      if (old && !repairedCanvas) {
+        if (corner) {
+          rectStart.current = {
+            x: corner.includes('e') ? old.x : old.x + old.w - 1,
+            y: corner.includes('s') ? old.y : old.y + old.h - 1,
+          };
+        } else if (pt.x >= old.x && pt.x < old.x + old.w && pt.y >= old.y && pt.y < old.y + old.h) {
+          movedBox.current = old;
+        }
+      }
       if (e.pointerType === 'touch') showLoupe(pt);
-      setDraftRect(boxFromPoints(pt, pt));
+      setDraftRect(boxFromPoints(rectStart.current, pt));
       return;
     }
 
@@ -953,7 +810,12 @@ export function EditorCanvas({
       const pt = clientToImage(e.clientX, e.clientY);
       const box = boxFromPoints(rectStart.current, pt);
       rectStart.current = null;
+      movedBox.current = null;
       setDraftRect(null);
+      if (batch) {
+        if (!locked && !selectionLocked && e.type !== 'pointercancel') batch.select(box);
+        return;
+      }
       if (!locked) {
         onStrokeStart();
         const changed = paintMaskRect(mask, W, H, box, 1);
@@ -1001,6 +863,7 @@ export function EditorCanvas({
           : 'none';
 
   const showSplitOverlay = Boolean(repairedCanvas) && !holdingOriginal && compare < 100 && compare > 0;
+  const handles = batch && !repairedCanvas && !holdingOriginal && !locked && (draftRect ?? batch.box);
 
   return (
     <div
@@ -1057,17 +920,38 @@ export function EditorCanvas({
           ref={canvasRef}
           width={W}
           height={H}
-          data-selection-canvas=""
+          data-selection-canvas={batch ? undefined : ''}
+          data-batch-selection={batch ? '' : undefined}
+          onKeyDown={batch ? e => {
+            if (locked || selectionLocked || !e.key.startsWith('Arrow')) return;
+            e.preventDefault();
+            const center = { x: W / 2, y: H / 2 };
+            const b = batch.box ?? boxFromPoints(center, center);
+            const dx = +(e.key === 'ArrowRight') - +(e.key === 'ArrowLeft');
+            const dy = +(e.key === 'ArrowDown') - +(e.key === 'ArrowUp');
+            batch.select(e.shiftKey
+              ? { ...b, w: clamp(b.w + dx, 1, W - b.x), h: clamp(b.h + dy, 1, H - b.y) }
+              : { ...b, x: clamp(b.x + dx, 0, W - b.w), y: clamp(b.y + dy, 0, H - b.h) });
+          } : undefined}
           tabIndex={0}
           aria-label="Watermark repair canvas"
           className="editor-canvas"
           style={{ width: `${dispW}px`, height: `${dispH}px`, touchAction: 'none' }}
         />
 
+        {handles && (
+          <div className="batch-box" aria-hidden="true" style={{
+            left: handles.x / W * 100 + '%', top: handles.y / H * 100 + '%',
+            width: handles.w / W * 100 + '%', height: handles.h / H * 100 + '%',
+          }}>
+            {['nw','ne','sw','se'].map(corner => <span key={corner} data-corner={corner}/>)}
+          </div>
+        )}
         {showSplitOverlay && (
           <div
             className="split-divider"
-            style={{ left: `${compare}%` }}
+            style={{ left: `${compare}%`, ...(batch ? { top: Math.max(0, (dispH - stageSize.h + topInset + padBottom) / 2 - pan.y),
+              bottom: Math.max(0, (dispH - stageSize.h + topInset + padBottom) / 2 + pan.y) } : {}) }}
             onPointerDown={(e) => {
               e.stopPropagation();
               splitDragging.current = true;
@@ -1081,10 +965,10 @@ export function EditorCanvas({
           </div>
         )}
 
-        {holdingOriginal && (
+        {!batch && holdingOriginal && (
           <span className="stage-badge stage-badge-original">Original</span>
         )}
-        {!holdingOriginal && repairedCanvas && compare < 100 && (
+        {!batch && !holdingOriginal && repairedCanvas && compare < 100 && (
           <>
             {compare > 12 && <span className="stage-badge stage-badge-left">Repaired</span>}
             {compare < 88 && <span className="stage-badge stage-badge-right">Original</span>}
@@ -1092,6 +976,12 @@ export function EditorCanvas({
         )}
       </div>
 
+      {batch && repairedCanvas && !locked && (
+        <div className="batch-labels" style={{ top: topInset }}>
+          {!holdingOriginal && compare > 0 && <span className="stage-badge stage-badge-left">Repaired</span>}
+          {(holdingOriginal || compare < 100) && <span className="stage-badge stage-badge-right">Original</span>}
+        </div>
+      )}
       {stageNotice && !locked && (
         <div
           className="editor-stage-toast"
