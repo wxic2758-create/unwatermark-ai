@@ -46,10 +46,6 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
       window.dispatchEvent(new Event('clarity-preference'));
     }
     const next = analyticsPreference();
-    if (next === 'allowed' && !entered.current) {
-      entered.current = true;
-      trackEvent('page_view', document.referrer.startsWith(location.origin + '/') ? {} : { entrance: true });
-    }
     setPreference(next);
     window.dispatchEvent(new Event(analyticsStatusChange));
     return next;
