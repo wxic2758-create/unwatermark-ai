@@ -47,8 +47,9 @@ function thumbnail(image: PhotoSource) {
   return canvas.toDataURL('image/jpeg', .78);
 }
 
-export default function Batch({ title, initialFiles, onImport }: {
+export default function Batch({ title, initialFiles, onImport, children, picker }: {
   title: string; initialFiles?: File[]; onImport?: () => void;
+  children?: React.ReactNode; picker?: { title: string; body: string };
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [shots, setShots] = useState<Shot[]>([]);
@@ -506,6 +507,7 @@ export default function Batch({ title, initialFiles, onImport }: {
     void processPhotos(runRest ? shots.flatMap((s, i) => s.repair || s.review ? [] : [i]) : [index], runRest);
   }
   return (
+    <>
     <section id="batch-workspace" className="studio-shell batch-page is-workspace-active"
       data-tool="review-batch" data-operation="review-batch" data-capability="review-batch"
       data-state={busy ? 'running' : !current ? 'empty' : pending ? 'ready' : 'success'}
@@ -519,7 +521,7 @@ export default function Batch({ title, initialFiles, onImport }: {
         }}/>
       <div className="studio-workspace" data-studio-workspace="active" data-step={!current ? 'empty' : preview ? 'result' : 'select'}
           tabIndex={-1} role="region" aria-label="Batch photo editor">
-          <h1 className="sr-only">{title}</h1>
+          {(current || !children) && <h1 className="sr-only">{title}</h1>}
           <div className="studio-topbar">
             <div className="studio-topbar-left">
               {current ? <button type="button" className="studio-ghost-btn" disabled={busy || managing} onClick={() => requestDiscard('batch')}>
@@ -677,5 +679,22 @@ export default function Batch({ title, initialFiles, onImport }: {
           </dialog>
       </div>
     </section>
+    {!current && children && (
+      <article className="batch-notes">
+        <h1>{title}</h1>
+        {children}
+        {picker && (
+          <section className="batch-notes-picker">
+            <h2>
+              <button type="button" className="batch-picker" disabled={busy} onClick={() => inputRef.current?.click()}>
+                <StudioIcon name="plus" size={20}/>{picker.title}
+              </button>
+            </h2>
+            <p>{picker.body}</p>
+          </section>
+        )}
+      </article>
+    )}
+    </>
   );
 }
