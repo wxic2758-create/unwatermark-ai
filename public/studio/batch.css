@@ -230,3 +230,64 @@
   .repair-site .batch-actions[data-confirm] {grid-template-columns:1.3fr 1fr;}
   .repair-site .batch-actions button {line-height:1.2;white-space:normal;}
 }
+
+/* Reading material below the empty editor, never part of the editing surface. */
+.repair-site .batch-notes {
+  width:min(1060px,var(--spread));margin-inline:auto;padding-block:clamp(36px,5vw,72px) 12px;
+  color:var(--text);overflow-wrap:anywhere;
+}
+.repair-site .batch-notes h1 {
+  font-size:clamp(34px,4.2vw,58px);line-height:1.08;font-weight:550;letter-spacing:-.045em;
+  margin:0 0 16px;text-wrap:balance;
+}
+.repair-site .batch-notes h2 {
+  font-size:clamp(24px,2.4vw,34px);line-height:1.16;font-weight:550;letter-spacing:-.035em;
+  margin:0 0 12px;text-wrap:balance;
+}
+.repair-site .batch-notes p {
+  margin:0;max-width:74ch;color:var(--text-muted);font-size:16px;line-height:1.6;text-wrap:pretty;
+}
+.repair-site .batch-notes>section {margin-top:clamp(28px,3.5vw,48px);}
+.repair-site .batch-notes .batch-notes-picker {padding-top:28px;border-top:1px solid var(--line);}
+.repair-site .batch-notes .batch-notes-picker h2 {margin-bottom:10px;}
+.repair-site .batch-notes .batch-notes-picker p {font-size:14px;}
+.repair-site .batch-notes .batch-examples {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;margin-top:24px;
+}
+.repair-site .batch-notes figure {min-width:0;margin:0;}
+.repair-site .batch-notes .batch-example-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.repair-site .batch-notes .batch-example-frame {
+  position:relative;aspect-ratio:4/3;min-width:0;overflow:hidden;border-radius:10px;
+  background:var(--surface-subtle);container-type:inline-size;pointer-events:none;user-select:none;
+}
+.repair-site .batch-notes .batch-example-frame img {
+  position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;
+  transform:scale(1.2);transform-origin:50% 100%;
+}
+.repair-site .batch-notes [data-crop=close] img {transform:scale(1.65);transform-origin:22% 55%;}
+.repair-site .batch-notes [data-crop=shifted] img {transform:scale(1.5);transform-origin:85% 60%;}
+.repair-site .batch-notes .batch-example-frame span,
+.repair-site .batch-notes .batch-example-frame::after {
+  position:absolute;right:7%;bottom:10%;width:5.6em;height:2em;box-sizing:border-box;
+  font-size:clamp(12px,6.7cqi,18px);line-height:1;
+}
+.repair-site .batch-notes .batch-example-frame span {
+  display:grid;place-items:center;color:white;font-weight:700;letter-spacing:.045em;
+  white-space:nowrap;text-shadow:0 1px 3px #000,0 0 5px #000;
+}
+.repair-site .batch-notes .batch-example-frame::after {
+  content:'';border:2px solid white;box-shadow:0 0 0 1px #0009,inset 0 0 0 1px #0007;
+}
+.repair-site .batch-notes [data-mark=high] span,
+.repair-site .batch-notes [data-box=high]::after {bottom:auto;top:10%;}
+.repair-site .batch-notes [data-box=miss]::after {border-style:dashed;background:#14141440;}
+.repair-site .batch-notes figcaption {margin-top:12px;color:var(--text-muted);font-size:15px;line-height:1.5;}
+.repair-site .batch-notes figcaption strong {display:block;color:var(--text);font-size:17px;font-weight:600;margin-bottom:4px;}
+.repair-site .batch-notes .batch-example-credit {grid-column:1/-1;max-width:none;font-size:13px;line-height:1.5;overflow-wrap:anywhere;}
+@media (max-width:800px) {
+  .repair-site .batch-notes {max-width:570px;}
+  .repair-site .batch-notes .batch-examples {grid-template-columns:minmax(0,1fr);gap:24px;margin-top:18px;}
+  .repair-site .batch-notes .batch-example-pair {gap:6px;}
+  .repair-site .batch-notes figcaption {margin-top:10px;}
+}
+

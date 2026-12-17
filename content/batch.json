@@ -1,27 +1,50 @@
 {
   "title": "Batch Watermark Review | DeWatermarkNow",
   "description": "Preview the first repair, process the rest and download repaired photos in one ZIP. Your photos stay in your browser.",
-  "h1": "Batch review",
-  "heroText": "Preview the first repair, process the rest and download one ZIP.",
+  "h1": "Remove watermarks from multiple photos",
+  "heroText": "Choose several photos you have permission to edit. Mark the watermark on the first photo, check the repair and decide whether to use the same selection for the rest of the batch. Your photos stay in your browser.",
   "ctas": [],
   "sections": [
     {
-      "id": "review-steps",
-      "title": "How batch review works",
-      "steps": [
+      "id": "shared-selection",
+      "title": "Which photos can share a selection?",
+      "body": "For batch watermark removal, group photos where the same watermark sits in the same relative position. Check its distance from the edges of the frame, especially if you cropped or resized some photos.",
+      "image": {
+        "src": "/images/coffee-example.jpg",
+        "alt": "A cropped photograph of a coffee cup",
+        "caption": "SAMPLE",
+        "credit": "Three crops of Coffee cup by Egien · CC BY 2.5 · Example watermarks and selection boxes added. Source: commons.wikimedia.org/wiki/File:Coffee_cup.jpg · License: creativecommons.org/licenses/by/2.5/"
+      },
+      "items": [
         {
-          "title": "Choose similar photos",
-          "body": "Use photos you have permission to edit, with a watermark in the same position."
+          "title": "Same position — reuse the selection",
+          "body": "The white box covers SAMPLE in the lower right of both photos, even though the framing changes."
         },
         {
-          "title": "Select the watermark",
-          "body": "Tap the watermark or draw a box on the first photo. Preview the repair and adjust the box if needed."
-        },
-        {
-          "title": "Process and download",
-          "body": "Process the remaining photos with one click. Adjust individual photos as needed and download the successful repairs in one ZIP."
+          "title": "Shifted watermark — adjust one photo",
+          "body": "The dashed box shows the original selection. The mark has moved up, so move the box to cover it on this photo only."
         }
       ]
+    },
+    {
+      "id": "first-repair",
+      "title": "Check the first repair before applying it",
+      "body": "Tap the watermark or draw a box around it on the first photo. Choose “Repair and preview”, then drag the divider across the repair. Look for leftover letters or blurred edges. If needed, choose “Repair again” and adjust the box. When the result looks right, choose “Confirm & process” to repair the remaining photos."
+    },
+    {
+      "id": "individual-adjustment",
+      "title": "When a watermark shifts, adjust that photo separately",
+      "body": "Open the photo from the queue. If it already has a repair, choose “Repair again” first. Drag the box over the watermark or resize it by dragging a corner. Choose “Repair this photo” to update just that result. Check any photos marked for review before downloading."
+    },
+    {
+      "id": "zip-results",
+      "title": "What goes into the ZIP?",
+      "body": "Download ZIP includes only successful repairs marked ready. The number on the button tells you how many photos are included. Photos still waiting for repair, needing review or marked as failed stay out of the ZIP. You can adjust or retry them and download an updated ZIP."
+    },
+    {
+      "id": "choose-photos",
+      "title": "Choose photos",
+      "body": "Select multiple JPEG, PNG or WebP photos from your device."
     }
   ]
 }
