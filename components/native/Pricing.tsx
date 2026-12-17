@@ -2,7 +2,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAccount } from '../AccountArea';
 import type { NativeRouteProps } from './registry';
-import { trackEvent } from '../../lib/analytics';
+import { trackEvent, conversionHeaders } from '../../lib/analytics';
 import { type UiStrings, formatMessage, formatNumber } from '../../lib/ui-strings';
 import { Layout, Section, Questions } from './Layout';
 import './pricing.css';
@@ -66,6 +66,25 @@ const BUY_INTENT = 'dwn-pending-pack';
 
 export default function Pricing({ content: c, route, config, t }: NativeRouteProps & { t: UiStrings }) {
   const account = useAccount();
+  const shown = useRef(new Set<string>());
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const pack = entry.target.getAttribute('data-pack');
+        if (!entry.isIntersecting || !pack || shown.current.has(pack) || !Object.keys(conversionHeaders()).length) continue;
+        shown.current.add(pack);
+        trackEvent('paywall_shown', { pack });
+      }
+    });
+    function observe() {
+      observer.disconnect();
+      document.querySelectorAll('article[data-pack]').forEach(el => observer.observe(el));
+    }
+    observe();
+    window.addEventListener('dwn-analytics-status', observe);
+    return () => { observer.disconnect(); window.removeEventListener('dwn-analytics-status', observe); };
+  }, []);
   const [checkoutReady, setCheckoutReady] = useState<boolean | null>(null);
   const notice = useRef<HTMLDivElement>(null);
   const [payMode, setPayMode] = useState<PayMode | null>(null);
@@ -127,7 +146,7 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
     if (loadingPackId) return;
     setCheckoutError(null);
     setSignInPrompt(null);
-    if (!resumed) trackEvent('upgrade_click', { source: 'pricing_page', pack: pack.id });
+    if (!resumed) trackEvent('cta_click', { pack: pack.id });
 
     if (account.status === 'signed-out') {
       if (!account.signInReady) {
@@ -150,6 +169,7 @@ export default function Pricing({ content: c, route, config, t }: NativeRoutePro
         method: 'POST',
         credentials: 'same-origin',
         headers: {
+          ...conversionHeaders(),
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },

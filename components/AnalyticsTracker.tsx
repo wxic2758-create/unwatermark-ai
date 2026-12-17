@@ -24,7 +24,10 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
       if (event.key === null || event.key === consentKey) { invalidateAnalytics(); sync(); }
     };
     sync();
-    if (!entered.current) { entered.current = true; trackEvent('page_view', { entrance: true }); }
+    if (!entered.current && analyticsPreference() === 'allowed') {
+      entered.current = true;
+      trackEvent('page_view', document.referrer.startsWith(location.origin + '/') ? {} : { entrance: true });
+    }
     window.addEventListener(analyticsStatusChange, sync);
     window.addEventListener('storage', storage);
     const restore = (event: PageTransitionEvent) => { if (event.persisted) invalidateAnalytics(); sync(); };
@@ -44,6 +47,7 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
     }
     const next = analyticsPreference();
     setPreference(next);
+    window.dispatchEvent(new Event(analyticsStatusChange));
     return next;
   }
   return <AnalyticsContext.Provider value={{ preference, choose, sync }}>

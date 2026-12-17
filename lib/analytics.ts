@@ -4,7 +4,7 @@ import { campaignProps, cleanEvent, consentHeader, consentKey, consentValue, pro
 import { plausibleEvent } from './analytics-external.mjs';
 
 export type FunnelEventName = 'page_view' | 'image_selected' | 'mode_selected' | 'task_start' |
-  'task_complete' | 'repair_failed' | 'export_requested' | 'export' | 'upgrade_click' | 'checkout';
+  'task_complete' | 'repair_failed' | 'export_requested' | 'export' | 'upgrade_click' | 'checkout' | 'paywall_shown' | 'cta_click';
 type EventProps = Record<string, string | number | boolean>;
 type Preference = 'page-off' | 'allowed' | 'denied' | 'unset' | 'unavailable' | 'signal';
 const endpoint = '/api/_site/events';
@@ -51,6 +51,11 @@ export function chooseAnalytics(allow: boolean) {
   }
 }
 
+export function conversionHeaders(): Record<string, string> {
+  if (!allowed()) return {};
+  return { [consentHeader]: consentValue, ...(navigator.webdriver ? { 'X-Shipsite-Probe': '1' } : {}) };
+}
+
 function allowed() {
   return typeof window !== 'undefined' && process.env.NEXT_PUBLIC_BUILD_ENV === 'production' &&
     location.origin === productionOrigin && analyticsPreference() === 'allowed';
@@ -78,7 +83,7 @@ async function deliver(event: FunnelEventName, props: EventProps, epoch: number)
   const options: RequestInit = {
     credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', cache: 'no-store', signal: controller.signal,
   };
-  const consent = { [consentHeader]: consentValue };
+  const consent = conversionHeaders();
   // The browser cannot read outgoing HTTP privacy headers. A body-free check
   // lets the Worker apply those signals before an event leaves the page. Concurrent events can share a check.
   const check = pendingCheck ??= fetch(endpoint, { ...options, method: 'HEAD', headers: consent })

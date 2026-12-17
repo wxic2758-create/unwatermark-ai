@@ -1,3 +1,4 @@
+import { settled } from './conversion.mjs';
 import {
   WaffoPancake,
   WebhookEventType,
@@ -341,9 +342,10 @@ export async function handleWaffoWebhookEvent(env, mode, event) {
       ), updated_at = ? WHERE id = ?`).bind(orderId, now, orderId),
     );
   }
+  const analyticsId = 'evt_' + crypto.randomUUID().replaceAll('-', '').slice(-16);
   batch.push(db.prepare(
     "INSERT INTO shipsite_events (id,event,path,props,referrer,created_at) VALUES (?,?,'/api/pay/webhook',?,'',?)",
-  ).bind(crypto.randomUUID(), purchase ? "purchase" : "refund", props, now));
+  ).bind(analyticsId, purchase ? "purchase" : "refund", props, now));
   try {
     await db.batch(batch);
   } catch (error) {
@@ -352,5 +354,6 @@ export async function handleWaffoWebhookEvent(env, mode, event) {
       .bind(orderId, data.orderId, mode).first()) return duplicate;
     throw error;
   }
+  if (purchase) await settled(db,mode,orderId,pack.id,analyticsId,now);
   return { ok: true, duplicate: false };
 }
