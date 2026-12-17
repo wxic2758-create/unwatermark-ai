@@ -117,7 +117,7 @@ export function ClarityChoice() {
   }
   return <details style={{ maxWidth: '38rem', margin: '0 auto', padding: '0 1rem', fontSize: '0.875rem', lineHeight: 1.55, textAlign: 'left' }}>
     <summary style={{ cursor: 'pointer', padding: '0.75rem 0' }}>Optional analytics</summary>
-    <p>Help improve this site with Microsoft Clarity. If you opt in, Microsoft receives masked visit replays, clicks, scrolls and device information on public pages. Recording stops when you start editing. No advertising or analytics cookies are requested. Your choice is saved on this browser. You can turn it off here at any time. <a href="https://privacy.microsoft.com/privacystatement" rel="noreferrer" target="_blank" style={{textDecoration:'underline'}}>Microsoft privacy statement</a></p>
+    <p>Help improve this site with Microsoft Clarity. If you opt in, Microsoft receives masked visit replays, clicks, scrolls and device information on public pages. Recording stops when you start editing. No advertising or analytics cookies are requested. Your choice is saved on this browser. You can turn it off here at any time. See our privacy policy below for Microsoft’s privacy statement.</p>
     <button type="button" aria-pressed={active} onClick={toggle} style={{ minHeight: 44, border: '1px solid currentColor', borderRadius: '0.5rem', background: 'transparent', color: 'inherit', padding: '0.5rem 1rem', margin: '0.75rem 0', cursor: 'pointer' }}>
       {active ? 'Turn off Microsoft Clarity' : 'Allow Microsoft Clarity'}
     </button>
