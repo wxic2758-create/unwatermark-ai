@@ -1,5 +1,7 @@
 'use client';
 
+import { ClarityVisit, ClarityChoice } from './OptionalClarity';
+
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { analyticsPreference, analyticsStatusChange, chooseAnalytics, invalidateAnalytics, trackEvent } from '../lib/analytics';
 import { consentKey } from '../lib/analytics-policy.mjs';
@@ -36,12 +38,17 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
 
   function choose(allow: boolean) {
     chooseAnalytics(allow);
+    if (!allow) {
+      try { localStorage.removeItem('clarity.optional.v1'); } catch { /* Privacy settings may block storage. */ }
+      window.dispatchEvent(new Event('clarity-preference'));
+    }
     const next = analyticsPreference();
     setPreference(next);
     return next;
   }
   return <AnalyticsContext.Provider value={{ preference, choose, sync }}>
     {preference === 'unset' && <AnalyticsInvite />}
+    <ClarityVisit />
     {children}
   </AnalyticsContext.Provider>;
 }
@@ -134,6 +141,7 @@ export function AnalyticsPreferences() {
       <p>Help us count visits and use of editing tools. You can edit without sharing and change your choice here anytime.</p>
       <div><button type="button" disabled={preference === 'signal'} onClick={() => save(true)}>Accept analytics</button>
         <button type="button" onClick={() => save(false)}>{preference === 'allowed' || preference === 'page-off' ? 'Withdraw consent' : 'Reject analytics'}</button></div>
+      <ClarityChoice />
       <a href="/privacy/#cookies" target="_blank" rel="noopener noreferrer">Privacy policy (opens in a new tab)</a>
     </section>}
   </div>;

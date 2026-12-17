@@ -140,6 +140,16 @@ export default {
     return runPrivacyRetention(env, controller.scheduledTime);
   },
   async fetch(request, env) {
+    if (new URL(request.url).pathname === '/api/clarity-permission' && request.method === 'HEAD') {
+      const allowed = env.SHIPSITE_ENVIRONMENT === 'production' &&
+        new URL(request.url).origin === 'https://dewatermarknow.com' &&
+        request.headers.get('DNT') !== '1' && request.headers.get('Sec-GPC') !== '1' &&
+        !/(?:^|;\s*)(?:__Host-)?(?:shipsite|fbs)_session(?:_hint)?=/.test(request.headers.get('Cookie') || '');
+      return new Response(null, { status: 204, headers: {
+        'Cache-Control': 'private, no-store',
+        ...(allowed ? { 'X-Clarity-Allowed': '1' } : {}),
+      } });
+    }
     const canonicalUrl = canonicalHostRedirectFor(request.url, env);
     if (canonicalUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: canonicalUrl, "Cache-Control": "public, max-age=3600" } });
     const secureUrl = httpsRedirectFor(request.url);
