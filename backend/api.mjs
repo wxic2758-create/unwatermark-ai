@@ -1,3 +1,4 @@
+import * as conversion from './conversion.mjs';
 import { cleanEvent, consentHeader, consentValue, productionOrigin } from "../lib/analytics-policy.mjs";
 import { Buffer } from "node:buffer";
 import { AI_STANDARD_WATERMARK_PROMPT, AI_PRO_WATERMARK_PROMPT } from "./prompt-policy.mjs";
@@ -432,7 +433,7 @@ async function ensureEventsTable(env) {
   if (!env?.DB) throw new Error("db_unavailable");
   if (ensuredEventsDbs.has(env.DB)) return;
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS shipsite_events (id TEXT PRIMARY KEY, event TEXT NOT NULL, path TEXT NOT NULL, props TEXT NOT NULL DEFAULT '{}', referrer TEXT, created_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS shipsite_events (id TEXT PRIMARY KEY, event TEXT NOT NULL, path TEXT NOT NULL, props TEXT NOT NULL DEFAULT '{}', referrer TEXT, created_at TEXT NOT NULL, name TEXT, occurred_at TEXT, sid TEXT NOT NULL DEFAULT '', shipsite_project_id TEXT)",
   ).run();
   await env.DB.prepare(
     "CREATE INDEX IF NOT EXISTS idx_shipsite_events_event_created ON shipsite_events (event, created_at DESC)",
@@ -1181,6 +1182,7 @@ export async function api(request, env, url) {
       return err("checkout_create_failed", 502);
     }
 
+    await conversion.checkout(request,env,mode,orderId,packId);
     return reply({
       checkoutUrl: checkoutSession.checkoutUrl,
       sessionId: checkoutSession.sessionId,
@@ -1535,6 +1537,7 @@ export async function api(request, env, url) {
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'",
     });
+    await conversion.firstUse(request,env,job,userId);
     return new Response(request.method === "HEAD" ? null : image.bytes, { status: 200, headers });
   }
 
@@ -2113,18 +2116,16 @@ export async function api(request, env, url) {
     try {
       await ensureEventsTable(env);
       await ensurePrivacyRetention(env);
-      const eventId = crypto.randomUUID();
+      const eventId = 'evt_' + crypto.randomUUID().replaceAll('-', '').slice(-16);
       const createdAt = new Date().toISOString();
+      // Keep the legacy names and the existing retention job. The Worker
+      // stamps the actual production project, independent of any browser input.
+      const props = { ...clean.props, ...conversion.probe(request) };
+      if (['paywall_shown','cta_click'].includes(clean.event)) Object.assign(props, conversion.offer(props.pack));
       await env.DB.batch([env.DB.prepare(
-        "INSERT INTO shipsite_events (id, event, path, props, referrer, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      ).bind(
-        eventId,
-        clean.event,
-        clean.path,
-        JSON.stringify(clean.props),
-        clean.referrer,
-        createdAt,
-      ), prepareAnalyticsRetentionRecord(env, eventId, createdAt)]);
+        "INSERT INTO shipsite_events (id,event,path,props,referrer,created_at,name,occurred_at,shipsite_project_id) VALUES (?,?,?,?,?,?,?,?,?)",
+      ).bind(eventId, clean.event, clean.path, JSON.stringify(props), clean.referrer, createdAt,
+        clean.event, createdAt, conversion.project), prepareAnalyticsRetentionRecord(env, eventId, createdAt)]);
       return reply({ ok: true }, 200, env.ANALYTICS_PLAUSIBLE_ENABLED === "true" ? { "X-Analytics-Plausible": "enabled-v1" } : {});
     } catch {
       return err("storage_unavailable", 503);

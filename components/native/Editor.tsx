@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { refreshAccount, useAccount } from '../AccountArea';
-import { captureAnalytics, trackEvent } from '../../lib/analytics';
+import { captureAnalytics, trackEvent, conversionHeaders } from '../../lib/analytics';
 import { formatMessage, formatNumber, type UiStrings } from '../../lib/ui-strings';
 import { lazy, Suspense } from 'react';
 import { usePhotoDrop } from './usePhotoDrop';
@@ -1309,6 +1309,7 @@ export default function Editor({
         setProgressLabel('Loading finished photo…');
 
         const imgRes = await fetch(completedImageUrl, {
+          headers: conversionHeaders(),
           credentials: 'same-origin',
           signal: controller.signal,
         });
