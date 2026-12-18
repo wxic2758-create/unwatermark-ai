@@ -53,18 +53,32 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
         !document.cookie.split(';').some(cookie => cookie.trim().startsWith('shipsite_session_hint='));
     };
     if (!allowed() || googleEntered.current) return;
-    googleEntered.current = true;
-    const frame = document.createElement('iframe');
-    frame.hidden = true;
-    frame.title = 'Site measurement';
-    frame.sandbox.add('allow-scripts', 'allow-same-origin');
-    frame.referrerPolicy = 'no-referrer';
-    const params = new URLSearchParams({ page: path });
     const saved = analyticsPreference();
-    if (saved === 'allowed' || saved === 'page-off') params.set('consent', '1');
-    frame.src = '/api/ga4-view?' + params;
-    document.body.append(frame);
-    const stop = () => frame.remove();
+    const optedIn = saved === 'allowed' || saved === 'page-off';
+    const controller = new AbortController();
+    let frame: HTMLIFrameElement | undefined;
+    void fetch('/api/ga4-view', {
+      method: 'HEAD', cache: 'no-store', credentials: 'same-origin', referrerPolicy: 'no-referrer',
+      redirect: 'error', signal: controller.signal,
+    }).then(response => {
+      if (controller.signal.aborted || !allowed() || googleEntered.current || response.status !== 204 ||
+          response.headers.get('X-GA4-Available') !== '1' ||
+          (!optedIn && response.headers.get('X-GA4-Default') !== '1')) return;
+      googleEntered.current = true;
+      frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.title = 'Site measurement';
+      frame.sandbox.add('allow-scripts', 'allow-same-origin');
+      frame.referrerPolicy = 'no-referrer';
+      const params = new URLSearchParams({ page: path });
+      if (optedIn) params.set('consent', '1');
+      frame.src = '/api/ga4-view?' + params;
+      document.body.append(frame);
+    }).catch(() => {});
+    const stop = () => {
+      controller.abort();
+      frame?.remove();
+    };
     const syncGoogle = () => { if (!allowed()) stop(); };
     window.addEventListener(analyticsStatusChange, syncGoogle);
     window.addEventListener('storage', syncGoogle);
