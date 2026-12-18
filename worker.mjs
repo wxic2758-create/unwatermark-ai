@@ -135,11 +135,14 @@ export function canonicalHostRedirectFor(requestUrl, env) {
   return url.toString();
 }
 
+import { ga4Frame } from './lib/ga4-permission.mjs';
+
 export default {
   async scheduled(controller, env) {
     return runPrivacyRetention(env, controller.scheduledTime);
   },
   async fetch(request, env) {
+    if (new URL(request.url).pathname === '/api/ga4-view') return ga4Frame(request, env);
     if (new URL(request.url).pathname === '/api/clarity-permission' && request.method === 'HEAD') {
       const allowed = env.SHIPSITE_ENVIRONMENT === 'production' &&
         new URL(request.url).origin === 'https://dewatermarknow.com' &&
