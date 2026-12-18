@@ -4,7 +4,7 @@ import { ClarityVisit, ClarityChoice } from './OptionalClarity';
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { analyticsPreference, analyticsStatusChange, chooseAnalytics, invalidateAnalytics, trackEvent } from '../lib/analytics';
-import { consentKey } from '../lib/analytics-policy.mjs';
+import { consentKey, productionOrigin } from '../lib/analytics-policy.mjs';
 import './analytics-preferences.css';
 
 type Preference = ReturnType<typeof analyticsPreference>;
@@ -18,6 +18,7 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
   // Only offer a choice once we know there isn't one (or a privacy override).
   const [preference, setPreference] = useState<Preference | null>(null);
   const entered = useRef(false);
+  const googleEntered = useRef(false);
   function sync() { setPreference(analyticsPreference()); }
   useEffect(() => {
     const storage = (event: StorageEvent) => {
@@ -36,6 +37,61 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
       window.removeEventListener(analyticsStatusChange, sync);
       window.removeEventListener('storage', storage);
       window.removeEventListener('pageshow', restore);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production' || location.origin !== productionOrigin) return;
+    const path = location.pathname;
+    if (!['/', '/about/', '/pricing/', '/terms/', '/refunds/'].includes(path) ||
+        location.search || location.hash || navigator.webdriver) return;
+    const allowed = () => {
+      const value = analyticsPreference();
+      return (value === 'allowed' || value === 'page-off' || value === 'unset') &&
+        !/^(1|yes)$/i.test(navigator.doNotTrack || '') &&
+        location.pathname === path && !location.search && !location.hash &&
+        !document.cookie.split(';').some(cookie => cookie.trim().startsWith('shipsite_session_hint='));
+    };
+    if (!allowed() || googleEntered.current) return;
+    const saved = analyticsPreference();
+    const optedIn = saved === 'allowed' || saved === 'page-off';
+    const controller = new AbortController();
+    let frame: HTMLIFrameElement | undefined;
+    void fetch('/api/ga4-view', {
+      method: 'HEAD', cache: 'no-store', credentials: 'same-origin', referrerPolicy: 'no-referrer',
+      redirect: 'error', signal: controller.signal,
+    }).then(response => {
+      if (controller.signal.aborted || !allowed() || googleEntered.current || response.status !== 204 ||
+          response.headers.get('X-GA4-Available') !== '1' ||
+          (!optedIn && response.headers.get('X-GA4-Default') !== '1')) return;
+      googleEntered.current = true;
+      frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.title = 'Site measurement';
+      frame.sandbox.add('allow-scripts', 'allow-same-origin');
+      frame.referrerPolicy = 'no-referrer';
+      const params = new URLSearchParams({ page: path });
+      if (optedIn) params.set('consent', '1');
+      frame.src = '/api/ga4-view?' + params;
+      document.body.append(frame);
+    }).catch(() => {});
+    const stop = () => {
+      controller.abort();
+      frame?.remove();
+    };
+    const syncGoogle = () => { if (!allowed()) stop(); };
+    window.addEventListener(analyticsStatusChange, syncGoogle);
+    window.addEventListener('storage', syncGoogle);
+    window.addEventListener('popstate', syncGoogle);
+    window.addEventListener('hashchange', syncGoogle);
+    window.addEventListener('pagehide', stop);
+    return () => {
+      stop();
+      window.removeEventListener(analyticsStatusChange, syncGoogle);
+      window.removeEventListener('storage', syncGoogle);
+      window.removeEventListener('popstate', syncGoogle);
+      window.removeEventListener('hashchange', syncGoogle);
+      window.removeEventListener('pagehide', stop);
     };
   }, []);
 
@@ -137,12 +193,13 @@ export function AnalyticsPreferences() {
     <button type="button" ref={launcher} aria-expanded={open} aria-controls="analytics-options"
       onClick={() => { sync(); setOpen(!open); }}>Analytics preferences</button>
     {open && <section ref={options} id="analytics-options" aria-label="Analytics preferences">
-      <strong>Optional site analytics</strong>
+      <strong>Analytics preferences</strong>
       <p role="status">{preference === 'page-off' ? 'Your saved choice allows analytics. Collection is off for this page.' :
         preference === 'allowed' ? 'Your saved choice allows analytics. Browser privacy signals can override it.' :
         preference === 'signal' ? 'Off because your browser requests privacy.' :
-        preference === 'unavailable' ? 'Off because your preference could not be stored.' : 'Off on this browser.'}</p>
-      <p>Help us count visits and use of editing tools. You can edit without sharing and change your choice here anytime.</p>
+        preference === 'unavailable' ? 'Off because your preference could not be stored.' :
+        preference === 'denied' ? 'Off on this browser.' : 'Google Analytics counts eligible page visits where prior consent is not required.'}</p>
+      <p>Accepting also allows optional site analytics on future visits. Rejecting stops both kinds of analytics.</p>
       <div><button type="button" disabled={preference === 'signal'} onClick={() => save(true)}>Accept analytics</button>
         <button type="button" onClick={() => save(false)}>{preference === 'allowed' || preference === 'page-off' ? 'Withdraw consent' : 'Reject analytics'}</button></div>
       <ClarityChoice />
