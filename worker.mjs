@@ -142,16 +142,21 @@ export default {
     return runPrivacyRetention(env, controller.scheduledTime);
   },
   async fetch(request, env) {
-    if (new URL(request.url).pathname === '/api/ga4-view') return ga4Frame(request, env);
-    if (new URL(request.url).pathname === '/api/clarity-permission' && request.method === 'HEAD') {
-      const allowed = env.SHIPSITE_ENVIRONMENT === 'production' &&
-        new URL(request.url).origin === 'https://dewatermarknow.com' &&
-        request.headers.get('DNT') !== '1' && request.headers.get('Sec-GPC') !== '1' &&
-        !/(?:^|;\s*)(?:__Host-)?(?:shipsite|fbs)_session(?:_hint)?=/.test(request.headers.get('Cookie') || '');
-      return new Response(null, { status: 204, headers: {
-        'Cache-Control': 'private, no-store',
-        ...(allowed ? { 'X-Clarity-Allowed': '1' } : {}),
-      } });
+    const clarityUrl = new URL(request.url);
+    if (clarityUrl.pathname === '/api/ga4-view') return ga4Frame(request, env);
+    if (clarityUrl.pathname === '/api/clarity-permission' && request.method === 'HEAD') {
+      const denied = /^(?:1|yes)$/i.test(request.headers.get('DNT') || '') || request.headers.get('Sec-GPC') === '1';
+      const privateSession = /(?:^|;\s*)(?:__Host-)?(?:shipsite|fbs)_session(?:_hint)?=/.test(request.headers.get('Cookie') || '');
+      const allowed = env.SHIPSITE_ENVIRONMENT === 'production' && clarityUrl.origin === 'https://dewatermarknow.com' &&
+        !clarityUrl.search && !denied && !privateSession;
+      const country = request.cf?.country;
+      const requiresConsent = new Set('AT BE BG BR CA CH CN CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT JP KR LI LT LU LV MT NL NO PL PT RO SE SI SK'.split(' '));
+      const defaultAllowed = /^[A-Z]{2}$/.test(country || '') && !['XX','ZZ'].includes(country) &&
+        !['1',true].includes(request.cf?.isEUCountry) && !requiresConsent.has(country);
+      return new Response(null,{status:204,headers:{
+        'Cache-Control':'private, no-store',
+        ...(allowed ? {'X-Clarity-Allowed':'1','X-Clarity-Region':defaultAllowed?'default':'consent'} : {})
+      }});
     }
     const canonicalUrl = canonicalHostRedirectFor(request.url, env);
     if (canonicalUrl) return new Response(null, { status: httpsRedirectStatus(request.method), headers: { Location: canonicalUrl, "Cache-Control": "public, max-age=3600" } });

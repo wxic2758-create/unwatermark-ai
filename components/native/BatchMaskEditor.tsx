@@ -74,7 +74,7 @@ export function BatchMaskEditor({ image, initial, onClose }: Props) {
     <dialog className="batch-mask" ref={dialog} aria-labelledby="mask-title" onCancel={() => onClose()}>
       <h2 id="mask-title">Refine this photo</h2>
       <p>Paint over missed strokes or erase extra green. Only the green area will change.</p>
-      <canvas width={w} height={h} style={{ maxWidth:48*w/h+'svh', marginInline:'auto' }} ref={canvas} aria-label="Watermark mask"
+      <canvas data-clarity-mask="true" width={w} height={h} style={{ maxWidth:48*w/h+'svh', marginInline:'auto' }} ref={canvas} aria-label="Watermark mask"
         onPointerDown={e => {
           if (!e.isPrimary || e.button!==0) return;
           last.current = null;

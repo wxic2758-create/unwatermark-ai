@@ -160,7 +160,7 @@ function Avatar({ user }: { user: AccountUser }) {
   return (
     <span aria-hidden="true" style={look.avatar}>
       {user.picture && !broken
-        ? <img src={user.picture} alt="" width={32} height={32} referrerPolicy="no-referrer" onError={() => setBroken(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        ? <img data-clarity-mask="true" src={user.picture} alt="" width={32} height={32} referrerPolicy="no-referrer" onError={() => setBroken(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         : displayName(user).charAt(0).toUpperCase()}
     </span>
   );
@@ -204,7 +204,7 @@ export function AccountAreaView({ account, layout = "menu", labels, planName, pr
   const shownPlan = planName?.(plan) ?? (plan === "free" ? "Free" : plan.charAt(0).toUpperCase() + plan.slice(1));
   const items = (
     <>
-      <p style={look.meta}>{user.email}<br />{billingModel === "credits" ? "Pay-as-you-go credits" : words.plan(shownPlan)}</p>
+      <p data-clarity-mask="true" style={look.meta}>{user.email}<br />{billingModel === "credits" ? "Pay-as-you-go credits" : words.plan(shownPlan)}</p>
       {billingModel === "credits"
         ? <a href={pricingHref} onClick={() => trackEvent("upgrade_click", { source: "account_menu" })} style={look.item}>{labels?.upgrade ?? "Get credit packs"}</a>
         : subscription
@@ -216,16 +216,16 @@ export function AccountAreaView({ account, layout = "menu", labels, planName, pr
   if (layout === "list") {
     return (
       <div ref={root} className={className} data-shipsite-account="signed-in" style={look.list}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}><Avatar user={user} /><span style={look.name}>{displayName(user)}</span></span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}><Avatar user={user} /><span data-clarity-mask="true" style={look.name}>{displayName(user)}</span></span>
         {items}
       </div>
     );
   }
   return (
     <div ref={root} className={className} data-shipsite-account="signed-in" style={look.area}>
-      <button type="button" aria-expanded={open} aria-controls={menuId} aria-label={`${words.account}: ${displayName(user)}`} onClick={() => setOpen((was) => !was)} style={look.trigger}>
+      <button type="button" aria-expanded={open} aria-controls={menuId} aria-label={words.account} onClick={() => setOpen((was) => !was)} style={look.trigger}>
         <Avatar user={user} />
-        <span style={look.name}>{displayName(user)}</span>
+        <span data-clarity-mask="true" style={look.name}>{displayName(user)}</span>
       </button>
       {open ? <div id={menuId} style={look.menu}>{items}</div> : null}
     </div>
