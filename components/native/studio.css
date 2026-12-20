@@ -256,9 +256,10 @@
   .repair-site .cover-message {left:auto;margin-inline:auto;}
   /* Move the crop without exposing the bare cover or moving the demonstration off the photo. */
   .repair-site .dune-plane {
-    --photo-height:max(100cqh,calc(100cqw * 1896 / 830));
+    --photo-height:max(100cqh,calc(100cqw * 1896 / 830),min(118cqh,270cqw));
+    --sample-offset:clamp(0px,calc(46cqh - 299px),104px);
     height:var(--photo-height);width:auto;left:0;
-    top:clamp(calc(100cqh - var(--photo-height)),calc(34cqh - var(--photo-height) * 734 / 1896),0px);
+    top:clamp(calc(100cqh - var(--photo-height)),calc(34cqh + var(--sample-offset) - var(--photo-height) * 734 / 1896),0px);
   }
   .repair-site .dune-scene::after {
     content:"";position:absolute;inset:0;pointer-events:none;
