@@ -109,6 +109,7 @@
 .repair-site .dropzone-upload-btn svg {width:1.4em;height:1.4em;stroke-width:1.5;}
 .repair-site .studio-dropzone:hover .dropzone-upload-btn {background:white;transform:translateY(-2px);}
 .repair-site .studio-dropzone:active .dropzone-upload-btn {transform:scale(.984);background:#e4e3df;}
+.repair-site .cover-batch-link {display:none;}
 .repair-site .cover-details,.repair-site .dropzone-error {
   font-size:clamp(15px,calc(.25 * var(--title)),25px);color:var(--quiet);letter-spacing:.004em;line-height:1.4;
   margin:.75em 0 0;
@@ -235,6 +236,72 @@
 }
 @media(max-aspect-ratio:1/1) and (max-height:720px) {
   .repair-site .cover-message {bottom:6%;}
+}
+@media (max-aspect-ratio:1/1) and (max-width:650px),
+  (aspect-ratio > 1/1) and (max-width:1024px) and (pointer:coarse) {
+  .repair-site .studio-cover {
+    display:flex;align-items:flex-end;height:auto;min-height:100vh;min-height:100dvh;
+    padding-block:calc(76px + env(safe-area-inset-top)) calc(clamp(20px,5dvh,42px) + env(safe-area-inset-bottom));
+  }
+  .repair-site .cover-message {position:relative;bottom:auto;}
+  .repair-site .dune-plane {mask-image:none;transform:none;}
+  .repair-site .dune-compare {z-index:1;}
+  .repair-site.is-wide:has(.is-landing) .site-header-inner {
+    padding-top:env(safe-area-inset-top);
+    padding-inline:max(5%,env(safe-area-inset-left)) max(5%,env(safe-area-inset-right));
+  }
+}
+@media (max-aspect-ratio:1/1) and (max-width:650px) {
+  .repair-site .studio-cover {padding-block-start:max(226px,46dvh,calc(185px + env(safe-area-inset-top)));}
+  .repair-site .cover-message {left:auto;margin-inline:auto;}
+  /* Move the crop without exposing the bare cover or moving the demonstration off the photo. */
+  .repair-site .dune-plane {
+    --photo-height:max(100cqh,calc(100cqw * 1896 / 830));
+    height:var(--photo-height);width:auto;left:0;
+    top:clamp(calc(100cqh - var(--photo-height)),calc(34cqh - var(--photo-height) * 734 / 1896),0px);
+  }
+  .repair-site .dune-scene::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(transparent 38%,#14141445 72%,#14141480);
+  }
+}
+@media (max-aspect-ratio:1/1) and (max-width:650px) and (max-height:590px) {
+  .repair-site .cover-message {--title:min(8.5vw,max(23px,5.3svh));}
+  .repair-site .cover-lede {margin-top:.6em;}
+  .repair-site .cover-action {margin-top:15px;}
+}
+@media (max-width:650px), (max-height:570px) and (pointer:coarse) {
+  .repair-site .cover-buttons {
+    display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:8px;max-width:425px;
+  }
+  .repair-site .cover-buttons .studio-dropzone {border-radius:13px;}
+  .repair-site .cover-buttons .dropzone-upload-btn,.repair-site .cover-batch-link {
+    min-width:0;min-height:56px;padding:8px;gap:6px;
+    font-size:clamp(14px,3.85vw,17px);line-height:1.2;text-align:center;
+  }
+  .repair-site .cover-buttons svg {flex:none;width:1.2em;height:1.2em;}
+  .repair-site .cover-batch-link {
+    display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:manipulation;
+    border:1px solid #f8f7f47a;border-radius:13px;background:#171713d9;color:var(--ivory);
+    font-weight:650;text-decoration:none;
+  }
+  .repair-site .cover-batch-link:hover {background:#30302b;}
+  .repair-site .cover-batch-link:focus-visible {outline:3px solid white;outline-offset:3px;}
+}
+@media (aspect-ratio > 1/1) and (max-width:1024px) and (max-height:570px) and (pointer:coarse) {
+  .repair-site .cover-buttons {max-width:min(425px,48vw);}
+  .repair-site .cover-buttons :is(.studio-dropzone,.dropzone-upload-btn) {width:100%;}
+}
+@media (aspect-ratio > 1/1) and (max-width:1024px) and (pointer:coarse) {
+  .repair-site .cover-message {left:auto;margin-inline-start:max(4.85%,env(safe-area-inset-left));}
+  .repair-site .dune-plane {
+    --photo-height:max(100cqh,calc(100cqw * 992 / 1585));
+    height:var(--photo-height);width:auto;left:auto;right:0;top:calc(100cqh - var(--photo-height));
+  }
+  .repair-site .dune-scene::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg,#141414e0,#14141445 67%,transparent);
+  }
 }
 
 /* Batch review follows the single-photo comparison. Its plate has a fixed aspect

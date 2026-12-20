@@ -752,7 +752,6 @@ export default function Editor({
     stateRef.current.selectedPixels = restoredPixels;
     stateRef.current.phase = prevSnap.canvas ? 'success' : 'ready';
 
-    clearStageNotice();
     setHoldingOriginal(false);
     setRepairedCanvas(prevSnap.canvas);
     setRepairCount(prevSnap.repairCount);
@@ -762,8 +761,9 @@ export default function Editor({
     setMaskRevision((r) => r + 1);
     setCompare(100);
     setPhase(prevSnap.canvas ? 'success' : 'ready');
-    say('Undid last step.');
-  }, [commitHistory, clearStageNotice, boxMode]);
+    say('');
+    showStageNotice('Undid last step.');
+  }, [commitHistory, showStageNotice, boxMode]);
 
   const handleRedo = useCallback(() => {
     const s = stateRef.current;
@@ -795,7 +795,6 @@ export default function Editor({
     stateRef.current.selectedPixels = restoredPixels;
     stateRef.current.phase = nextSnap.canvas ? 'success' : 'ready';
 
-    clearStageNotice();
     setHoldingOriginal(false);
     setRepairedCanvas(nextSnap.canvas);
     setRepairCount(nextSnap.repairCount);
@@ -805,8 +804,9 @@ export default function Editor({
     setMaskRevision((r) => r + 1);
     setCompare(100);
     setPhase(nextSnap.canvas ? 'success' : 'ready');
-    say('Redid step.');
-  }, [commitHistory, clearStageNotice, boxMode]);
+    say('');
+    showStageNotice('Redid step.');
+  }, [commitHistory, showStageNotice, boxMode]);
 
   // Keyboard shortcuts
   useEffect(() => {

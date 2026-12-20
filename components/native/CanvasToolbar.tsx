@@ -110,20 +110,20 @@ export function CanvasToolbar({
           >
             <StudioIcon name="split-square-horizontal" size={18}/><span>Split compare</span>
           </button>
-          {isSplitCompareOn && (
-            <input
-              data-compare=""
-              type="range"
-              min="0"
-              max="100"
-              value={compare}
-              disabled={isRunning}
-              aria-label="Before and after split position"
-              aria-valuetext={`${compare}% repaired view`}
-              className="compact-compare-slider"
-              onChange={(e) => setCompare(+e.target.value)}
-            />
-          )}
+          <input
+            data-compare=""
+            data-open={isSplitCompareOn}
+            type="range"
+            min="0"
+            max="100"
+            value={compare}
+            disabled={isRunning}
+            tabIndex={isSplitCompareOn ? 0 : -1}
+            aria-label="Before and after split position"
+            aria-valuetext={`${compare}% repaired view`}
+            className="compact-compare-slider"
+            onChange={(e) => setCompare(+e.target.value)}
+          />
           <button
             type="button"
             className={`tool-btn ${holdingOriginal ? 'is-active' : ''}`}

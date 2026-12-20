@@ -982,17 +982,14 @@ export function EditorCanvas({
           {(holdingOriginal || compare < 100) && <span className="stage-badge stage-badge-right">Original</span>}
         </div>
       )}
-      {stageNotice && !locked && (
-        <div
-          className="editor-stage-toast"
-          role="status"
-          aria-live="polite"
-          data-stage-notice=""
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          {stageNotice}
-        </div>
-      )}
+      <div
+        className={stageNotice && !locked ? 'editor-stage-toast' : 'sr-only'}
+        role="status"
+        data-stage-notice={stageNotice && !locked ? '' : undefined}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        {!locked && stageNotice}
+      </div>
 
       <canvas ref={loupeRef} className="touch-loupe" width={208} height={208} hidden aria-hidden="true" />
       {showBrushRing && (

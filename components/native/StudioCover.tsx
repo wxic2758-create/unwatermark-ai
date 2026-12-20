@@ -36,20 +36,25 @@ export function StudioCover({ children, title, description, drag, loading, error
           <h1>{heading}{ending && <> <span>from {ending}</span></>}</h1>
           <p className="cover-lede">{description}</p>
           <div className="cover-action">
-            <label className="studio-dropzone" htmlFor="dewatermarknow-photo-input"
-              role="button" tabIndex={0} aria-busy={pending === 'picker' || (loading && !pending)} aria-describedby="photo-hint"
-              onKeyDown={event => {
-                if (event.key === ' ' || event.key === 'Enter') {
-                  event.preventDefault();
-                  if (!event.repeat) onChoose();
-                }
-              }}>
-              <span className="dropzone-upload-btn">
-                <StudioIcon name="upload" size={40} />
-                <span className="photo-prompt">{drag ? 'Drop to open' : 'Choose a photo'}</span>
-                <span className="photo-pending">Opening photo…</span>
-              </span>
-            </label>
+            <div className="cover-buttons">
+              <label className="studio-dropzone" htmlFor="dewatermarknow-photo-input"
+                role="button" tabIndex={0} aria-busy={pending === 'picker' || (loading && !pending)} aria-describedby="photo-hint"
+                onKeyDown={event => {
+                  if (event.key === ' ' || event.key === 'Enter') {
+                    event.preventDefault();
+                    if (!event.repeat) onChoose();
+                  }
+                }}>
+                <span className="dropzone-upload-btn">
+                  <StudioIcon name="upload" size={40} />
+                  <span className="photo-prompt">{drag ? 'Drop to open' : 'Choose a photo'}</span>
+                  <span className="photo-pending">Opening photo…</span>
+                </span>
+              </label>
+              <a className="cover-batch-link" href="/batch/">
+                <StudioIcon name="image-plus" size={21} />Batch photos
+              </a>
+            </div>
             <p className="cover-details" id="photo-hint">
               <span>Drop a photo anywhere or paste</span>
               <span>JPEG, PNG or WebP</span>

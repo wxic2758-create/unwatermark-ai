@@ -110,17 +110,11 @@ body:has(.is-workspace-active, [data-drag-active], .batch-active-body, dialog[op
   .analytics-choices { gap: 8px; margin-top: 11px; }
   .analytics-invite button { min-height: 48px; }
 }
-/* In portrait the picker spans the bottom of the cover. Keep it accessible
-   without requiring a privacy choice, including on a short phone. */
-@media (max-aspect-ratio: 1/1) {
-  body:has(.studio-cover) .analytics-invite {
-    top: max(76px, env(safe-area-inset-top) + 12px);
-    bottom: auto;
-    max-height: calc(100dvh - max(76px, env(safe-area-inset-top) + 12px) - var(--edge-y));
-  }
-}
 @media (aspect-ratio > 1/1) and (max-width: 900px) {
   body:has(.studio-cover) .analytics-invite { width: min(45vw, 372px); }
+}
+@media (aspect-ratio > 1/1) and (max-width: 1024px) and (max-height: 570px) and (pointer: coarse) {
+  body:has(.studio-cover) .analytics-invite { width: min(42vw, 372px); }
 }
 @media (max-width: 370px), (max-height: 500px) {
   .analytics-invite { padding: 9px 12px; font-size: 14px; border-radius: 13px; }
@@ -130,29 +124,39 @@ body:has(.is-workspace-active, [data-drag-active], .batch-active-body, dialog[op
   .analytics-invite button { min-height: 44px; }
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 650px) {
-  body:has(.studio-cover) .analytics-invite {
-    top: max(70px, env(safe-area-inset-top) + 8px);
-    max-width: 90vw;
-    padding-block: 9px;
-  }
   .analytics-invite p { margin-top: 4px; line-height: 19px; }
   .analytics-choices { margin-top: 8px; }
   .analytics-invite button { min-height: 46px; }
-}
-/* The walker starts at 38.713% of the cover height minus 244/830 of its
-   width. If a top card would cross that point, use the space beside SAMPLE. */
-@media (max-aspect-ratio: 1/1) and (max-width: 650px) and (max-height: max(810px, 547px + 76vw)) {
   body:has(.studio-cover) .analytics-invite {
-    --gap: 8px;
-    top: max(74px, 38svh - 42px);
-    width: calc(57% - var(--edge-x) - 8px);
-    padding: 9px 8px;
+    width: min(425px, 88%);
+    padding: 14px 16px;
+    border-radius: 14px;
+    font-size: 14px;
   }
+  body:has(.studio-cover) .analytics-invite strong { font-size: 17px; line-height: 21px; }
+  body:has(.studio-cover) .analytics-invite p span:first-child { display: none; }
+  body:has(.studio-cover) .analytics-invite p span + span { display: inline; }
+  body:has(.studio-cover) .analytics-choices { margin-top: 10px; }
 }
 @media (max-aspect-ratio: 1/1) and (min-width: 651px) {
   body:has(.studio-cover) .analytics-invite {
     top: max(76px, 38.72svh - 19.7vw + 12px);
+    bottom: auto;
     width: min(408px, 57% - var(--edge-x) - 8px);
+    max-height: calc(100dvh - max(76px, env(safe-area-inset-top) + 12px) - var(--edge-y));
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 650px),
+  (aspect-ratio > 1/1) and (max-width: 1024px) and (max-height: 570px) and (pointer: coarse) {
+  body:has(.studio-cover) .analytics-invite {
+    --phone-invite-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    --phone-invite-left: max(12px, env(safe-area-inset-left, 0px));
+    --phone-invite-right: max(12px, env(safe-area-inset-right, 0px));
+    --analytics-arrival: privacy-rise 320ms cubic-bezier(.22, 1, .36, 1);
+    inset: auto var(--phone-invite-right) var(--phone-invite-bottom) var(--phone-invite-left);
+    max-width: calc(100% - var(--phone-invite-left) - var(--phone-invite-right));
+    max-height: calc(100dvh - var(--phone-invite-bottom) - env(safe-area-inset-top, 0px) - 12px);
+    margin-inline: auto;
   }
 }
 @container (max-width: 308px) {
@@ -169,9 +173,13 @@ body:has(.is-workspace-active, [data-drag-active], .batch-active-body, dialog[op
   .analytics-invite strong { font-size: 14px; letter-spacing: -.045em; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .analytics-invite { animation: privacy-arrive 220ms ease-out; }
+  .analytics-invite { animation: var(--analytics-arrival, privacy-arrive 220ms ease-out); }
   .analytics-invite button { transition: background-color 140ms ease, border-color 140ms ease; }
   @keyframes privacy-arrive {
     from { opacity: 0; transform: translateY(3px); }
+  }
+  @keyframes privacy-rise {
+    from { transform: translateY(calc(100% + var(--phone-invite-bottom))); }
+    to { transform: translateY(0); }
   }
 }
