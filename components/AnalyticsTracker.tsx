@@ -1,6 +1,6 @@
 'use client';
 
-import { ClarityVisit, ClarityChoice } from './OptionalClarity';
+import { ClarityVisit } from './OptionalClarity';
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { analyticsPreference, analyticsStatusChange, chooseAnalytics, invalidateAnalytics, trackEvent } from '../lib/analytics';
@@ -97,10 +97,8 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
 
   function choose(allow: boolean) {
     chooseAnalytics(allow);
-    if (!allow) {
-      try { localStorage.removeItem('clarity.optional.v1'); } catch { /* Privacy settings may block storage. */ }
-      window.dispatchEvent(new Event('clarity-preference'));
-    }
+    try { localStorage.setItem('dwn.replay.v2', allow ? 'grant' : 'deny'); } catch { /* Storage may be disabled. */ }
+    window.dispatchEvent(new Event('de-replay-choice'));
     const next = analyticsPreference();
     setPreference(next);
     window.dispatchEvent(new Event(analyticsStatusChange));
@@ -199,10 +197,9 @@ export function AnalyticsPreferences() {
         preference === 'signal' ? 'Off because your browser requests privacy.' :
         preference === 'unavailable' ? 'Off because your preference could not be stored.' :
         preference === 'denied' ? 'Off on this browser.' : 'Google Analytics counts eligible page visits where prior consent is not required.'}</p>
-      <p>Accepting also allows optional site analytics on future visits. Rejecting stops both kinds of analytics.</p>
+      <p>Accepting enables optional site analytics and Clarity. Rejecting stops both. In eligible regions, Clarity can record masked interactions without analytics cookies before you choose.</p>
       <div><button type="button" disabled={preference === 'signal'} onClick={() => save(true)}>Accept analytics</button>
         <button type="button" onClick={() => save(false)}>{preference === 'allowed' || preference === 'page-off' ? 'Withdraw consent' : 'Reject analytics'}</button></div>
-      <ClarityChoice />
       <a href="/privacy/#cookies" target="_blank" rel="noopener noreferrer">Privacy policy (opens in a new tab)</a>
     </section>}
   </div>;

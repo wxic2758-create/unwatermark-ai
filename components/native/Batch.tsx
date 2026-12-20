@@ -530,7 +530,7 @@ export default function Batch({ title, initialFiles, onImport }: {
               </button>
             </div>
             <div className="studio-topbar-center" aria-label="Photo details">
-              {current ? <><span className="batch-file">{current.file.name}</span>
+              {current ? <><span className="batch-file" data-clarity-mask="true">{current.file.name}</span>
               <span className="studio-dims-chip">{current.naturalWidth} × {current.naturalHeight} px</span></> : <span className="studio-dims-chip">Batch editor</span>}
             </div>
             <div className="studio-topbar-right"><span className="studio-dims-chip">On this device</span></div>
@@ -608,15 +608,15 @@ export default function Batch({ title, initialFiles, onImport }: {
                 <ol ref={queue} aria-label="Batch photos">
                   {shots.map((s,i) => (
                     <li key={s.id}>
-                      <button type="button" disabled={busy} aria-current={index === i ? 'true' : undefined} title={s.file.name}
+                      <button type="button" disabled={busy} aria-current={index === i ? 'true' : undefined} data-clarity-mask="true" title={s.file.name}
                         aria-pressed={selection?.has(s.id)}
-                        aria-label={`Photo ${i+1}, ${s.file.name}, ${s.repair ? 'ready' : s.review ? 'review' : s.error ? 'failed' : 'pending'}`}
+                        aria-label={`Photo ${i+1}, ${s.repair ? 'ready' : s.review ? 'review' : s.error ? 'failed' : 'pending'}`}
                         data-status={running === i ? 'working' : s.repair ? 'ready' : s.review ? 'review' : s.error ? 'failed' : 'pending'}
                         onClick={() => switchPhoto(i)}>
                         {selection && <em>{selection.has(s.id) && <StudioIcon name="check" size={14}/>}</em>}
                         <b>{i + 1}</b>
-                        <img src={s.repair?.thumbnail ?? s.thumbnail} width={50} height={40} alt=""/>
-                        <span>{s.file.name}</span>
+                        <img data-clarity-mask="true" src={s.repair?.thumbnail ?? s.thumbnail} width={50} height={40} alt=""/>
+                        <span data-clarity-mask="true">{s.file.name}</span>
                         {running === i ? <i>…</i> : s.repair ? <StudioIcon name="check" size={17}/> : s.review ? <i>?</i> : s.error ? <i>!</i> : null}
                       </button>
                     </li>
