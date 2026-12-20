@@ -26,3 +26,11 @@ test('privacy headers and authenticated sessions override local preferences', as
   await check({ Cookie: 'other=yes; shipsite_session=demo' }, false);
   await check({ Cookie: 'shipsite_session_hint=1' }, false);
 });
+
+test('only eligible regions permit a cookieless first visit by default', async () => {
+  for (const [country, expected] of [['US','default'],['DE','consent'],['GB','consent'],['CH','consent'],[undefined,'consent']]) {
+    const request = Object.assign(new Request(url,{method:'HEAD'}),{cf:{country}});
+    const response = await worker.fetch(request,{SHIPSITE_ENVIRONMENT:'production'});
+    assert.equal(response.headers.get('X-Clarity-Region'),expected);
+  }
+});

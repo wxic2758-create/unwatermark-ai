@@ -53,7 +53,7 @@
     started = enabled = true;
     const queue = function () { (queue.q ||= []).push(arguments); };
     window.clarity = queue;
-    if (decision() === 'grant') consent('granted');
+    consent(decision() === 'grant' ? 'granted' : 'denied');
     const tag = document.createElement('script');
     tag.async = true;
     tag.referrerPolicy = 'no-referrer';
