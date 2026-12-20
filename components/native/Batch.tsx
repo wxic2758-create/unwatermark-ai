@@ -569,10 +569,10 @@ export default function Batch({ title, initialFiles, onImport }: {
                   <p>Choose photos you have permission to edit. They stay on this device.</p>
                   <ol>
                     <li><StudioIcon name="square-dashed"/>Mark the watermark on the first photo.</li>
-                    <li><StudioIcon name="split-square-horizontal"/>Check the full photo. Repair again or confirm to process the rest.</li>
-                    <li><StudioIcon name="download"/>Download all successful repairs in a ZIP.</li>
+                    <li><StudioIcon name="split-square-horizontal"/>Check the first repair. Adjust it or confirm to process the rest.</li>
+                    <li><StudioIcon name="download"/>Download all successful repairs in one ZIP.</li>
                   </ol>
-                  <div><strong>Photos · 0</strong><p>Add photos with the mark in a similar position. You can adjust or remove photos here.</p></div>
+                  <div><strong>Photos · 0</strong><p>Batch photos with the mark in the same spot. Adjust shifted marks one photo at a time.</p></div>
                 </div>
               ) : <>
               <p className="studio-feedback batch-status-line" role="status" id="batch-summary">
