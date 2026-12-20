@@ -216,7 +216,7 @@ export default function Batch({ title, initialFiles, onImport }: {
     // A new selection can only start a one-photo repair. The previous
     // sample's confirmation debounce no longer applies.
     setGuard(false);
-    hint('');
+    hint(history === 'undo' ? 'Undid last selection.' : history === 'redo' ? 'Redid selection.' : '');
     const past = history === 'undo' ? current.past.slice(0, -1) : [...current.past, current.box].slice(-30);
     const future = history === 'redo' ? current.future.slice(0, -1) : history === 'undo' ? [...current.future, current.box] : [];
     setShots(shots.map((item, i) => i === index ? { ...item, box, repair: null, error: undefined, review: undefined,

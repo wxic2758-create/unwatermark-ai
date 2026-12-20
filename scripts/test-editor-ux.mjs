@@ -41,8 +41,8 @@ async function staticResponse(route,url) {
 let browser;
 try{
  browser=await chromium.launch({headless:true,proxy:{server:'http://127.0.0.1:1'}});
- async function fixture({signedIn=true,credits=3,viewport={width:1440,height:900},failure='none',openSample=true,optIn=true,externalEnabled=false,fixtureOrigin=origin,privacy,analyticsFault,pollGate,statusGate,authGate,storage}={}){
-  const ctx=await browser.newContext({viewport,serviceWorkers:'block'});
+ async function fixture({signedIn=true,credits=3,viewport={width:1440,height:900},hasTouch=false,failure='none',openSample=true,optIn=true,externalEnabled=false,fixtureOrigin=origin,privacy,analyticsFault,pollGate,statusGate,authGate,storage}={}){
+  const ctx=await browser.newContext({viewport,hasTouch,serviceWorkers:'block'});
   if(privacy)await ctx.addInitScript(mode=>{
     if(mode==='gpc')Object.defineProperty(navigator,'globalPrivacyControl',{get:()=>true});
     if(mode==='dnt')Object.defineProperty(navigator,'doNotTrack',{get:()=>'1'});
@@ -332,6 +332,12 @@ try{
      assert.equal(await batch.locator('[data-status=ready]').count(),1);
      assert.equal(await batch.getByRole('button',{name:'Split compare'}).getAttribute('aria-pressed'),'true');
      assert.equal(await batch.locator('[data-compare]').inputValue(),'50');
+     const toggle=batch.getByRole('button',{name:'Split compare'});
+     const initial=await toggle.boundingBox();
+     await toggle.click();
+     assert.deepEqual(await toggle.boundingBox(),initial);
+     await f.page.mouse.click(initial.x+initial.width/2,initial.y+initial.height/2);
+     assert.equal(await toggle.getAttribute('aria-pressed'),'true');
      const download=async (expected,retry=false)=>{
        const [file]=await Promise.all([f.page.waitForEvent('download'),
          retry ? zip.dispatchEvent('click',{detail:2}) : zip.click()]);
@@ -896,7 +902,7 @@ try{
    }finally{await ctx.close();}
  });
  await check('Mobile editing tools jump, result download and account header fit',async()=>{
-   const f=await fixture({viewport:{width:390,height:844}});const {page,ctx}=f;
+   const f=await fixture({viewport:{width:390,height:844},hasTouch:true});const {page,ctx}=f;
    try{
     const jump=page.locator('.studio-mobile-actions button').first();
     await jump.waitFor();
@@ -923,6 +929,17 @@ try{
     assert.ok(dlbox.y>=0&&dlbox.y+dlbox.height<=844,'Result download button not visible after completion');
     const canvas=await page.locator('canvas[data-selection-canvas]').boundingBox();
     assert.ok(canvas.y>=-20&&canvas.y<844,'Result canvas not visible after completion');
+    const toggle=page.getByRole('button',{name:'Split compare'});
+    const undo=page.getByRole('button',{name:'Undo',exact:true});
+    const geometry=()=>Promise.all([toggle.boundingBox(),undo.boundingBox(),page.locator('.editor-canvas-frame').boundingBox()]);
+    const initial=await geometry();
+    const {x,y,width,height}=initial[0];
+    const tap=()=>page.touchscreen.tap(x+width/2,y+height/2);
+    await tap();
+    assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await geometry(),initial);
+    await tap();
+    assert.equal(await toggle.getAttribute('aria-pressed'),'false');
     await page.screenshot({path:join(output,'mobile-result.png')});
     const [download]=await Promise.all([page.waitForEvent('download'),dl.click()]);
     assert.match(download.suggestedFilename(),/dewatermarknow-repaired/);

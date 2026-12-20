@@ -41,6 +41,7 @@
   border-radius:0;box-shadow:none;background-color:white;
   background-image:conic-gradient(#eee 25%,transparent 0 50%,#eee 0 75%,transparent 0);background-size:18px 18px;
 }
+.repair-site .split-handle {color:var(--carbon);}
 .repair-site .studio-canvas-bar .tool-group {background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;padding:0;}
 .repair-site .studio-canvas-bar :is(.tool-btn,.zoom-readout) {color:var(--text);font-weight:500;font-size:14px;}
 .repair-site .studio-canvas-bar .tool-btn {min-height:44px;min-width:44px;pointer-events:auto;gap:7px;}
@@ -48,6 +49,7 @@
 .repair-site .studio-canvas-bar .tool-btn:hover:not(:disabled) {background:#343434;color:white;}
 .repair-site .studio-canvas-bar .tool-btn.is-active {color:var(--carbon);background:var(--ivory);}
 .repair-site .studio-canvas-bar .zoom-toggle {display:none;}
+.repair-site .compact-compare-slider[data-open=false]:not(:focus) {visibility:hidden;}
 .repair-site .studio-workspace input[type=range] {accent-color:var(--ivory);}
 .repair-site .photo-finish-bar {
   display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 12px;
@@ -144,7 +146,14 @@
   .repair-site .zoom-toggle+.zoom-group[data-open=false],.repair-site .compare-inline-group .tool-btn:first-child span {display:none;}
   .repair-site .zoom-toggle+.zoom-group[data-open=true] {order:4;justify-content:center;width:100%;}
   .repair-site .studio-canvas-bar .compare-inline-group {order:0;width:auto;}
-  .repair-site .compare-inline-group:has(input) {flex:1 0 100%;order:3;}
+  .repair-site .compact-compare-slider {
+    position:absolute;top:100%;left:50%;transform:translateX(-50%);
+    width:min(12rem,80%);height:40px;margin:0;padding:0 12px;
+    border-radius:8px;background:var(--surface);pointer-events:auto;
+  }
+  .repair-site .compact-compare-slider:not(:focus) {
+    width:1px;height:1px;padding:0;clip-path:inset(50%);pointer-events:none;
+  }
   .repair-site .studio-topbar .studio-ghost-btn {font-size:13px;gap:5px;padding-inline:6px;}
   .repair-site .studio-topbar .studio-ghost-btn:first-child {margin-left:-6px;}
   .repair-site .studio-topbar-left {gap:4px;}
