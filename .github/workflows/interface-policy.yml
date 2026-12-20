@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           python3 -I - <<'PY'
-          import json, os, re, sys, base64
+          import json, os, re, base64
           from urllib.request import Request, urlopen
 
           def api(path, body=None):
@@ -69,24 +69,25 @@ jobs:
           with open(os.environ['GITHUB_EVENT_PATH']) as f:
               pr = json.load(f)['pull_request']
           head = sha(pr['head']['sha'])
-          base = sha(pr['base']['sha'])
           def report(state, note):
               api('/statuses/' + head, {'state':state, 'context':'DWM / protected interface', 'description':note,
                                       'target_url': os.environ['GITHUB_SERVER_URL'] + '/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/' + os.environ['GITHUB_RUN_ID']})
-          report('pending','Comparing against protected main')
           try:
+              report('pending','Comparing against protected main')
+              base = sha(pr['base']['sha'])
               if pr['base']['ref'] != 'main' or base != api('/git/ref/heads/main')['object']['sha']:
                   raise ValueError('Update the branch against main')
               disallowed = list(blocked(files(base), files(head)))
               latest = api('/pulls/' + str(int(pr['number'])))
               if latest['head']['sha'] != head or latest['base']['sha'] != base or latest['state'] != 'open':
                   raise ValueError('Pull request changed during validation')
+              if disallowed:
+                  print('Protected paths:', json.dumps(disallowed[:20], ensure_ascii=True))
+                  # The required commit status blocks merging while the policy run completes normally.
+                  report('failure','Protected changes require a separate owner review')
+              else:
+                  report('success','Only permitted documentation or sitemap hints changed')
           except Exception:
               report('error','Unable to verify the full change')
               raise
-          if disallowed:
-              print('Protected paths:', json.dumps(disallowed[:20], ensure_ascii=True))
-              report('failure','Protected changes require a separate owner review')
-              sys.exit(1)
-          report('success','Only permitted documentation or sitemap hints changed')
           PY
