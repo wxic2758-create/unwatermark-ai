@@ -22,14 +22,17 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const resolved = resolveRoute("/" + (path?.join("/") ?? ""));
   const route = resolved?.route;
   const content = route ? await loadPageContent(route.contentKey, route) : null;
+  const isIndexable = route?.index !== false;
   return {
     // The same chain PageRenderer uses for pageTitle/pageDescription.
     title: content?.title || route?.title || content?.h1 || siteConfig.title,
     description: (content?.description || route?.description || content?.heroText || content?.h1 || siteConfig.description || "").slice(0, 300),
     // Next metadata is the single source of robots directives.
     robots: isPreviewDeployment()
-      ? { index: false, follow: false }
-      : { index: route?.index ?? true, follow: true },
+      ? "noindex, nofollow"
+      : isIndexable
+        ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+        : "noindex, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
   };
 }
 

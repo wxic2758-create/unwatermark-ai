@@ -113,6 +113,11 @@
 .repair-site .studio-sidebar .ai-tier-option:is(.is-selected,:hover) {background:#383838;color:white;border-color:var(--ivory);box-shadow:none;}
 .repair-site .studio-sidebar :is(.ai-tier-cost,.ai-tier-desc,.ai-tier-top,.ai-rights-label,.ai-privacy-note,.ai-privacy-note a,.ai-stage-step,.studio-ai-rights-hint,.quiet,.ai-signin-box p,.hd-upscale-hint) {background:none;color:var(--text-muted);}
 .repair-site .studio-workspace :is(a.studio-credits-cta,a.ai-signin-link,.studio-recovery-actions .ai-cta) {background:var(--ivory);color:var(--carbon);border-radius:7px;}
+.repair-site .ai-quick-packs {display:grid;gap:7px;margin:8px 0;}
+.repair-site .ai-quick-pack-primary {width:100%;justify-content:center;text-align:center;min-height:40px;padding:8px 12px;font-size:13px;font-weight:650;text-decoration:none;}
+.repair-site .ai-quick-packs-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.repair-site .ai-quick-pack-secondary {display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:#333;color:var(--ivory);font-size:12px;font-weight:600;text-decoration:none;text-align:center;}
+.repair-site .ai-quick-pack-secondary:hover {background:#404040;border-color:var(--ivory);}
 .repair-site .studio-workspace .studio-topbar a.studio-credits-cta {color:var(--text);background:none;}
 .repair-site .studio-sample-credit {text-align:center;color:var(--text-muted);font-size:12px;margin:10px 0 0;}
 .repair-site .studio-shell.is-workspace-active + .studio-journal .last-frame {display:none;}

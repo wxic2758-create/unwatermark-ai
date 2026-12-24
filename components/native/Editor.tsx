@@ -2173,15 +2173,49 @@ export default function Editor({
                           Needs {formatCredits(insufficientNotice?.required ?? selectedTierCost)}; you
                           have {formatCredits(insufficientNotice?.balance ?? aiBalance)} left.
                         </p>
+                        <div className="ai-quick-packs" role="group" aria-label="One-time credit packs">
+                          <a
+                            href="/pricing/?autocheckout=value"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ai-signin-link ai-quick-pack-primary"
+                            data-product="value"
+                            onClick={() => trackEvent('upgrade_click', { source: 'low_credits_banner' })}
+                          >
+                            Get Value Pack — 150 credits ($9.99) →
+                          </a>
+                          <div className="ai-quick-packs-row">
+                            <a
+                              href="/pricing/?autocheckout=starter"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ai-quick-pack-secondary"
+                              data-product="starter"
+                              onClick={() => trackEvent('upgrade_click', { source: 'low_credits_banner' })}
+                            >
+                              Starter 50 ($4.99)
+                            </a>
+                            <a
+                              href="/pricing/?autocheckout=pro"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ai-quick-pack-secondary"
+                              data-product="pro"
+                              onClick={() => trackEvent('upgrade_click', { source: 'low_credits_banner' })}
+                            >
+                              Pro 500 ($24.99)
+                            </a>
+                          </div>
+                        </div>
                         <div className="studio-inline-actions">
                           <a
                             href="/pricing/"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="ai-signin-link"
+                            className="quiet"
                             onClick={() => trackEvent('upgrade_click', { source: 'low_credits_banner' })}
                           >
-                            Get credit packs
+                            Compare all packs
                           </a>
                           {aiTier === 'pro_hd' && aiBalance >= standardCost && (
                             <button

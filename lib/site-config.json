@@ -104,7 +104,58 @@
       "copyContractRef": "copy:289997845f12f9b838cbe388261f3c953c6f30dcfaf076361719fd62f226006f",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-11"
+      "lastModified": "2026-12-24"
+    },
+    {
+      "path": "/guides/",
+      "contentKey": "guides",
+      "title": "Watermark Removal & Photo Repair Guides | DeWatermarkNow",
+      "description": "Quantitative guides comparing free in-browser manual repair vs. cloud AI removal, HD upscaling, and e-commerce product photo cleanup workflows.",
+      "index": true,
+      "canonical": "/guides/",
+      "navLabel": "Guides",
+      "role": "guide",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/guides/",
+      "coverageMode": "direct_screen",
+      "publicExposure": true,
+      "lastModified": "2026-12-24"
+    },
+    {
+      "path": "/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/",
+      "contentKey": "guide-manual-vs-cloud-ai",
+      "title": "Browser Manual Repair vs. Cloud AI Watermark Removal (2026 Comparison) | DeWatermarkNow",
+      "description": "Quantitative comparison of 0-credit browser manual repair vs. Cloud AI Standard (1 credit) and Pro HD (3 credits): texture fidelity, resolution, turnaround time, and privacy.",
+      "index": true,
+      "canonical": "/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/",
+      "navLabel": "Manual vs. Cloud AI",
+      "role": "guide",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/guides/article",
+      "coverageMode": "inherited_template",
+      "publicExposure": true,
+      "lastModified": "2026-12-24"
+    },
+    {
+      "path": "/guides/clean-up-product-photos-and-upscale-for-ecommerce/",
+      "contentKey": "guide-ecommerce-product-photos",
+      "title": "Clean Up Product Photos & Upscale for E-Commerce Marketplaces | DeWatermarkNow",
+      "description": "Step-by-step e-commerce image workflow: remove corner marks from white and lifestyle product photos, hit 1600–2048 px marketplace zoom specs, and batch export in one ZIP.",
+      "index": true,
+      "canonical": "/guides/clean-up-product-photos-and-upscale-for-ecommerce/",
+      "navLabel": "E-Commerce Photo Guide",
+      "role": "guide",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/guides/article",
+      "coverageMode": "inherited_template",
+      "publicExposure": true,
+      "lastModified": "2026-12-24"
     },
     {
       "path": "/about/",
@@ -255,6 +306,10 @@
     {
       "label": "Batch review",
       "href": "/batch/"
+    },
+    {
+      "label": "Guides",
+      "href": "/guides/"
     },
     {
       "label": "Pricing",
@@ -892,6 +947,14 @@
           "href": "/"
         },
         {
+          "label": "Batch review",
+          "href": "/batch/"
+        },
+        {
+          "label": "Guides",
+          "href": "/guides/"
+        },
+        {
           "label": "Pricing",
           "href": "/pricing/"
         }
@@ -924,6 +987,19 @@
         {
           "label": "Refunds",
           "href": "/refunds/"
+        }
+      ]
+    },
+    {
+      "title": "Companion Image Tools",
+      "links": [
+        {
+          "label": "WatermarkRemoverNow",
+          "href": "https://watermarkremovernow.com/"
+        },
+        {
+          "label": "CompressBox",
+          "href": "https://compressbox.app/"
         }
       ]
     }

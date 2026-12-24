@@ -1,0 +1,193 @@
+{
+  "title": "Watermark Removal & Photo Repair Guides | DeWatermarkNow",
+  "description": "Quantitative guides comparing free in-browser manual repair vs. cloud AI removal, HD upscaling, and e-commerce product photo cleanup workflows.",
+  "h1": "Photo repair & watermark removal guides",
+  "heroText": "Practical, quantitative workflows for choosing between 0-credit browser repair, Cloud AI Standard, Pro HD, and local batch processing on photos you have permission to edit.",
+  "ctas": [
+    {
+      "label": "Open Free Manual Editor",
+      "href": "/",
+      "primary": true
+    },
+    {
+      "label": "Compare Credit Packs",
+      "href": "/pricing/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "featured-guides",
+      "title": "In-depth practical guides",
+      "body": "Each guide includes benchmark tables, exact credit costs, pixel resolution limits, and step-by-step inspection checklists.",
+      "items": [
+        {
+          "title": "Browser Manual Repair vs. Cloud AI Watermark Removal",
+          "body": "Compare 0-credit on-device brush and rectangle repair against Standard Cloud AI (1 credit) and Pro HD with 2× crisp upscale (3 credits) across texture fidelity, turnaround time, resolution, and privacy. [Read the full comparison](/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/)."
+        },
+        {
+          "title": "Clean Up Product Photos and Upscale for E-Commerce",
+          "body": "Remove supplier stamps and draft corner marks on white-background and lifestyle shots, meet Amazon, Shopify, and Etsy pixel minimums (1600–2048 px), and run batch QA with ZIP export. [Read the e-commerce workflow](/guides/clean-up-product-photos-and-upscale-for-ecommerce/)."
+        }
+      ]
+    },
+    {
+      "id": "quick-mode-selector",
+      "title": "Quick mode selector at a glance",
+      "body": "Pick the lowest-cost mode that preserves the background texture and target pixel dimensions your deliverable requires.",
+      "table": {
+        "caption": "DeWatermarkNow mode comparison by cost, privacy, output resolution, and turnaround",
+        "columns": [
+          "Mode",
+          "Cost",
+          "Upload required?",
+          "Output resolution",
+          "Typical time",
+          "Best fit"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Local Manual Mode",
+              "0 credits (Free)",
+              "No — 100% in browser",
+              "Exact original dimensions",
+              "< 1–3 s",
+              "Date stamps, corner logos, clean backdrops, private files"
+            ]
+          },
+          {
+            "cells": [
+              "Local Batch Review",
+              "0 credits (Free)",
+              "No — 100% in browser",
+              "Exact original dimensions (ZIP)",
+              "~1–2 s / photo",
+              "Catalog series with a repeated corner mark position"
+            ]
+          },
+          {
+            "cells": [
+              "Cloud AI Standard",
+              "1 credit ($0.05–$0.10)",
+              "Yes (24h expiry)",
+              "Up to 1024 px long edge",
+              "5–12 s",
+              "Web/social photos with diagonal text or mixed overlays"
+            ]
+          },
+          {
+            "cells": [
+              "Cloud AI Pro HD",
+              "3 credits ($0.15–$0.30)",
+              "Yes (24h expiry)",
+              "Up to 2048 px + 2× HD upscale",
+              "15–30 s",
+              "Dense overlays over skin, fabric, foliage, or HD listings"
+            ]
+          },
+          {
+            "cells": [
+              "HD Upscale",
+              "1 credit ($0.05–$0.10)",
+              "Yes (24h expiry)",
+              "Crisp AI super-resolution",
+              "6–14 s",
+              "Enlarging clean photos to hit 1600–2048 px store specs"
+            ]
+          }
+        ],
+        "lastCheckedAt": "2026-12-24"
+      }
+    }
+  ],
+  "faq": [
+    {
+      "question": "Which DeWatermarkNow mode should I try first on a photo?",
+      "answer": "Start with free Local Manual Mode whenever the mark sits over a solid backdrop, sky, wall, or small edge area. It uses 0 credits, keeps 100% of your original pixel dimensions, and never uploads the photo. Switch to Cloud AI Standard (1 credit) or Pro HD (3 credits) when translucent text spans complex textures."
+    },
+    {
+      "question": "Do I need a subscription to follow these guides?",
+      "answer": "No. Local Manual Mode and Local Batch Review are free with no account required. Cloud AI uses one-time credit packs starting at $4.99 for 50 credits (plus 3 free AI credits on first Google sign-in for eligible accounts), with no subscriptions and no auto-renewal."
+    },
+    {
+      "question": "Can I combine Cloud AI removal with free manual touch-ups?",
+      "answer": "Yes. After running Cloud AI Standard or Pro HD in the editor, you can switch directly to the Manual tab to clean any leftover specks at 0 additional credits before downloading PNG, JPEG, or WebP."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "name": "Watermark Removal & Photo Repair Guides",
+        "url": "https://dewatermarknow.com/guides/",
+        "description": "Quantitative guides comparing free in-browser manual repair vs. cloud AI removal, HD upscaling, and e-commerce product photo cleanup workflows.",
+        "datePublished": "2026-12-24",
+        "dateModified": "2026-12-24",
+        "mainEntity": {
+          "@type": "ItemList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Browser Manual Repair vs. Cloud AI Watermark Removal",
+              "url": "https://dewatermarknow.com/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Clean Up Product Photos and Upscale for E-Commerce",
+              "url": "https://dewatermarknow.com/guides/clean-up-product-photos-and-upscale-for-ecommerce/"
+            }
+          ]
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Remove Watermarks",
+            "item": "https://dewatermarknow.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Guides",
+            "item": "https://dewatermarknow.com/guides/"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Which DeWatermarkNow mode should I try first on a photo?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Start with free Local Manual Mode whenever the mark sits over a solid backdrop, sky, wall, or small edge area. It uses 0 credits, keeps 100% of your original pixel dimensions, and never uploads the photo. Switch to Cloud AI Standard (1 credit) or Pro HD (3 credits) when translucent text spans complex textures."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need a subscription to follow these guides?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Local Manual Mode and Local Batch Review are free with no account required. Cloud AI uses one-time credit packs starting at $4.99 for 50 credits (plus 3 free AI credits on first Google sign-in for eligible accounts), with no subscriptions and no auto-renewal."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I combine Cloud AI removal with free manual touch-ups?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. After running Cloud AI Standard or Pro HD in the editor, you can switch directly to the Manual tab to clean any leftover specks at 0 additional credits before downloading PNG, JPEG, or WebP."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,237 @@
+.guides-shell {
+  display: grid;
+  gap: 8px;
+}
+
+.guides-shell .guide-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 0.85rem;
+  color: #575654;
+  margin-bottom: 6px;
+}
+
+.guides-shell .guide-breadcrumbs a {
+  color: #575654;
+  text-decoration: none;
+}
+
+.guides-shell .guide-breadcrumbs a:hover {
+  color: #141414;
+  text-decoration: underline;
+}
+
+.guides-shell .guide-header {
+  display: grid;
+  gap: 14px;
+  max-width: 840px;
+  padding-bottom: 18px;
+}
+
+.guides-shell .guide-header h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 3.4vw, 2.65rem);
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+}
+
+.guides-shell .guide-answer-lead {
+  margin: 0;
+  font-size: clamp(1rem, 1.25vw, 1.1rem);
+  line-height: 1.6;
+  color: #575654;
+}
+
+.guides-shell .guide-answer-box {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #dad9d5;
+  border-left: 4px solid #141414;
+  background: #ffffff;
+}
+
+.guides-shell .guide-answer-box p {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.62;
+  color: #141414;
+}
+
+.guides-shell .guide-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.guides-shell .guide-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid #dad9d5;
+  background: #ffffff;
+  color: #141414;
+  font-size: 0.94rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.guides-shell .guide-secondary-btn:hover {
+  background: #eeede9;
+  border-color: #141414;
+}
+
+.guides-shell .guide-card-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eeede9;
+  color: #141414;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.guides-shell .guides-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.guides-shell .guide-index-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid #dad9d5;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(20, 20, 20, 0.04);
+}
+
+.guides-shell .guide-index-card h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.28;
+}
+
+.guides-shell .guide-index-card h3 a {
+  text-decoration: none;
+  color: #141414;
+}
+
+.guides-shell .guide-index-card h3 a:hover {
+  text-decoration: underline;
+}
+
+.guides-shell .guide-index-card p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.56;
+  color: #575654;
+}
+
+.guides-shell .guide-card-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #eeede9;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.guides-shell .guide-card-meta {
+  font-size: 0.8rem;
+  color: #575654;
+}
+
+.guides-shell .guide-card-link {
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: #141414;
+  text-decoration: none;
+}
+
+.guides-shell .guide-card-link:hover {
+  text-decoration: underline;
+}
+
+.guides-shell .tablewrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.guides-shell .tablewrap table {
+  min-width: 560px;
+}
+
+.guides-shell .guide-next-cta {
+  margin-top: 20px;
+  padding: 26px clamp(18px, 3vw, 32px);
+  border-radius: 16px;
+  background: #efeeea;
+  border: 1px solid #dad9d5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.guides-shell .guide-next-cta h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+}
+
+.guides-shell .guide-next-cta p {
+  margin: 0;
+  max-width: 54ch;
+  font-size: 0.94rem;
+}
+
+.guides-shell .guide-related {
+  margin-top: 16px;
+  padding-top: 22px;
+  border-top: 1px solid #dad9d5;
+}
+
+.guides-shell .guide-related h2 {
+  font-size: 1.15rem;
+  margin-bottom: 10px;
+}
+
+.guides-shell .guide-related-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .guides-shell .guides-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guides-shell .guide-index-card {
+    padding: 18px;
+  }
+
+  .guides-shell th,
+  .guides-shell td {
+    padding: 10px 12px;
+    font-size: 0.86rem;
+  }
+}

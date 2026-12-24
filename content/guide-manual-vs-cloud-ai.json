@@ -1,0 +1,259 @@
+{
+  "title": "Browser Manual Repair vs. Cloud AI Watermark Removal (2026 Comparison) | DeWatermarkNow",
+  "description": "Quantitative comparison of 0-credit browser manual repair vs. Cloud AI Standard (1 credit) and Pro HD (3 credits): texture fidelity, resolution, turnaround time, and privacy.",
+  "eyebrow": "Technical Comparison Guide",
+  "h1": "Browser manual repair vs. cloud AI watermark removal: when to use each mode",
+  "heroText": "Direct answer: Use free 0-credit in-browser Manual Repair for corner date stamps, small logos, and marks covering under 5% of a clean background — it finishes in under 3 seconds, keeps 100% original pixel dimensions, and never uploads your photo. Use Cloud AI Standard (1 credit, FLUX.2 Turbo Edit) for full-frame or diagonal text up to 1024 px, and Cloud AI Pro HD (3 credits, FLUX.1 Kontext Pro + Recraft Crisp Upscale) when watermarks cross faces, fabric, or product details that require up to 2048 px output.",
+  "ctas": [
+    {
+      "label": "Try Free Manual Repair",
+      "href": "/",
+      "primary": true
+    },
+    {
+      "label": "Compare AI Credit Packs",
+      "href": "/pricing/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "quantitative-comparison",
+      "title": "Quantitative benchmark: Manual vs. Cloud AI Standard vs. Pro HD",
+      "body": "Every DeWatermarkNow mode trades off processing location, maximum output resolution, texture reconstruction power, and credit cost. Use this benchmark table to match the job to the lowest-cost tool that passes a 100% zoom inspection.",
+      "table": {
+        "caption": "Quantitative comparison of DeWatermarkNow local and cloud watermark removal modes",
+        "columns": [
+          "Metric",
+          "Local Manual Mode",
+          "Cloud AI Standard",
+          "Cloud AI Pro HD",
+          "Standalone HD Upscale"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Credit cost / effective USD",
+              "0 credits ($0.00)",
+              "1 credit ($0.05–$0.10)",
+              "3 credits ($0.15–$0.30)",
+              "1 credit ($0.05–$0.10)"
+            ]
+          },
+          {
+            "cells": [
+              "Processing engine",
+              "In-browser edge-aware inpainting",
+              "FLUX.2 Turbo Edit",
+              "FLUX.1 Kontext Pro + Recraft Crisp Upscale",
+              "Recraft Crisp Upscale"
+            ]
+          },
+          {
+            "cells": [
+              "Server upload / retention",
+              "0 bytes uploaded (on-device only)",
+              "Uploaded; expires after 24h",
+              "Uploaded; expires after 24h",
+              "Uploaded; expires after 24h"
+            ]
+          },
+          {
+            "cells": [
+              "Output pixel dimensions",
+              "100% original (e.g., 4000×3000 px)",
+              "Up to 1024 px long edge",
+              "Up to 2048 px + 2× crisp upscale",
+              "Crisp super-resolution enlargement"
+            ]
+          },
+          {
+            "cells": [
+              "Pixels outside mask",
+              "100% untouched bit-for-bit",
+              "Full-frame AI re-render",
+              "Full-frame AI re-render + HD sharpen",
+              "Full-frame super-resolution"
+            ]
+          },
+          {
+            "cells": [
+              "Typical turnaround time",
+              "< 1–3 seconds",
+              "5–12 seconds",
+              "15–30 seconds",
+              "6–14 seconds"
+            ]
+          },
+          {
+            "cells": [
+              "Texture fidelity on complex surfaces",
+              "High on skies, paper, walls; softer on faces/weave",
+              "Strong on mixed backgrounds and diagonal text",
+              "Highest on faces, knit fabric, wood grain, foliage",
+              "Sharpens edges; does not remove marks"
+            ]
+          },
+          {
+            "cells": [
+              "Failed job protection",
+              "Unlimited local Undo / Redo",
+              "Auto credit restore on failure",
+              "Auto restore (or 1 credit back if upscale fails)",
+              "Auto credit restore on failure"
+            ]
+          }
+        ],
+        "lastCheckedAt": "2026-12-24"
+      }
+    },
+    {
+      "id": "decision-rules",
+      "title": "Four measurable rules for picking the right mode",
+      "body": "Rather than guessing, inspect four concrete properties of your image before you spend a credit.",
+      "items": [
+        {
+          "title": "1. Mark area under 5% on simple backdrops → Local Manual (0 credits)",
+          "body": "Corner camera dates, single-line URLs over sky or water, and studio sweep marks repair cleanly with Brush or Rectangle + Fit to text. Because pixels outside your red mask never change, a 12 MP JPEG stays 12 MP with zero recompression loss outside the patched zone."
+        },
+        {
+          "title": "2. Strict privacy or client NDA files → Local Manual or Batch (0 credits)",
+          "body": "Medical documentation, unreleased product prototypes, and personal family archives stay strictly inside browser memory. Neither the photo nor its filename leaves your device, and PNG export strips embedded EXIF tags automatically."
+        },
+        {
+          "title": "3. Full-frame or tiled semi-transparent text → Cloud AI Standard (1 credit)",
+          "body": "When diagonal lettering spans 15%–40% of the frame across contrasting edges, painting dozens of manual masks is slow and leaves tonal seams. FLUX.2 Turbo Edit removes repeating overlays in one pass in 5–12 seconds for $0.067 on the Value Pack."
+        },
+        {
+          "title": "4. Marks crossing eyes, hair, fabric, or 2000 px listings → Pro HD (3 credits)",
+          "body": "Generative reconstruction needs stronger structural priors when a watermark crosses fine geometry. Pro HD pairs FLUX.1 Kontext Pro with Recraft Crisp Upscale so high-resolution e-commerce and editorial images stay sharp up to 2048 px."
+        }
+      ]
+    },
+    {
+      "id": "hybrid-workflow",
+      "title": "How to get zero-halo results in 3 steps",
+      "body": "Even experienced editors occasionally see a faint 1–2 px halo around high-contrast ink. Follow this deterministic refinement loop in DeWatermarkNow.",
+      "steps": [
+        {
+          "title": "Start tight with Fit to text or a 20–36 px brush",
+          "body": "Draw a box around high-contrast date stamps or lettering and click Fit to text to isolate only the ink pixels. Keeping the mask narrow preserves surrounding grain and stops edge smearing."
+        },
+        {
+          "title": "Inspect at 200%+ zoom with Check detail",
+          "body": "After clicking Repair Selection, open Check detail to view synchronized before-and-after crops. If a faint colored outline remains, click Retry wider to restore the original pixels and expand the mask by 2 px in one step."
+        },
+        {
+          "title": "Escalate to Cloud AI or hybrid touch-up only when needed",
+          "body": "If manual patch synthesis blurs a complex pattern underneath, switch to the Cloud AI tab (Standard for 1024 px web use, Pro HD for 2048 px listings). After Cloud AI finishes, you can still use the free Manual brush for micro touch-ups at 0 extra credits."
+        }
+      ]
+    },
+    {
+      "id": "cost-math",
+      "title": "Per-image cost math across credit packs",
+      "body": "Eligible accounts receive 3 free AI credits on first Google sign-in (enough for 3 Standard runs or 1 Pro HD run). For ongoing work, one-time credit packs never expire and carry no auto-renewal: Starter ($4.99 / 50 credits) costs $0.10 per Standard image or $0.30 per Pro HD image; Value ($9.99 / 150 credits, Recommended) drops cost to $0.067 per Standard image or $0.20 per Pro HD image; Pro Pack ($24.99 / 500 credits) brings cost down to $0.05 per Standard image or $0.15 per Pro HD image. See all [credit packs](/pricing/) or read our [e-commerce product photo guide](/guides/clean-up-product-photos-and-upscale-for-ecommerce/)."
+    }
+  ],
+  "faq": [
+    {
+      "question": "Does Local Manual Repair reduce photo resolution?",
+      "answer": "No. Local Manual Mode edits only the pixels inside your painted or boxed mask and exports at the photo's exact original pixel dimensions in PNG, JPEG, or WebP."
+    },
+    {
+      "question": "When is Cloud AI Pro HD (3 credits) worth it over Standard (1 credit)?",
+      "answer": "Choose Pro HD when you need output larger than 1024 px (up to 2048 px with crisp 2× upscaling) or when the watermark overlaps fine details such as faces, woven fabrics, jewelry reflections, or dense foliage."
+    },
+    {
+      "question": "What happens to my credits if a Cloud AI job fails or times out?",
+      "answer": "If a Cloud AI job fails, is cancelled by the provider, times out, or is blocked by an automated safety check, the deducted credits are automatically restored to your balance. If Pro HD completes watermark removal but the HD upscale step fails, you receive the cleaned image and 1 credit is automatically restored."
+    },
+    {
+      "question": "Can I use DeWatermarkNow on copyrighted stock photos I did not license?",
+      "answer": "No. DeWatermarkNow is strictly for photos you own or have explicit permission to edit, such as your own photography, licensed brand assets, draft proofs, or authorized supplier catalogs. See our [Acceptable Use Policy](/terms/#acceptable-use)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Browser manual repair vs. cloud AI watermark removal: when to use each mode",
+        "description": "Quantitative comparison of 0-credit browser manual repair vs. Cloud AI Standard (1 credit) and Pro HD (3 credits): texture fidelity, resolution, turnaround time, and privacy.",
+        "url": "https://dewatermarknow.com/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/",
+        "mainEntityOfPage": "https://dewatermarknow.com/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/",
+        "datePublished": "2026-12-24",
+        "dateModified": "2026-12-24",
+        "author": {
+          "@type": "Organization",
+          "name": "DeWatermarkNow",
+          "url": "https://dewatermarknow.com/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "DeWatermarkNow",
+          "url": "https://dewatermarknow.com/"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Remove Watermarks",
+            "item": "https://dewatermarknow.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Guides",
+            "item": "https://dewatermarknow.com/guides/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Manual vs. Cloud AI",
+            "item": "https://dewatermarknow.com/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does Local Manual Repair reduce photo resolution?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Local Manual Mode edits only the pixels inside your painted or boxed mask and exports at the photo's exact original pixel dimensions in PNG, JPEG, or WebP."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "When is Cloud AI Pro HD (3 credits) worth it over Standard (1 credit)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Choose Pro HD when you need output larger than 1024 px (up to 2048 px with crisp 2× upscaling) or when the watermark overlaps fine details such as faces, woven fabrics, jewelry reflections, or dense foliage."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens to my credits if a Cloud AI job fails or times out?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "If a Cloud AI job fails, is cancelled by the provider, times out, or is blocked by an automated safety check, the deducted credits are automatically restored to your balance. If Pro HD completes watermark removal but the HD upscale step fails, you receive the cleaned image and 1 credit is automatically restored."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use DeWatermarkNow on copyrighted stock photos I did not license?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. DeWatermarkNow is strictly for photos you own or have explicit permission to edit, such as your own photography, licensed brand assets, draft proofs, or authorized supplier catalogs. See our Acceptable Use Policy."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

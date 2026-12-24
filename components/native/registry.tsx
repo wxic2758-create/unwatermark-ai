@@ -1,6 +1,8 @@
 import Home from './Home';
 import BatchPage from './BatchPage';
 import PricingPage from './Pricing';
+import Guides from './Guides';
+import GuideArticle from './GuideArticle';
 import { uiStringsFor } from '../../lib/ui-strings';
 import About from './About';
 import Contact from './Contact';
@@ -45,4 +47,16 @@ function Pricing(props: NativeRouteProps) {
   return <PricingPage {...props} t={uiStringsFor(props.config.language)} />;
 }
 
-export const nativeRoutes: Record<string, ComponentType<NativeRouteProps>> = {"/":Home,"/batch/":BatchPage,"/pricing/":Pricing,"/about/":About,"/contact/":Contact,"/privacy/":Privacy,"/terms/":Terms,"/refunds/":Refunds};
+export const nativeRoutes: Record<string, ComponentType<NativeRouteProps>> = {
+  "/": Home,
+  "/batch/": BatchPage,
+  "/pricing/": Pricing,
+  "/guides/": Guides,
+  "/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/": GuideArticle,
+  "/guides/clean-up-product-photos-and-upscale-for-ecommerce/": GuideArticle,
+  "/about/": About,
+  "/contact/": Contact,
+  "/privacy/": Privacy,
+  "/terms/": Terms,
+  "/refunds/": Refunds,
+};
