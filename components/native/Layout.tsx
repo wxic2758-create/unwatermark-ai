@@ -137,16 +137,10 @@ export function Layout({
         </div>
         <div className="footer-companion-band" aria-label="Companion Image Tools">
           <span className="footer-col-title">Companion Image Tools</span>
-          <div className="footer-companion-grid">
-            <a href="https://watermarkremovernow.com/" target="_blank" rel="noopener noreferrer" className="footer-companion-link">
-              <strong>WatermarkRemoverNow</strong>
-              <span>Instant in-browser &amp; batch photo watermark repair editor</span>
-            </a>
-            <a href="https://compressbox.app/" target="_blank" rel="noopener noreferrer" className="footer-companion-link">
-              <strong>CompressBox</strong>
-              <span>Private in-browser PNG/JPG compressor &amp; exact-KB image resizer</span>
-            </a>
-          </div>
+          <a href="https://compressbox.app/" target="_blank" rel="noopener noreferrer" className="footer-companion-link">
+            <strong>CompressBox</strong>
+            <span>Private in-browser PNG/JPG compressor &amp; exact-KB image resizer</span>
+          </a>
         </div>
         <div className="site-footer-bottom">
           <span>DeWatermarkNow · dewatermarknow.com</span>

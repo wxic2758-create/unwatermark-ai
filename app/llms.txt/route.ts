@@ -62,7 +62,6 @@ export async function GET(): Promise<Response> {
     "",
     "## Companion Image Tools",
     "",
-    "- [WatermarkRemoverNow](https://watermarkremovernow.com/): Instant in-browser & batch photo watermark repair editor.",
     "- [CompressBox](https://compressbox.app/): Private in-browser PNG/JPG compressor & exact-KB image resizer for web, marketplaces, and upload portals.",
     "",
     "## Optional",

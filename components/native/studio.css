@@ -504,13 +504,12 @@
 .repair-site .footer-col-title {font-size:15px;letter-spacing:0;text-transform:none;}
 .repair-site .footer-companion-band {
   width:100%;max-width:1280px;margin:20px auto 0;padding-bottom:20px;
-  border-bottom:1px solid #ffffff26;display:grid;gap:10px;
-}
-.repair-site .footer-companion-grid {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;
+  border-bottom:1px solid #ffffff26;display:flex;align-items:baseline;
+  justify-content:space-between;flex-wrap:wrap;gap:8px 24px;
 }
 .repair-site .footer-companion-link {
-  display:grid;gap:2px;text-decoration:none;color:#d0cfcb;
+  display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;
+  text-decoration:none;color:#d0cfcb;
 }
 .repair-site .footer-companion-link strong {
   font-size:.93rem;font-weight:600;color:var(--ivory);
@@ -519,9 +518,6 @@
   font-size:.84rem;line-height:1.45;color:#bcbab5;
 }
 .repair-site .footer-companion-link:hover strong {text-decoration:underline;}
-@media(max-width:740px) {
-  .repair-site .footer-companion-grid {grid-template-columns:1fr;gap:12px;}
-}
 @media(max-width:1100px) {
   .repair-site .site-footer-inner {grid-template-columns:1fr;}
   .repair-site .sample-caption h3 {font-size:19px;}
