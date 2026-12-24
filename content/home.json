@@ -98,7 +98,10 @@
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "SoftwareApplication",
+        "@type": [
+          "WebApplication",
+          "SoftwareApplication"
+        ],
         "name": "DeWatermarkNow",
         "applicationCategory": "MultimediaApplication",
         "url": "https://dewatermarknow.com/",

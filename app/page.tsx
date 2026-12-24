@@ -12,8 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
     title: content.title || homeRoute.title || content.h1,
     description: (content.description || homeRoute.description || content.heroText || content.h1).slice(0, 300),
     robots: isPreviewDeployment()
-      ? { index: false, follow: false }
-      : { index: homeRoute.index, follow: true },
+      ? "noindex, nofollow"
+      : homeRoute.index !== false
+        ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+        : "noindex, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
   };
 }
 

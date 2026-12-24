@@ -23,5 +23,32 @@
         }
       ]
     }
-  ]
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": [
+          "WebApplication",
+          "SoftwareApplication"
+        ],
+        "name": "DeWatermarkNow Batch Watermark Review",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web browser",
+        "url": "https://dewatermarknow.com/batch/",
+        "description": "Preview the first watermark repair on one photo, reuse the selection across matching images in your browser, adjust individual photos, and download all successful repairs in one ZIP.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "100% in-browser batch watermark removal",
+          "Reusable watermark selection rectangle",
+          "Individual photo review and adjustment",
+          "One-click local ZIP download at original pixel dimensions"
+        ]
+      }
+    ]
+  }
 }

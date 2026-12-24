@@ -1,0 +1,231 @@
+{
+  "title": "Clean Up Product Photos & Upscale for E-Commerce Marketplaces | DeWatermarkNow",
+  "description": "Step-by-step e-commerce image workflow: remove corner marks from white and lifestyle product photos, hit 1600–2048 px marketplace zoom specs, and batch export in one ZIP.",
+  "eyebrow": "E-Commerce Catalog Workflow",
+  "h1": "How to clean up product photos and upscale for e-commerce listings",
+  "heroText": "Direct answer: For authorized product photos with repeated corner marks on pure-white or uniform studio backdrops, use free Local Batch Review to clean an entire set in your browser at full original resolution and export one ZIP. For marks sitting across complex lifestyle textures or low-resolution supplier shots below 1600 px, run Cloud AI Pro HD (3 credits, up to 2048 px) or clean manually first and finish with Standalone HD Upscale (1 credit) so marketplace hover-zoom activates cleanly.",
+  "ctas": [
+    {
+      "label": "Open Photo Studio",
+      "href": "/",
+      "primary": true
+    },
+    {
+      "label": "Open Batch Review (Free)",
+      "href": "/batch/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "marketplace-specs",
+      "title": "Marketplace resolution requirements & recommended DeWatermarkNow mode",
+      "body": "Major storefronts enforce strict minimum dimensions for hover-zoom and main image approval. Cleaning a watermark at 1024 px when your channel requires 1600–2048 px disables zoom and hurts conversion. Match each storefront to the right repair and upscale path below.",
+      "table": {
+        "caption": "E-commerce marketplace image pixel requirements and matching DeWatermarkNow workflows",
+        "columns": [
+          "Channel",
+          "Minimum / Zoom Spec",
+          "Recommended Size",
+          "White-Backdrop Corner Mark",
+          "Complex / Low-Res Shot"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Amazon Main & Gallery",
+              "1000 px min; 1600 px for zoom",
+              "2000 × 2000 px (pure #FFFFFF)",
+              "Local Manual or Batch (0 cr, keeps 2000+ px)",
+              "Pro HD (3 cr) or Manual + HD Upscale (1 cr)"
+            ]
+          },
+          {
+            "cells": [
+              "Shopify Storefront",
+              "800 px min for zoom",
+              "2048 × 2048 px (1:1 square)",
+              "Local Manual or Batch (0 cr, lossless PNG)",
+              "Pro HD (3 cr, up to 2048 px)"
+            ]
+          },
+          {
+            "cells": [
+              "Etsy Listings",
+              "2000 px shortest side recommended",
+              "2000–3000 px (4:3 or 1:1)",
+              "Local Manual (0 cr, keeps full camera size)",
+              "Manual (0 cr) + HD Upscale (1 cr)"
+            ]
+          },
+          {
+            "cells": [
+              "eBay & Walmart",
+              "500–1000 px min; 1600 px zoom",
+              "1600 × 1600 px to 2000 × 2000 px",
+              "Local Batch Review (0 cr, ZIP export)",
+              "Pro HD (3 cr) or Standard (1 cr) + HD Upscale (1 cr)"
+            ]
+          },
+          {
+            "cells": [
+              "Social / Lookbook Thumbnails",
+              "1080 px width",
+              "1080 × 1080 px or 1080 × 1350 px",
+              "Local Manual (0 cr)",
+              "Cloud AI Standard (1 cr, up to 1024 px) or Pro HD (3 cr)"
+            ]
+          }
+        ],
+        "lastCheckedAt": "2026-12-24"
+      }
+    },
+    {
+      "id": "white-vs-lifestyle",
+      "title": "White studio backdrops vs. complex lifestyle scenes",
+      "body": "Different product photo styles fail in different ways if you use the wrong removal method.",
+      "items": [
+        {
+          "title": "Pure-white studio shots (#FFFFFF) with corner SKU codes or logos",
+          "body": "Always use Local Manual Mode or Batch Review (0 credits). Draw a tight rectangle around the corner mark, verify that no drop-shadow edge is clipped, and keep 100% of the original product pixels untouched so label text and stitching remain razor-sharp."
+        },
+        {
+          "title": "Textured marble, wood, linen, or outdoor lifestyle backgrounds",
+          "body": "When a badge crosses natural grain, shadows, or reflections on glass and leather, manual synthesis can look soft if the mark is wider than ~6% of the frame. Switch to Cloud AI Pro HD (3 credits) so FLUX.1 Kontext Pro reconstructs the lighting gradient and Recraft Crisp Upscale restores crisp surface texture."
+        },
+        {
+          "title": "Legacy 800–1000 px supplier images that fail zoom checks",
+          "body": "Remove the watermark first — never upscale before cleaning, because super-resolution sharpens remaining watermark artifacts. Once the image is clean, run Standalone HD Upscale (1 credit) to enlarge it past the 1600 px marketplace hover-zoom threshold."
+        },
+        {
+          "title": "Final storefront file-size optimization",
+          "body": "Export PNG from DeWatermarkNow when archiving masters, or JPEG/WebP for direct upload. If your storefront enforces a strict KB ceiling (such as 200 KB–500 KB per listing photo), compress the finished exports locally with [CompressBox](https://compressbox.app/) after repair."
+        }
+      ]
+    },
+    {
+      "id": "batch-qa-workflow",
+      "title": "4-step batch cleanup & QA workflow for catalog drops",
+      "body": "Use this repeatable process when preparing 5 to 50 similarly framed SKU photos from an authorized shoot.",
+      "steps": [
+        {
+          "title": "Group photos by identical aspect ratio and mark position",
+          "body": "Separate 1:1 main shots from 4:5 lifestyle frames before uploading to [Batch Review](/batch/). Uniform framing lets one verified mask clean the entire batch accurately."
+        },
+        {
+          "title": "Preview the first photo and verify edges at 1:1",
+          "body": "Select the watermark on image #1, click Repair and preview, and drag the Split Compare divider across the repaired corner. Confirm there is no gray tint on #FFFFFF studio sweeps before processing the rest."
+        },
+        {
+          "title": "Batch process and spot-adjust outliers individually",
+          "body": "Click Confirm & process to repair every remaining photo locally in your browser. Scan the thumbnail queue and click Repair again on any frame where the mark shifted slightly."
+        },
+        {
+          "title": "Download one ZIP and selectively upscale hero frames",
+          "body": "Export all clean full-resolution PNGs in one local ZIP archive. For any hero image still under 1600 px on the long edge, open it in the main [Photo Studio](/) and run HD Upscale (1 credit) or compare [one-time credit packs](/pricing/) for larger catalog updates."
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "question": "Should I upscale a product photo before or after removing the watermark?",
+      "answer": "Always remove the watermark first. HD Upscale increases resolution and edge contrast only — it does not remove watermarks, and upscaling first makes remaining marks more prominent."
+    },
+    {
+      "question": "Does Local Batch Review upload my unreleased product catalog to a server?",
+      "answer": "No. Local Batch Review decodes photos, repairs selected regions, and packages the output ZIP entirely inside your browser at 0 credits. Your product images and filenames never leave your device."
+    },
+    {
+      "question": "How much does it cost to clean and upscale 50 complex product photos with Cloud AI?",
+      "answer": "Using Cloud AI Pro HD (3 credits per photo, including 2× crisp HD upscale up to 2048 px), 50 complex photos take 150 credits — exactly one Value Pack ($9.99 one-time, or $0.20 per Pro HD image). Corner marks on white backdrops cost $0 with Local Manual or Batch Mode."
+    },
+    {
+      "question": "Which file format is best for uploading cleaned product photos?",
+      "answer": "Keep PNG as your lossless master copy after repair. For marketplace uploads, export JPEG at 90%–92% quality or WebP when supported, and verify that main images meet the channel's 1600–2048 px recommendation."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "How to clean up product photos and upscale for e-commerce listings",
+        "description": "Step-by-step e-commerce image workflow: remove corner marks from white and lifestyle product photos, hit 1600–2048 px marketplace zoom specs, and batch export in one ZIP.",
+        "url": "https://dewatermarknow.com/guides/clean-up-product-photos-and-upscale-for-ecommerce/",
+        "mainEntityOfPage": "https://dewatermarknow.com/guides/clean-up-product-photos-and-upscale-for-ecommerce/",
+        "datePublished": "2026-12-24",
+        "dateModified": "2026-12-24",
+        "author": {
+          "@type": "Organization",
+          "name": "DeWatermarkNow",
+          "url": "https://dewatermarknow.com/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "DeWatermarkNow",
+          "url": "https://dewatermarknow.com/"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Remove Watermarks",
+            "item": "https://dewatermarknow.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Guides",
+            "item": "https://dewatermarknow.com/guides/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "E-Commerce Photo Guide",
+            "item": "https://dewatermarknow.com/guides/clean-up-product-photos-and-upscale-for-ecommerce/"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Should I upscale a product photo before or after removing the watermark?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Always remove the watermark first. HD Upscale increases resolution and edge contrast only — it does not remove watermarks, and upscaling first makes remaining marks more prominent."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Local Batch Review upload my unreleased product catalog to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Local Batch Review decodes photos, repairs selected regions, and packages the output ZIP entirely inside your browser at 0 credits. Your product images and filenames never leave your device."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does it cost to clean and upscale 50 complex product photos with Cloud AI?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Using Cloud AI Pro HD (3 credits per photo, including 2× crisp HD upscale up to 2048 px), 50 complex photos take 150 credits — exactly one Value Pack ($9.99 one-time, or $0.20 per Pro HD image). Corner marks on white backdrops cost $0 with Local Manual or Batch Mode."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which file format is best for uploading cleaned product photos?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Keep PNG as your lossless master copy after repair. For marketplace uploads, export JPEG at 90%–92% quality or WebP when supported, and verify that main images meet the channel's 1600–2048 px recommendation."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
