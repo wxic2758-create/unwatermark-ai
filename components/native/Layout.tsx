@@ -37,6 +37,7 @@ function normalizePath(path?: string): string {
 const NAV_ITEMS = [
   { label: 'How it works', href: '/#repair-and-save' },
   { label: 'Batch review', href: '/batch/' },
+  { label: 'Guides', href: '/guides/' },
   { label: 'Pricing', href: '/pricing/' },
 ];
 
@@ -116,6 +117,7 @@ export function Layout({
               <a href="/">Remove Watermarks</a>
               <PracticeLink />
               <a href="/batch/">Batch review</a>
+              <a href="/guides/">Guides</a>
               <a href="/pricing/">Pricing</a>
             </div>
             <div className="footer-col">
@@ -132,6 +134,13 @@ export function Layout({
               <AnalyticsPreferences />
             </div>
           </div>
+        </div>
+        <div className="footer-companion-band" aria-label="Companion Image Tools">
+          <span className="footer-col-title">Companion Image Tools</span>
+          <a href="https://compressbox.app/" target="_blank" rel="noopener noreferrer" className="footer-companion-link">
+            <strong>CompressBox</strong>
+            <span>Private in-browser PNG/JPG compressor &amp; exact-KB image resizer</span>
+          </a>
         </div>
         <div className="site-footer-bottom">
           <span>DeWatermarkNow · dewatermarknow.com</span>

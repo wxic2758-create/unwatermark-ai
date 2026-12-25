@@ -196,7 +196,8 @@
   .repair-site .site-header .nav-section {display:none;}
 }
 @media(max-width:650px) {
-  .repair-site .site-header a[href="/batch/"] {display:none;}
+  .repair-site .site-header a[href="/batch/"],
+  .repair-site .site-header a[href="/guides/"] {display:none;}
   .repair-site .site-header-inner,.repair-site.is-wide .site-header-inner {min-height:66px;gap:5px;padding-inline:5%;}
   .repair-site .site-header .brand,.repair-site.is-wide .site-header .brand {font-size:clamp(16px,4.8vw,21px);}
   .repair-site .header-actions,.repair-site.is-wide .header-actions {font-size:14px;gap:1.12em;}
@@ -501,6 +502,22 @@
 .repair-site .site-footer .analytics-preferences section :is(button,a) {color:var(--carbon);}
 .repair-site .site-footer .analytics-preferences section :is(button,a):focus-visible {outline-color:var(--carbon);}
 .repair-site .footer-col-title {font-size:15px;letter-spacing:0;text-transform:none;}
+.repair-site .footer-companion-band {
+  width:100%;max-width:1280px;margin:20px auto 0;padding-bottom:20px;
+  border-bottom:1px solid #ffffff26;display:flex;align-items:baseline;
+  justify-content:space-between;flex-wrap:wrap;gap:8px 24px;
+}
+.repair-site .footer-companion-link {
+  display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;
+  text-decoration:none;color:#d0cfcb;
+}
+.repair-site .footer-companion-link strong {
+  font-size:.93rem;font-weight:600;color:var(--ivory);
+}
+.repair-site .footer-companion-link span {
+  font-size:.84rem;line-height:1.45;color:#bcbab5;
+}
+.repair-site .footer-companion-link:hover strong {text-decoration:underline;}
 @media(max-width:1100px) {
   .repair-site .site-footer-inner {grid-template-columns:1fr;}
   .repair-site .sample-caption h3 {font-size:19px;}

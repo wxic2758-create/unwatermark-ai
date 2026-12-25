@@ -43,7 +43,7 @@ export function AnalyticsTracker({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production' || location.origin !== productionOrigin) return;
     const path = location.pathname;
-    if (!['/', '/about/', '/pricing/', '/terms/', '/refunds/'].includes(path) ||
+    if (!['/', '/about/', '/pricing/', '/guides/', '/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/', '/guides/clean-up-product-photos-and-upscale-for-ecommerce/', '/terms/', '/refunds/'].includes(path) ||
         location.search || location.hash || navigator.webdriver) return;
     const allowed = () => {
       const value = analyticsPreference();
