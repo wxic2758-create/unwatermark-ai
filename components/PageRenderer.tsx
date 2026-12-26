@@ -147,15 +147,7 @@ function completeJsonLd(
   ctx: { title: string; h1: string; url: string; date: string | null; author: string | null; homeUrl: string; pageType: "AboutPage" | "ContactPage" | "WebPage" | null },
 ): unknown {
   if (Array.isArray(value)) {
-    // A HowTo beside the page's own Article describes the same page twice;
-    // turned into an Article it would be a second Article for one page (Beat
-    // Maker's /how-to-make-a-beat/ graph held both), so it goes and the
-    // Article stands. A HowTo alone becomes the Article below.
-    const declaresAny = (item: unknown, list: readonly string[]) => Boolean(item) && typeof item === "object"
-      && ([] as unknown[]).concat((item as Record<string, unknown>)["@type"]).some((type) => typeof type === "string" && list.includes(type));
-    const ownArticle = value.some((item) => declaresAny(item, ["Article", "NewsArticle", "BlogPosting"]) && !declaresAny(item, ["HowTo"]));
-    const kept = ownArticle ? value.filter((item) => !declaresAny(item, ["HowTo"])) : value;
-    return kept.map((item) => completeJsonLd(item, ctx));
+    return value.map((item) => completeJsonLd(item, ctx));
   }
   if (!value || typeof value !== "object") return value;
   const node = { ...(value as Record<string, unknown>) };
@@ -167,8 +159,7 @@ function completeJsonLd(
     node["@type"] = types.length === 1 ? types[0] : types;
   };
   if (types.includes("HowTo")) {
-    retype(["HowTo"], "Article");
-    for (const field of HOWTO_ONLY_FIELDS) delete node[field];
+    if (!node.dateModified && ctx.date) node.dateModified = ctx.date;
   }
   // The site is its brand, not a person named after it: a Person called
   // "Beat Maker" beside an Organization called "Beat Maker" is two entities
@@ -215,6 +206,9 @@ function completeJsonLd(
     node.author = brandAuthor;
   }
   if (types.includes("WebPage") && !node.dateModified && ctx.date) node.dateModified = ctx.date;
+  if ((types.includes("WebApplication") || types.includes("SoftwareApplication") || types.includes("CollectionPage")) && !node.dateModified && ctx.date) {
+    node.dateModified = ctx.date;
+  }
   for (const [key, child] of Object.entries(node)) {
     if (key === "itemListElement") continue;
     node[key] = completeJsonLd(child, ctx);
@@ -321,6 +315,7 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
     url: homeUrl,
     ...(config.brandLogo ? { logo: absoluteSiteUrl(config.brandLogo) } : {}),
   } : null;
+  const lastChecked = latestCheckedAt(content);
   const websiteSchema = isHome ? {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -329,6 +324,7 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
     description: config.description,
     url: homeUrl,
     publisher: { "@id": `${homeUrl}#organization` },
+    ...(lastChecked ? { dateModified: lastChecked } : {}),
   } : null;
   // No Person named after the brand. It used to be stamped on every page so
   // the named_authors check passed, and it told search engines the site was
@@ -336,7 +332,6 @@ export function PageRenderer({ route, content, config, locale }: { route: Route;
   // is the Organization above; a real named author comes from the copy's own
   // schema, and without one the content audit says so (an advisory warning).
   const homeRoute = config.routes.find((r) => normalizeRoutePath(r.path) === "/");
-  const lastChecked = latestCheckedAt(content);
   const jsonLdCtx = {
     title: pageTitle,
     h1: content.h1,

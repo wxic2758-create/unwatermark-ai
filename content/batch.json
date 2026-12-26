@@ -28,14 +28,12 @@
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": [
-          "WebApplication",
-          "SoftwareApplication"
-        ],
+        "@type": "WebApplication",
         "name": "DeWatermarkNow Batch Watermark Review",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Web browser",
         "url": "https://dewatermarknow.com/batch/",
+        "dateModified": "2026-12-26",
         "description": "Preview the first watermark repair on one photo, reuse the selection across matching images in your browser, adjust individual photos, and download all successful repairs in one ZIP.",
         "offers": {
           "@type": "Offer",

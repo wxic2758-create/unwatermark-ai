@@ -1,6 +1,6 @@
 {
   "title": "Watermark Removal & Photo Repair Guides | DeWatermarkNow",
-  "description": "Quantitative guides comparing free in-browser manual repair vs. cloud AI removal, HD upscaling, and e-commerce product photo cleanup workflows.",
+  "description": "Quantitative guides comparing free in-browser manual repair vs. cloud AI removal, camera date stamp cleanup, Clone Stamp alternatives, and e-commerce photo workflows.",
   "h1": "Photo repair & watermark removal guides",
   "heroText": "Practical, quantitative workflows for choosing between 0-credit browser repair, Cloud AI Standard, Pro HD, and local batch processing on photos you have permission to edit.",
   "ctas": [
@@ -27,6 +27,14 @@
         {
           "title": "Clean Up Product Photos and Upscale for E-Commerce",
           "body": "Remove supplier stamps and draft corner marks on white-background and lifestyle shots, meet Amazon, Shopify, and Etsy pixel minimums (1600–2048 px), and run batch QA with ZIP export. [Read the e-commerce workflow](/guides/clean-up-product-photos-and-upscale-for-ecommerce/)."
+        },
+        {
+          "title": "Remove Camera Date Stamps, Screenshot Text & Scan Noise",
+          "body": "Lossless parameter guide for bright camera date digits, Retina UI screenshots, and archival scan dust using Fit to text, Retry wider (+2 px), and PNG master export. [Read the lossless cleanup guide](/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/)."
+        },
+        {
+          "title": "AI Watermark Removal vs. Clone Stamp & Content-Aware Fill",
+          "body": "Technical comparison of Clone Stamp, classic Content-Aware Fill, browser edge-aware inpainting, and Cloud AI diffusion models for owned photos and design drafts. [Read the algorithm comparison](/guides/ai-watermark-removal-vs-clone-stamp-and-content-aware-fill/)."
         }
       ]
     },
@@ -96,7 +104,7 @@
             ]
           }
         ],
-        "lastCheckedAt": "2026-12-24"
+        "lastCheckedAt": "2026-12-26"
       }
     }
   ],
@@ -121,9 +129,9 @@
         "@type": "CollectionPage",
         "name": "Watermark Removal & Photo Repair Guides",
         "url": "https://dewatermarknow.com/guides/",
-        "description": "Quantitative guides comparing free in-browser manual repair vs. cloud AI removal, HD upscaling, and e-commerce product photo cleanup workflows.",
+        "description": "Quantitative guides comparing free in-browser manual repair vs. cloud AI removal, camera date stamp cleanup, Clone Stamp alternatives, and e-commerce photo workflows.",
         "datePublished": "2026-12-24",
-        "dateModified": "2026-12-24",
+        "dateModified": "2026-12-26",
         "mainEntity": {
           "@type": "ItemList",
           "itemListElement": [
@@ -138,6 +146,18 @@
               "position": 2,
               "name": "Clean Up Product Photos and Upscale for E-Commerce",
               "url": "https://dewatermarknow.com/guides/clean-up-product-photos-and-upscale-for-ecommerce/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Remove Camera Date Stamps, Screenshot Text & Scan Noise",
+              "url": "https://dewatermarknow.com/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 4,
+              "name": "AI Watermark Removal vs. Clone Stamp & Content-Aware Fill",
+              "url": "https://dewatermarknow.com/guides/ai-watermark-removal-vs-clone-stamp-and-content-aware-fill/"
             }
           ]
         }

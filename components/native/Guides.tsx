@@ -19,6 +19,22 @@ const GUIDE_CARDS = [
       'Clean white-backdrop and lifestyle product shots, hit 1600–2048 px Amazon, Shopify, and Etsy hover-zoom minimums, and run local batch QA with single-ZIP export.',
     meta: 'Marketplace pixel specs · 4-step batch checklist',
   },
+  {
+    href: '/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/',
+    eyebrow: 'Lossless Cleanup',
+    title: 'Remove Camera Date Stamps, Screenshot Text & Scan Noise',
+    summary:
+      'Lossless parameter guide for glowing orange date stamps, HiDPI UI screenshots, and archival scan dust—using Fit to text, Retry wider (+2 px), and PNG master export.',
+    meta: '6 artifact presets · 100% original pixel workflow',
+  },
+  {
+    href: '/guides/ai-watermark-removal-vs-clone-stamp-and-content-aware-fill/',
+    eyebrow: 'Algorithm Comparison',
+    title: 'AI Watermark Removal vs. Clone Stamp & Content-Aware Fill',
+    summary:
+      'Technical comparison of Clone Stamp, Content-Aware Fill, browser edge-aware inpainting, and Cloud AI diffusion models for owned photos and design drafts.',
+    meta: '5 methods compared · 2-stage hybrid workflow',
+  },
 ];
 
 export default function Guides({ content: c, route }: NativeRouteProps) {
@@ -38,6 +54,7 @@ export default function Guides({ content: c, route }: NativeRouteProps) {
           {c.heroText && <p className="guide-answer-lead">{renderInlineLinks(c.heroText)}</p>}
           <div className="guide-cta-row">
             <a href="/" className="cta-btn">Open Free Manual Editor</a>
+            <a href="/compare/" className="guide-secondary-btn">Compare 5 Top Tools</a>
             <a href="/pricing/" className="guide-secondary-btn">Compare Credit Packs</a>
           </div>
         </header>

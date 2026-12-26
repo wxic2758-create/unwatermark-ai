@@ -8,6 +8,7 @@ const AI_SEARCH_CRAWLERS = [
   "GPTBot",
   "ChatGPT-User",
   "ClaudeBot",
+  "Claude-SearchBot",
   "PerplexityBot",
   "Google-Extended",
   "Applebot-Extended",
