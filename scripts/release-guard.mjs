@@ -119,9 +119,9 @@ if (mode === "deploy") {
   checkConfig();
   checkAccount();
   checkSafetySecrets();
-  run(process.execPath, [wrangler, "deploy", "--config", "wrangler.toml", "--env", "production", "--dry-run"]);
+  run(process.execPath, [wrangler, "deploy", "--config", "wrangler.toml", "--env", "production", "--keep-vars", "--dry-run"]);
   checkConfig();
   checkAccount();
   checkSafetySecrets();
-  run(process.execPath, [wrangler, "deploy", "--config", "wrangler.toml", "--env", "production"]);
+  run(process.execPath, [wrangler, "deploy", "--config", "wrangler.toml", "--env", "production", "--keep-vars"]);
 }

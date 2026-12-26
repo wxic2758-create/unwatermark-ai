@@ -1,6 +1,6 @@
 {
-  "title": "Free Watermark Remover for Text, Dates & Logos | DeWatermarkNow",
-  "description": "Remove watermarks, text, logos and date stamps from photos. Refine the selection, check the edges and download at full size. Free manual removal, no sign-up.",
+  "title": "Free AI Watermark Remover Online – Full HD | DeWatermarkNow",
+  "description": "Remove watermarks, text, logos & date stamps free online with AI or browser repair. Keep original HD quality with no sign-up and export in seconds.",
   "brandName": "DeWatermarkNow",
   "domain": "dewatermarknow.com",
   "language": "en",
@@ -9,8 +9,8 @@
     {
       "path": "/",
       "contentKey": "home",
-      "title": "Free Watermark Remover for Text, Dates & Logos | DeWatermarkNow",
-      "description": "Remove watermarks, text, logos and date stamps from photos. Refine the selection, check the edges and download at full size. Free manual removal, no sign-up.",
+      "title": "Free AI Watermark Remover Online – Full HD | DeWatermarkNow",
+      "description": "Remove watermarks, text, logos & date stamps free online with AI or browser repair. Keep original HD quality with no sign-up and export in seconds.",
       "index": true,
       "canonical": "/",
       "navLabel": "Remove Watermarks",
@@ -42,7 +42,7 @@
       "copyContractRef": "copy:68aa02ef5f50f3f42a449e64f6caaa4615f5ebcee4437220578dda685dad37ec",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-13"
+      "lastModified": "2026-12-26"
     },
     {
       "path": "/batch/",
@@ -75,7 +75,7 @@
         "replace_or_reset"
       ],
       "publicExposure": true,
-      "lastModified": "2026-12-13"
+      "lastModified": "2026-12-26"
     },
     {
       "path": "/pricing/",
@@ -104,13 +104,30 @@
       "copyContractRef": "copy:289997845f12f9b838cbe388261f3c953c6f30dcfaf076361719fd62f226006f",
       "verdict": "not_applicable",
       "publicExposure": true,
-      "lastModified": "2026-12-24"
+      "lastModified": "2026-12-26"
+    },
+    {
+      "path": "/compare/",
+      "contentKey": "compare",
+      "title": "DeWatermarkNow vs HitPaw, Fotor, Canva & Photoshop (2026)",
+      "description": "Compare DeWatermarkNow vs HitPaw, Fotor, Canva Magic Eraser, and Adobe Photoshop: free browser repair, original-pixel quality, pricing, and privacy in 2026.",
+      "index": true,
+      "canonical": "/compare/",
+      "navLabel": "Compare Tools",
+      "role": "guide",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/compare/",
+      "coverageMode": "direct_screen",
+      "publicExposure": true,
+      "lastModified": "2026-12-26"
     },
     {
       "path": "/guides/",
       "contentKey": "guides",
       "title": "Watermark Removal & Photo Repair Guides | DeWatermarkNow",
-      "description": "Quantitative guides comparing free in-browser manual repair vs. cloud AI removal, HD upscaling, and e-commerce product photo cleanup workflows.",
+      "description": "Quantitative guides comparing free in-browser manual repair vs. cloud AI removal, camera date stamp cleanup, Clone Stamp alternatives, and e-commerce photo workflows.",
       "index": true,
       "canonical": "/guides/",
       "navLabel": "Guides",
@@ -121,7 +138,7 @@
       "compositionIdOrTemplateFamily": "route:/guides/",
       "coverageMode": "direct_screen",
       "publicExposure": true,
-      "lastModified": "2026-12-24"
+      "lastModified": "2026-12-26"
     },
     {
       "path": "/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/",
@@ -138,7 +155,7 @@
       "compositionIdOrTemplateFamily": "route:/guides/article",
       "coverageMode": "inherited_template",
       "publicExposure": true,
-      "lastModified": "2026-12-24"
+      "lastModified": "2026-12-26"
     },
     {
       "path": "/guides/clean-up-product-photos-and-upscale-for-ecommerce/",
@@ -155,7 +172,41 @@
       "compositionIdOrTemplateFamily": "route:/guides/article",
       "coverageMode": "inherited_template",
       "publicExposure": true,
-      "lastModified": "2026-12-24"
+      "lastModified": "2026-12-26"
+    },
+    {
+      "path": "/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/",
+      "contentKey": "guide-date-stamps-screenshots-scans",
+      "title": "Remove Date Stamps, Screenshot Text & Scan Noise | DeWatermarkNow",
+      "description": "Lossless parameter guide to remove camera date stamps, screenshot text overlays, and scanned paper noise at full resolution in your browser or with Cloud AI.",
+      "index": true,
+      "canonical": "/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/",
+      "navLabel": "Date Stamps & Scan Noise",
+      "role": "guide",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/guides/article",
+      "coverageMode": "inherited_template",
+      "publicExposure": true,
+      "lastModified": "2026-12-26"
+    },
+    {
+      "path": "/guides/ai-watermark-removal-vs-clone-stamp-and-content-aware-fill/",
+      "contentKey": "guide-ai-vs-clone-stamp-content-aware",
+      "title": "AI Removal vs Clone Stamp & Content-Aware Fill | DeWatermarkNow",
+      "description": "Technical comparison of AI watermark removal vs. Clone Stamp and Content-Aware Fill for owned photos and design drafts: speed, seam quality, privacy, and cost.",
+      "index": true,
+      "canonical": "/guides/ai-watermark-removal-vs-clone-stamp-and-content-aware-fill/",
+      "navLabel": "AI vs. Clone Stamp & Content-Aware Fill",
+      "role": "guide",
+      "routeArchetype": "article_guide",
+      "indexPolicy": "index",
+      "routeCompositionRequired": true,
+      "compositionIdOrTemplateFamily": "route:/guides/article",
+      "coverageMode": "inherited_template",
+      "publicExposure": true,
+      "lastModified": "2026-12-26"
     },
     {
       "path": "/about/",

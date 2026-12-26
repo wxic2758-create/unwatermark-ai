@@ -1,6 +1,6 @@
 {
-  "title": "Free Watermark Remover for Text, Dates & Logos | DeWatermarkNow",
-  "description": "Remove watermarks, text, logos and date stamps from photos. Refine the selection, check the edges and download at full size. Free manual removal, no sign-up.",
+  "title": "Free AI Watermark Remover Online – Full HD | DeWatermarkNow",
+  "description": "Remove watermarks, text, logos & date stamps free online with AI or browser repair. Keep original HD quality with no sign-up and export in seconds.",
   "h1": "Remove watermarks from photos",
   "heroText": "Free manual removal. No sign-up.",
   "ctas": [
@@ -98,31 +98,111 @@
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": [
-          "WebApplication",
-          "SoftwareApplication"
-        ],
+        "@type": "WebApplication",
+        "@id": "https://dewatermarknow.com/#webapp",
         "name": "DeWatermarkNow",
         "applicationCategory": "MultimediaApplication",
-        "url": "https://dewatermarknow.com/",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "description": "Remove watermarks, text, logos and date stamps from photos. Refine the selection, check the edges and download at full size. Free manual removal, no sign-up.",
         "operatingSystem": "Web browser",
+        "browserRequirements": "Requires modern web browser with HTML5 Canvas",
+        "url": "https://dewatermarknow.com/",
+        "description": "Remove watermarks, text, logos & date stamps free online with AI or browser repair. Keep original HD quality with no sign-up and export in seconds.",
+        "dateModified": "2026-12-26",
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Free Local Manual & Batch Repair",
+            "price": "0",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": "https://dewatermarknow.com/"
+          },
+          {
+            "@type": "Offer",
+            "name": "Starter Pack (50 AI Credits)",
+            "price": "4.99",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": "https://dewatermarknow.com/pricing/"
+          },
+          {
+            "@type": "Offer",
+            "name": "Value Pack (150 AI Credits)",
+            "price": "9.99",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": "https://dewatermarknow.com/pricing/"
+          },
+          {
+            "@type": "Offer",
+            "name": "Pro Pack (500 AI Credits)",
+            "price": "24.99",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": "https://dewatermarknow.com/pricing/"
+          }
+        ],
         "featureList": [
-          "Free manual watermark removal",
-          "Text selection refinement",
-          "Mask edge expansion",
-          "Local before-and-after crops",
-          "Full-size manual export",
-          "Optional credit-based Cloud AI"
+          "Free unlimited in-browser manual watermark removal (0 credits, 0 bytes uploaded)",
+          "Fit to text selection refinement for high-contrast letters and date stamps",
+          "Retry wider (+2 px) mask edge expansion to eliminate halos",
+          "Synchronized local before-and-after Check detail crops",
+          "Exact original-resolution PNG, JPEG, and WebP export",
+          "Free local batch watermark review with single-ZIP export",
+          "Optional pay-as-you-go Cloud AI Standard (FLUX.2 Turbo Edit) and Pro HD (FLUX.1 Kontext Pro + Recraft Crisp Upscale)"
+        ]
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://dewatermarknow.com/#howto",
+        "name": "How to remove a watermark from a photo online",
+        "description": "Remove text, logos, and date stamps from photos you own or have permission to edit in three browser steps with DeWatermarkNow.",
+        "totalTime": "PT1M",
+        "dateModified": "2026-12-26",
+        "tool": [
+          {
+            "@type": "HowToTool",
+            "name": "DeWatermarkNow Online Watermark Remover"
+          }
+        ],
+        "step": [
+          {
+            "@type": "HowToStep",
+            "position": 1,
+            "name": "Choose a photo",
+            "text": "Open a JPEG, PNG or WebP you have permission to edit. Stay in Manual for free removal on this device.",
+            "url": "https://dewatermarknow.com/#repair-and-save"
+          },
+          {
+            "@type": "HowToStep",
+            "position": 2,
+            "name": "Select the mark",
+            "text": "Brush over a logo or draw a box around a date. Use Fit to text for high-contrast letters. Check that the red selection covers the entire mark.",
+            "url": "https://dewatermarknow.com/#repair-and-save"
+          },
+          {
+            "@type": "HowToStep",
+            "position": 3,
+            "name": "Remove and inspect",
+            "text": "Choose Repair Selection, then Check detail. If you see a faint outline, Retry wider restores the previous image and adds 2 pixels around the selection. Repair again or use Redo to keep the first result.",
+            "url": "https://dewatermarknow.com/#repair-and-save"
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://dewatermarknow.com/#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Remove Watermarks",
+            "item": "https://dewatermarknow.com/"
+          }
         ]
       },
       {
         "@type": "FAQPage",
+        "dateModified": "2026-12-26",
         "mainEntity": [
           {
             "@type": "Question",

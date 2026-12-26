@@ -1,6 +1,7 @@
 import Home from './Home';
 import BatchPage from './BatchPage';
 import PricingPage from './Pricing';
+import Compare from './Compare';
 import Guides from './Guides';
 import GuideArticle from './GuideArticle';
 import { uiStringsFor } from '../../lib/ui-strings';
@@ -51,9 +52,12 @@ export const nativeRoutes: Record<string, ComponentType<NativeRouteProps>> = {
   "/": Home,
   "/batch/": BatchPage,
   "/pricing/": Pricing,
+  "/compare/": Compare,
   "/guides/": Guides,
   "/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/": GuideArticle,
   "/guides/clean-up-product-photos-and-upscale-for-ecommerce/": GuideArticle,
+  "/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/": GuideArticle,
+  "/guides/ai-watermark-removal-vs-clone-stamp-and-content-aware-fill/": GuideArticle,
   "/about/": About,
   "/contact/": Contact,
   "/privacy/": Privacy,

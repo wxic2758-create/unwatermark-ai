@@ -11,11 +11,21 @@ function inline(text: string | undefined | null): string {
   return String(text ?? "").replace(/\s+/g, " ").trim();
 }
 
+function escapeCell(text: string): string {
+  return inline(text).replace(/\|/g, "\\|");
+}
+
 export async function GET(): Promise<Response> {
   const routes = siteConfig.routes.filter((route) => route.index !== false);
   const pages = await Promise.all(routes.map(async (route) => {
     const content = await loadPageContent(route.contentKey, route);
-    const lines: string[] = [`# ${inline(content.h1 || content.title || route.title)}`, "", `Source: ${absoluteSiteUrl(route.path)}`, ""];
+    const lines: string[] = [
+      `# ${inline(content.h1 || content.title || route.title)}`,
+      "",
+      `Source: ${absoluteSiteUrl(route.path)}`,
+      ...(route.lastModified ? [`Last modified: ${route.lastModified}`] : []),
+      "",
+    ];
     if (inline(content.heroText)) lines.push(inline(content.heroText), "");
     for (const section of content.sections ?? []) {
       if (inline(section.title)) lines.push(`## ${inline(section.title)}`, "");
@@ -23,6 +33,15 @@ export async function GET(): Promise<Response> {
       for (const item of section.items ?? []) lines.push(`- ${inline(item.title)}${inline(item.body) ? `: ${inline(item.body)}` : ""}`);
       for (const step of section.steps ?? []) lines.push(`- ${inline(step.title)}${inline(step.body) ? `: ${inline(step.body)}` : ""}`);
       if ((section.items ?? []).length || (section.steps ?? []).length) lines.push("");
+      if (section.table && section.table.columns.length > 0 && section.table.rows.length > 0) {
+        if (inline(section.table.caption)) lines.push(`*${inline(section.table.caption)}*`, "");
+        lines.push(`| ${section.table.columns.map(escapeCell).join(" | ")} |`);
+        lines.push(`| ${section.table.columns.map(() => "---").join(" | ")} |`);
+        for (const row of section.table.rows) {
+          lines.push(`| ${row.cells.map(escapeCell).join(" | ")} |`);
+        }
+        lines.push("");
+      }
     }
     if ((content.faq ?? []).length) {
       lines.push(siteConfig.language?.toLowerCase().startsWith("zh") ? "## 常见问题" : "## FAQ", "");
@@ -30,6 +49,14 @@ export async function GET(): Promise<Response> {
     }
     return lines.join("\n");
   }));
-  const body = [`# ${inline(siteConfig.brandName)}`, "", `> ${inline(siteConfig.description)}`, "", ...pages].join("\n");
+  const body = [
+    `# ${inline(siteConfig.brandName)}`,
+    "",
+    `> ${inline(siteConfig.description)}`,
+    "",
+    "Last updated: 2026-12-26",
+    "",
+    ...pages,
+  ].join("\n");
   return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } });
 }

@@ -1,0 +1,268 @@
+{
+  "title": "Remove Date Stamps, Screenshot Text & Scan Noise | DeWatermarkNow",
+  "description": "Lossless parameter guide to remove camera date stamps, screenshot text overlays, and scanned paper noise at full resolution in your browser or with Cloud AI.",
+  "eyebrow": "Lossless Cleanup Guide",
+  "h1": "How to remove camera date stamps, screenshot text, and scan noise without losing quality",
+  "heroText": "Quick Answer: For orange/red camera date stamps, UI screenshot labels on flat backgrounds, and dust or staple specks on personal scans, use DeWatermarkNow's free Local Manual Mode (0 credits, < 3 seconds, 0 bytes uploaded). Box high-contrast date digits and click Fit to text so only the ink pixels are replaced—keeping 100% of surrounding pixels untouched at original dimensions. Switch to Cloud AI Standard (1 credit) or Pro HD (3 credits) only when text sits directly over dense texture such as faces, foliage, or fabric weave.",
+  "ctas": [
+    {
+      "label": "Open Free Manual Editor",
+      "href": "/",
+      "primary": true
+    },
+    {
+      "label": "Compare Tools (2026)",
+      "href": "/compare/"
+    }
+  ],
+  "sections": [
+    {
+      "id": "parameter-matrix",
+      "title": "Lossless parameter comparison by artifact type",
+      "body": "Different artifacts—bright 7-segment camera dates, crisp anti-aliased UI fonts, and low-contrast scanner specks—fail when you apply a one-size-fits-all brush. Match each artifact to its exact selection tool, mask padding, and export format below.",
+      "table": {
+        "caption": "Recommended DeWatermarkNow modes, mask parameters, resolution retention, and export settings by artifact type",
+        "columns": [
+          "Artifact & Surface",
+          "Recommended Mode",
+          "Selection Tool & Mask Size",
+          "Refinement / Padding",
+          "Resolution Retention",
+          "Time & Cost",
+          "Best Export"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Orange/red camera date stamp on sky, sand, or wall",
+              "Local Manual Mode",
+              "Rectangle box around digits",
+              "Fit to text + Retry wider (+2 px) if halo appears",
+              "100% original px (untouched outside mask)",
+              "< 2 s · 0 credits",
+              "PNG master or JPEG"
+            ],
+            "observedAt": "2026-12-26"
+          },
+          {
+            "cells": [
+              "Camera date stamp crossing grass, knit fabric, or faces",
+              "Cloud AI Pro HD (or Standard for web)",
+              "One-click AI Auto Remove (plus free Manual touch-up)",
+              "Verify edges at 200% zoom with Check detail",
+              "Up to 2048 px + 2× crisp upscale (Pro HD)",
+              "15–30 s · 3 credits ($0.15–$0.30)",
+              "PNG or WebP"
+            ],
+            "observedAt": "2026-12-26"
+          },
+          {
+            "cells": [
+              "Screenshot caption, chat badge, or timestamp on solid UI",
+              "Local Manual Mode",
+              "Tight Rectangle or 14–24 px Brush",
+              "Keep margin ≤ 2 px from neighboring UI borders",
+              "100% native Retina / HiDPI pixels",
+              "< 2 s · 0 credits",
+              "PNG (avoids JPEG font ringing)"
+            ],
+            "observedAt": "2026-12-26"
+          },
+          {
+            "cells": [
+              "Semi-transparent text overlay across screenshot photo",
+              "Cloud AI Standard",
+              "One-click AI Auto Remove",
+              "Optional free Manual pass for micro specks",
+              "Up to 1024 px long edge",
+              "5–12 s · 1 credit ($0.05–$0.10)",
+              "PNG or WebP"
+            ],
+            "observedAt": "2026-12-26"
+          },
+          {
+            "cells": [
+              "Scanned photo dust, roller lines, and margin noise",
+              "Local Manual Mode",
+              "Small 10–18 px Brush in segmented passes",
+              "Repair 3–5 small spots per pass to keep paper grain",
+              "100% original scan DPI (e.g., 300–600 DPI)",
+              "5–15 s · 0 credits",
+              "Lossless PNG master"
+            ],
+            "observedAt": "2026-12-26"
+          },
+          {
+            "cells": [
+              "Batch of 10–50 dated camera photos (identical corner)",
+              "Local Batch Review",
+              "One reusable corner box previewed on photo #1",
+              "Spot-adjust any rotated portrait frames individually",
+              "100% original px per photo in 1 ZIP",
+              "~1–2 s / photo · 0 credits",
+              "Local ZIP (PNG)"
+            ],
+            "observedAt": "2026-12-26"
+          }
+        ],
+        "lastCheckedAt": "2026-12-26"
+      }
+    },
+    {
+      "id": "halo-free-steps",
+      "title": "4-step lossless workflow for zero halos and intact grain",
+      "body": "Aggressive masks cause muddy patches, while undersized masks leave colored fringes around anti-aliased digits. Follow these four steps on your own photos or authorized scans.",
+      "steps": [
+        {
+          "title": "Open original full-resolution files (PNG, JPEG, or WebP)",
+          "body": "Always start from the highest-resolution scan or camera original rather than a re-saved messaging copy. Local Manual Mode works directly in browser memory with 0 bytes uploaded and preserves every unmasked pixel bit-for-bit."
+        },
+        {
+          "title": "Isolate ink pixels with Fit to text or a narrow brush",
+          "body": "For glowing orange camera timestamps (`'99 08 14` or `2026/05/12`), draw a tight box and click Fit to text. For scanner dust or faint hairlines, use a 10–18 px brush and cover only the blemish plus 1–2 px of margin."
+        },
+        {
+          "title": "Inspect 1:1 with Check detail and trigger Retry wider if needed",
+          "body": "Click Repair Selection, then toggle Check detail to compare before and after at identical coordinates. If a faint orange fringe remains around digit corners, click Retry wider—it automatically reverts to the clean original and expands your mask by 2 px in a single pass."
+        },
+        {
+          "title": "Export lossless PNG first, then compress only for web delivery",
+          "body": "Save a PNG master from DeWatermarkNow so typography, scan grain, and fine borders never suffer second-generation JPEG artifacting. If an upload portal requires a strict file size under 500 KB, compress a copy afterward with [CompressBox](https://compressbox.app/)."
+        }
+      ]
+    },
+    {
+      "id": "common-pitfalls",
+      "title": "Three failure modes to avoid on dates, screenshots, and scans",
+      "body": "Most blurry or smeared repairs come from three predictable mistakes—all easy to fix before exporting.",
+      "items": [
+        {
+          "title": "1. Masking across a sharp horizon or UI divider line",
+          "body": "When a date stamp touches a straight table edge or window frame, painting one wide rectangle pulls pixels from the wrong side of the boundary. Split the repair into two small selections—one above the edge and one below—using Undo if needed."
+        },
+        {
+          "title": "2. Running a full-frame AI pass on a 600 DPI archival scan",
+          "body": "Cloud AI Standard normalizes output to 1024 px on the long edge, which downscales a 3600×2400 px family scan. Keep high-DPI scans in Local Manual Mode (0 credits) so the output stays 3600×2400 px with untouched archival detail outside the dust spots."
+        },
+        {
+          "title": "3. Using JPEG export for UI screenshots with crisp text",
+          "body": "JPEG chroma subsampling adds fuzzy halos around sharp screenshot typography even outside the mask. Export cleaned screenshots as PNG to preserve razor-sharp UI edges. For a deeper mode breakdown, see [Browser Manual Repair vs. Cloud AI](/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/) or our [Batch Review tool](/batch/)."
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "question": "Does removing a camera date stamp in Local Manual Mode reduce photo quality?",
+      "answer": "No. Local Manual Mode modifies only the pixels inside your selected mask and keeps every pixel outside the mask bit-for-bit identical at the original camera dimensions. Export as PNG to avoid any new JPEG compression loss."
+    },
+    {
+      "question": "Why does Fit to text work especially well on old film and digital camera date stamps?",
+      "answer": "Camera date stamps usually have high color contrast (bright orange, red, or white digits) against darker backgrounds. Fit to text detects the contrasting ink inside your rectangle and tightens the mask to the letters themselves, preserving surrounding texture."
+    },
+    {
+      "question": "Can I clean date stamps from 30 vacation photos at once without uploading them?",
+      "answer": "Yes. Open [Batch Review](/batch/), drop photos that share the same orientation and date-stamp corner, preview the repair on photo #1, and process the rest locally in your browser at 0 credits. All repaired full-size photos download in one local ZIP."
+    },
+    {
+      "question": "When should I switch from Manual Mode to Cloud AI for screenshot text?",
+      "answer": "Use Local Manual Mode (0 credits) whenever screenshot text sits on a solid color, subtle gradient, or uniform UI card. Switch to Cloud AI Standard (1 credit, up to 1024 px) or Pro HD (3 credits, up to 2048 px) when translucent text crosses an embedded photograph or complex texture."
+    },
+    {
+      "question": "Are scanned personal documents or family photos safe to clean here?",
+      "answer": "Yes in Local Manual Mode and Local Batch Review—0 bytes leave your device, and PNG exports strip EXIF metadata automatically. Only edit photos, screenshots, and scans you own or have permission to modify under our [Acceptable Use Policy](/terms/#acceptable-use)."
+    }
+  ],
+  "schema": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "How to remove camera date stamps, screenshot text, and scan noise without losing quality",
+        "description": "Lossless parameter guide to remove camera date stamps, screenshot text overlays, and scanned paper noise at full resolution in your browser or with Cloud AI.",
+        "url": "https://dewatermarknow.com/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/",
+        "mainEntityOfPage": "https://dewatermarknow.com/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/",
+        "datePublished": "2026-12-26",
+        "dateModified": "2026-12-26",
+        "author": {
+          "@type": "Organization",
+          "name": "DeWatermarkNow",
+          "url": "https://dewatermarknow.com/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "DeWatermarkNow",
+          "url": "https://dewatermarknow.com/"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Remove Watermarks",
+            "item": "https://dewatermarknow.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Guides",
+            "item": "https://dewatermarknow.com/guides/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Date Stamps & Scan Noise",
+            "item": "https://dewatermarknow.com/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does removing a camera date stamp in Local Manual Mode reduce photo quality?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Local Manual Mode modifies only the pixels inside your selected mask and keeps every pixel outside the mask bit-for-bit identical at the original camera dimensions. Export as PNG to avoid any new JPEG compression loss."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Fit to text work especially well on old film and digital camera date stamps?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Camera date stamps usually have high color contrast (bright orange, red, or white digits) against darker backgrounds. Fit to text detects the contrasting ink inside your rectangle and tightens the mask to the letters themselves, preserving surrounding texture."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I clean date stamps from 30 vacation photos at once without uploading them?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Open Batch Review, drop photos that share the same orientation and date-stamp corner, preview the repair on photo #1, and process the rest locally in your browser at 0 credits. All repaired full-size photos download in one local ZIP."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "When should I switch from Manual Mode to Cloud AI for screenshot text?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use Local Manual Mode (0 credits) whenever screenshot text sits on a solid color, subtle gradient, or uniform UI card. Switch to Cloud AI Standard (1 credit, up to 1024 px) or Pro HD (3 credits, up to 2048 px) when translucent text crosses an embedded photograph or complex texture."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are scanned personal documents or family photos safe to clean here?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes in Local Manual Mode and Local Batch Review—0 bytes leave your device, and PNG exports strip EXIF metadata automatically. Only edit photos, screenshots, and scans you own or have permission to modify under our Acceptable Use Policy."
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

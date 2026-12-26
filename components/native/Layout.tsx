@@ -117,6 +117,7 @@ export function Layout({
               <a href="/">Remove Watermarks</a>
               <PracticeLink />
               <a href="/batch/">Batch review</a>
+              <a href="/compare/">Compare tools</a>
               <a href="/guides/">Guides</a>
               <a href="/pricing/">Pricing</a>
             </div>

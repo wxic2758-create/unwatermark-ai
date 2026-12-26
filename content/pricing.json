@@ -133,6 +133,12 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebPage",
+        "name": "Credit Packs & Pricing | DeWatermarkNow",
+        "url": "https://dewatermarknow.com/pricing/",
+        "dateModified": "2026-12-26"
+      },
+      {
         "@type": "Product",
         "name": "DeWatermarkNow AI Credit Packs",
         "image": "https://dewatermarknow.com/images/products/ai-credit-packs.webp",

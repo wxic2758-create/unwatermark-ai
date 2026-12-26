@@ -4,12 +4,24 @@ import './guides.css';
 
 const RELATED_GUIDES = [
   {
+    href: '/compare/',
+    title: 'Compare DeWatermarkNow vs. HitPaw, Fotor, Canva & Photoshop (2026)',
+  },
+  {
     href: '/guides/browser-manual-repair-vs-cloud-ai-watermark-removal/',
     title: 'Browser Manual Repair vs. Cloud AI Watermark Removal',
   },
   {
     href: '/guides/clean-up-product-photos-and-upscale-for-ecommerce/',
     title: 'Clean Up Product Photos & Upscale for E-Commerce',
+  },
+  {
+    href: '/guides/remove-camera-date-stamps-screenshot-text-and-scan-noise/',
+    title: 'Remove Camera Date Stamps, Screenshot Text & Scan Noise',
+  },
+  {
+    href: '/guides/ai-watermark-removal-vs-clone-stamp-and-content-aware-fill/',
+    title: 'AI Watermark Removal vs. Clone Stamp & Content-Aware Fill',
   },
 ];
 
